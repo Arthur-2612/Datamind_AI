@@ -21,6 +21,8 @@ dependencies = [
     "pyarrow>=26.0.1",
     "openpyxl>=3.1.5",
     "python-multipart>=0.0.37",
+    "google-adk>=2.17,<3",
+    "anthropic>=0.80",
 ]
 
 [dependency-groups]

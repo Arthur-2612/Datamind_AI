@@ -31,6 +31,8 @@ class AnalysisLlm(Protocol):
         """Monta um plano para a pergunta. ``feedback`` traz os erros da tentativa anterior."""
         ...
 
-    async def interpret(self, title: str, result: ToolResult, question: str | None) -> str:
-        """Explica em poucas frases o resultado de uma tarefa, sem criar números novos."""
+    async def interpret(
+        self, agent: str, title: str, result: ToolResult, question: str | None
+    ) -> str:
+        """O ``agent`` dono da tarefa explica o resultado, sem criar números novos."""
         ...

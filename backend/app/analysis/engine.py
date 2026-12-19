@@ -200,19 +200,20 @@ async def _run_task(
         task.status = TaskStatus.COMPLETED
         task.result = result.model_dump(mode="json")
         if llm is not None:
-            task.interpretation = await _interpret(llm, analysis, task.title, result)
+            task.interpretation = await _interpret(llm, analysis, task, result)
     task.finished_at = utcnow()
     await db.commit()
     return TaskStatus(task.status)
 
 
 async def _interpret(
-    llm: AnalysisLlm, analysis: Analysis, title: str, result: ToolResult
+    llm: AnalysisLlm, analysis: Analysis, task: AnalysisTask, result: ToolResult
 ) -> str | None:
     # A explicação é um extra: se o LLM falhar, o resultado calculado continua valendo.
     try:
         analysis.llm_model = llm.model
-        return (await llm.interpret(title, result, analysis.question)).strip() or None
+        text = await llm.interpret(task.agent, task.title, result, analysis.question)
+        return text.strip() or None
     except Exception:
         logger.warning("llm_interpret_failed", analysis_id=str(analysis.id), exc_info=True)
         return None
