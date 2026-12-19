@@ -92,3 +92,64 @@ fase. Nada é registrado aqui antes de ser verificado.
   aplicação.
 - A pasta vazia `frontend/public` não era versionada e quebrava o build
   Docker e o servidor standalone num clone limpo (detectado pelo CI).
+
+## Fase 2 — Projetos e datasets
+
+- **Branches:** `docs/*` (guia e ADR-0014), `feature/projects`, `feature/datasets`,
+  `fix/english-api-messages`, `feature/projects-ui` → `develop`
+- **Status:** concluída, aguardando aprovação do dono do projeto.
+
+### Entregas
+- **Didática:** guia para iniciantes em `docs/aprendizado/` (visão geral da
+  Fase 1 e capítulo da Fase 2); comentários em português explicando o porquê.
+- **Projetos:** CRUD com isolamento por dono (404 para projeto alheio), soft
+  delete e nome único entre projetos ativos (índice único parcial).
+- **Datasets (ADR-0014):** upload multipart com limite de tamanho verificado
+  durante a cópia, checksum SHA-256, conferência de assinatura (xlsx sem
+  macros, Parquet `PAR1`, texto sem bytes nulos) e chave de armazenamento
+  gerada pelo servidor. Processamento com `BackgroundTasks` +
+  `asyncio.to_thread`: leitura de CSV (codificação e separador detectados,
+  vírgula decimal com `;`), XLSX, Parquet e JSON/JSON Lines, normalização de
+  nomes de colunas, gravação em Parquet em blocos de 10.000 linhas e perfil.
+  Datasets interrompidos por desligamento viram `failed` ao iniciar a API.
+- **Perfil:** tipo de cada coluna, vazios, valores distintos, estatísticas
+  numéricas (média, desvio padrão amostral, quartis, mín./máx.), histograma,
+  valores mais frequentes, intervalo de datas e alertas de qualidade
+  (vazios, constante, linhas repetidas, identificador).
+- **API:** listas por projeto e geral, detalhe com perfil, preview paginado
+  lendo só os blocos necessários do Parquet, exclusão e `/overview` com
+  contagens reais.
+- **Frontend:** páginas de projetos (criar, editar, apagar), página do
+  projeto com upload por arrastar e soltar e barra de progresso, lista de
+  datasets com acompanhamento automático do status, explorador do dataset
+  (resumo, colunas com histogramas, linhas paginadas, qualidade) e visão
+  geral com números reais. Projects e Datasets habilitados na navegação.
+
+### Verificação
+- Backend: `ruff check`, `ruff format` e `mypy app` limpos; `pytest` com 117
+  testes passando (PostgreSQL e Redis reais).
+- Migrations: `upgrade → downgrade 0002 → upgrade` e `alembic check` sem
+  diferenças.
+- Frontend: `lint`, `format:check` e `typecheck` limpos; Vitest com 124
+  testes passando; `pnpm build` gerando as rotas novas (`/projects/[id]` e
+  `/datasets/[id]` com prerender parcial).
+- E2E: 10 testes Playwright passando contra a stack real, incluindo o fluxo
+  projeto → upload de CSV → perfil (média 25 e desvio padrão 12,91 conferidos
+  à mão) → linhas → exclusão, com verificação axe sem violações.
+- Telas revisadas por capturas de tela (projeto, explorador, linhas,
+  qualidade e visão geral).
+
+### Problemas encontrados e corrigidos
+- A sessão do banco do pedido de upload ficava aberta durante a tarefa em
+  segundo plano; agora fecha ao fim da função da rota (`scope="function"`).
+- A API não subia com o banco sem migrations (limpeza de datasets
+  interrompidos no início); agora registra um aviso e segue.
+- Mensagens novas da API estavam em português enquanto o restante da
+  interface está em inglês; padronizadas em inglês.
+- `STORAGE_ROOT` padrão (`/data/storage`) só existia no Docker; fora dele o
+  padrão passou a ser `backend/storage` (ignorada pelo git).
+- Colunas de números inteiros com valores todos diferentes (ex.: `cliente_id`)
+  não eram apontadas como identificador.
+- O botão do menu da conta tinha nome acessível diferente do texto visível
+  (detectado pelo axe na nova página).
+
