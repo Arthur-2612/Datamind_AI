@@ -1,6 +1,6 @@
 # ADR-0015 — Motor de análises simplificado para a Fase 3
 
-- **Status:** Proposta
+- **Status:** Aceita (aprovada pelo dono do projeto em 2026-12-19)
 - **Data:** 2026-12-19
 
 ## Contexto
