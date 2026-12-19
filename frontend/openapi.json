@@ -1,8 +1,26 @@
 {
   "components": {
     "schemas": {
+      "AuthCapabilities": {
+        "properties": {
+          "password_min_length": {
+            "title": "Password Min Length",
+            "type": "integer"
+          },
+          "password_recovery_available": {
+            "title": "Password Recovery Available",
+            "type": "boolean"
+          }
+        },
+        "required": ["password_min_length", "password_recovery_available"],
+        "title": "AuthCapabilities",
+        "type": "object"
+      },
       "Capabilities": {
         "properties": {
+          "auth": {
+            "$ref": "#/components/schemas/AuthCapabilities"
+          },
           "llm_configured": {
             "title": "Llm Configured",
             "type": "boolean"
@@ -11,7 +29,7 @@
             "$ref": "#/components/schemas/UploadLimits"
           }
         },
-        "required": ["llm_configured", "upload"],
+        "required": ["llm_configured", "auth", "upload"],
         "title": "Capabilities",
         "type": "object"
       },

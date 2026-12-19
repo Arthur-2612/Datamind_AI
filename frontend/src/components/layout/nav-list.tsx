@@ -49,7 +49,7 @@ export function NavList({ items, collapsed = false, onNavigate }: NavListProps) 
           <span
             role="link"
             aria-disabled="true"
-            className={cn(itemBase, "cursor-not-allowed text-fg-faint")}
+            className={cn(itemBase, "cursor-not-allowed text-fg-muted opacity-45")}
           >
             {content}
             <span className="sr-only">, not available yet</span>

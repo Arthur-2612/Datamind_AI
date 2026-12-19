@@ -90,14 +90,31 @@ describe("createAuthFetch", () => {
     expect(base).toHaveBeenCalledTimes(2);
   });
 
-  it("does not refresh for auth endpoints or unrelated 401 codes", async () => {
+  it("does not refresh for credential endpoints", async () => {
+    const base = vi.fn<typeof fetch>(async () => expired());
+    const authFetch = createAuthFetch(base);
+    await authFetch("http://local/api/v1/auth/login", { method: "POST" });
+    await authFetch("http://local/api/v1/auth/logout", { method: "POST" });
+    expect(base).toHaveBeenCalledTimes(2);
+  });
+
+  it("does not refresh for unrelated 401 codes", async () => {
     const base = vi.fn<typeof fetch>(async () =>
       json(401, { error: { code: "invalid_credentials" } }),
     );
-    const authFetch = createAuthFetch(base);
-    await authFetch("http://local/api/v1/auth/login", { method: "POST" });
-    await authFetch("http://local/api/v1/private");
-    expect(base).toHaveBeenCalledTimes(2);
+    await createAuthFetch(base)("http://local/api/v1/private");
+    expect(base).toHaveBeenCalledTimes(1);
+  });
+
+  it("refreshes for session-scoped auth endpoints such as /auth/me", async () => {
+    const base = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(expired())
+      .mockResolvedValueOnce(new Response(null, { status: 204 }))
+      .mockResolvedValueOnce(json(200, { id: "u1" }));
+    const response = await createAuthFetch(base)("http://local/api/v1/auth/me");
+    expect(response.status).toBe(200);
+    expect(base).toHaveBeenCalledTimes(3);
   });
 });
 
