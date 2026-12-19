@@ -6,7 +6,7 @@ from datetime import UTC, datetime, timedelta
 import httpx
 import pytest
 from alembic import command
-from sqlalchemy import inspect, select, text
+from sqlalchemy import inspect, make_url, select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, create_async_engine
 
@@ -28,16 +28,34 @@ async def test_migrations_create_expected_tables(migrated_engine: AsyncEngine) -
 
 
 async def test_migrations_downgrade_and_upgrade_cleanly() -> None:
-    # Separate database round-trip on a throwaway schema state.
-    engine = create_async_engine(TEST_DATABASE_URL)
+    """Full cycle on a throwaway database.
+
+    Dropping and recreating extensions changes type OIDs, which would break
+    cached connections used by the other tests if run on the shared database.
+    """
+    admin_url = make_url(TEST_DATABASE_URL)
+    scratch_name = f"{admin_url.database}_migrations"
+    admin = create_async_engine(admin_url, isolation_level="AUTOCOMMIT")
+    async with admin.connect() as conn:
+        await conn.execute(text(f'DROP DATABASE IF EXISTS "{scratch_name}"'))
+        await conn.execute(text(f'CREATE DATABASE "{scratch_name}"'))
+
+    scratch_url = admin_url.set(database=scratch_name).render_as_string(hide_password=False)
+    engine = create_async_engine(scratch_url)
     try:
         async with engine.begin() as conn:
-            await conn.run_sync(lambda c: command.downgrade(alembic_config(c), "base"))
+            await conn.run_sync(lambda c: command.upgrade(alembic_config(c, scratch_url), "head"))
+            await conn.run_sync(lambda c: command.downgrade(alembic_config(c, scratch_url), "base"))
             remaining = await conn.run_sync(lambda c: set(inspect(c).get_table_names()))
             assert remaining <= {"alembic_version"}
-            await conn.run_sync(lambda c: command.upgrade(alembic_config(c), "head"))
+            await conn.run_sync(lambda c: command.upgrade(alembic_config(c, scratch_url), "head"))
+            tables = await conn.run_sync(lambda c: set(inspect(c).get_table_names()))
+            assert "users" in tables
     finally:
         await engine.dispose()
+        async with admin.connect() as conn:
+            await conn.execute(text(f'DROP DATABASE IF EXISTS "{scratch_name}"'))
+        await admin.dispose()
 
 
 async def test_user_defaults_and_uuid7(db_session: AsyncSession) -> None:
