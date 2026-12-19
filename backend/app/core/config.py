@@ -114,7 +114,10 @@ class Settings(BaseSettings):
 
     @property
     def llm_configured(self) -> bool:
-        """True when a default model and a matching provider key are configured."""
+        """True quando há um modelo padrão e a chave do provedor dele.
+
+        Provedores suportados: Gemini (``gemini-*``) e Claude (``claude-*``).
+        """
         model = self.llm_default_model
         if model is None:
             return False
@@ -122,8 +125,7 @@ class Settings(BaseSettings):
             return self.gemini_api_key is not None
         if model.startswith("claude"):
             return self.anthropic_api_key is not None
-        # Other providers are resolved through LiteLLM, which reads its own keys.
-        return True
+        return False
 
 
 @lru_cache

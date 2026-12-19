@@ -37,7 +37,7 @@ def test_production_requires_secure_cookies() -> None:
         ("gemini-pro", "key", None, True),
         ("claude-sonnet", None, None, False),
         ("claude-sonnet", None, "key", True),
-        ("openai/gpt", None, None, True),
+        ("openai/gpt", "key", "key", False),  # provedor não suportado
     ],
 )
 def test_llm_configured(
