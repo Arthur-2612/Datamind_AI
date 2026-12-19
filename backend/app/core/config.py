@@ -1,0 +1,129 @@
+"""Application settings loaded from environment variables.
+
+Every operational limit is configurable; defaults are documented in
+``.env.example`` and ``docs/architecture/02-architecture-overview.md``.
+"""
+
+from __future__ import annotations
+
+from enum import StrEnum
+from functools import lru_cache
+from typing import Annotated
+
+from pydantic import Field, SecretStr, field_validator, model_validator
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
+
+
+class Environment(StrEnum):
+    DEVELOPMENT = "development"
+    TEST = "test"
+    PRODUCTION = "production"
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+        case_sensitive=False,
+    )
+
+    # --- Application -------------------------------------------------------
+    app_name: str = "DataMind AI"
+    environment: Environment = Environment.DEVELOPMENT
+    log_level: str = "INFO"
+    log_json: bool = True
+    api_prefix: str = "/api/v1"
+    cors_origins: Annotated[list[str], NoDecode] = Field(
+        default_factory=lambda: ["http://localhost:3000"]
+    )
+
+    # --- Infrastructure ----------------------------------------------------
+    database_url: str = "postgresql+asyncpg://datamind:datamind@localhost:5432/datamind"
+    database_pool_size: int = Field(default=10, ge=1)
+    database_max_overflow: int = Field(default=10, ge=0)
+    database_echo: bool = False
+    redis_url: str = "redis://localhost:6379/0"
+    storage_root: str = "/data/storage"
+
+    # --- Security ----------------------------------------------------------
+    jwt_secret_key: SecretStr = SecretStr("")
+    jwt_algorithm: str = "HS256"
+    access_token_ttl_seconds: int = Field(default=15 * 60, ge=60)
+    refresh_token_ttl_seconds: int = Field(default=30 * 24 * 3600, ge=3600)
+    password_reset_ttl_seconds: int = Field(default=3600, ge=300)
+    cookie_secure: bool = True
+    cookie_domain: str | None = None
+    password_min_length: int = Field(default=10, ge=8)
+    argon2_time_cost: int = Field(default=3, ge=1)
+    argon2_memory_cost_kib: int = Field(default=64 * 1024, ge=8 * 1024)
+    argon2_parallelism: int = Field(default=2, ge=1)
+    rate_limit_auth_per_minute: int = Field(default=10, ge=1)
+    frontend_base_url: str = "http://localhost:3000"
+
+    # --- Mail (optional) ---------------------------------------------------
+    smtp_host: str | None = None
+    smtp_port: int = 587
+    smtp_username: str | None = None
+    smtp_password: SecretStr | None = None
+    smtp_from: str = "DataMind AI <no-reply@datamind.local>"
+    smtp_starttls: bool = True
+
+    # --- Datasets ----------------------------------------------------------
+    upload_max_bytes: int = Field(default=200 * 1024 * 1024, ge=1024)
+    dataset_max_rows: int = Field(default=5_000_000, ge=1)
+    dataset_max_columns: int = Field(default=1_000, ge=1)
+
+    # --- LLM ---------------------------------------------------------------
+    llm_default_model: str | None = None
+    gemini_api_key: SecretStr | None = None
+    anthropic_api_key: SecretStr | None = None
+
+    @field_validator("cors_origins", mode="before")
+    @classmethod
+    def _split_origins(cls, value: object) -> object:
+        if isinstance(value, str):
+            return [item.strip() for item in value.split(",") if item.strip()]
+        return value
+
+    @field_validator("llm_default_model", mode="before")
+    @classmethod
+    def _empty_model_is_none(cls, value: object) -> object:
+        if isinstance(value, str) and not value.strip():
+            return None
+        return value
+
+    @model_validator(mode="after")
+    def _validate_secrets(self) -> Settings:
+        secret = self.jwt_secret_key.get_secret_value()
+        if self.environment is Environment.PRODUCTION:
+            if len(secret) < 32:
+                raise ValueError("JWT_SECRET_KEY must be at least 32 characters in production")
+            if not self.cookie_secure:
+                raise ValueError("COOKIE_SECURE must be true in production")
+        elif not secret:
+            # Development and tests get an explicit, clearly non-production key.
+            self.jwt_secret_key = SecretStr("insecure-development-key-change-me-0123456789")
+        return self
+
+    @property
+    def is_production(self) -> bool:
+        return self.environment is Environment.PRODUCTION
+
+    @property
+    def llm_configured(self) -> bool:
+        """True when a default model and a matching provider key are configured."""
+        model = self.llm_default_model
+        if model is None:
+            return False
+        if model.startswith("gemini"):
+            return self.gemini_api_key is not None
+        if model.startswith("claude"):
+            return self.anthropic_api_key is not None
+        # Other providers are resolved through LiteLLM, which reads its own keys.
+        return True
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()
