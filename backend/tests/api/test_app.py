@@ -133,3 +133,13 @@ async def test_cors_allows_only_configured_origin(client: httpx.AsyncClient) -> 
         headers={"origin": "http://evil.test", "access-control-request-method": "GET"},
     )
     assert "access-control-allow-origin" not in denied.headers
+
+
+async def test_openapi_operation_ids_are_readable_and_unique(client: httpx.AsyncClient) -> None:
+    schema = (await client.get("/api/v1/openapi.json")).json()
+    operation_ids = [
+        operation["operationId"] for path in schema["paths"].values() for operation in path.values()
+    ]
+    assert "auth_login" in operation_ids
+    assert "system_capabilities" in operation_ids
+    assert len(operation_ids) == len(set(operation_ids))

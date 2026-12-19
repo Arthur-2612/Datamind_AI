@@ -7,6 +7,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.routing import APIRoute
 
 from app.api import health
 from app.api.health import HealthCheck
@@ -26,6 +27,12 @@ from app.infrastructure.rate_limit import RateLimiter
 from app.infrastructure.redis import create_redis
 
 logger = get_logger("app.main")
+
+
+def _operation_id(route: APIRoute) -> str:
+    """Stable, readable operation ids (``auth_login``) for generated API clients."""
+    prefix = route.tags[0] if route.tags else "default"
+    return f"{prefix}_{route.name}"
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -58,6 +65,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         redoc_url=None,
         openapi_url=f"{settings.api_prefix}/openapi.json",
         lifespan=lifespan,
+        generate_unique_id_function=_operation_id,
         responses={
             422: {"model": ErrorResponse, "description": "Validation error"},
             500: {"model": ErrorResponse, "description": "Unexpected error"},
