@@ -7,10 +7,13 @@ Anomaly Detection, Visualization e Report), coordenada por um Orchestrator,
 executa cálculos reais em Python e entrega resultados verificáveis, gráficos e
 relatórios.
 
-> **Status:** Fase 1 (foundation) concluída e aguardando aprovação. Já
-> funcionam: cadastro, login, sessões, recuperação de senha, shell da
-> aplicação e a stack Docker. Projetos, datasets e análises chegam nas
-> próximas fases ([backlog](docs/planning/backlog.md)).
+> **Status:** Fase 2 (projetos e datasets) concluída e aguardando aprovação.
+> Já funcionam: cadastro, login e sessões; projetos; envio de CSV, XLSX,
+> Parquet e JSON com processamento em segundo plano; perfil de cada coluna,
+> alertas de qualidade e visualização paginada das linhas; stack Docker.
+> Análises com agentes chegam nas próximas fases
+> ([backlog](docs/planning/backlog.md)). Para entender o código do zero, comece
+> pelo [guia de aprendizado](docs/aprendizado/README.md).
 
 ## Stack
 
