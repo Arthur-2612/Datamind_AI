@@ -1,0 +1,283 @@
+"""Análises de ponta a ponta: API, motor, ferramentas e banco de verdade.
+
+Como no upload, a tarefa em segundo plano termina antes de o cliente de teste
+devolver a resposta; ao consultar a análise logo depois, ela já rodou.
+"""
+
+from __future__ import annotations
+
+import io
+from typing import Any
+
+import httpx
+import pandas as pd
+import pytest
+from fastapi import FastAPI
+from sqlalchemy import update
+
+from app.analysis import engine
+from app.analysis.plan import ExecutionPlan, PlannedTask
+from app.models import Analysis
+from tests.fake_llm import FakeLlm
+from tests.integration.helpers import csrf_headers, register
+
+SALES_CSV = (
+    b"regiao,produto,preco,quantidade,data\n"
+    b"Norte,Cafe,10,1,2026-01-05\n"
+    b"Sul,Pao,20,2,2026-01-20\n"
+    b"Norte,Leite,30,3,2026-02-01\n"
+    b"Sul,Bolo,,4,2026-02-15\n"
+    b"Norte,Cafe,50,5,2026-03-10\n"
+    b"Norte,Cafe,10,1,2026-01-05\n"
+)
+
+
+async def ready_dataset(api: httpx.AsyncClient, content: bytes = SALES_CSV) -> str:
+    project = await api.post("/api/v1/projects", json={"name": "Vendas"}, headers=csrf_headers(api))
+    upload = await api.post(
+        f"/api/v1/projects/{project.json()['id']}/datasets",
+        files={"file": ("vendas.csv", content, "text/csv")},
+        headers=csrf_headers(api),
+    )
+    dataset_id: str = upload.json()["id"]
+    assert (await api.get(f"/api/v1/datasets/{dataset_id}")).json()["status"] == "ready"
+    return dataset_id
+
+
+async def start(
+    api: httpx.AsyncClient, dataset_id: str, analysis_type: str = "exploratory", **extra: Any
+) -> httpx.Response:
+    return await api.post(
+        f"/api/v1/datasets/{dataset_id}/analyses",
+        json={"analysis_type": analysis_type, **extra},
+        headers=csrf_headers(api),
+    )
+
+
+async def detail(api: httpx.AsyncClient, analysis_id: str) -> dict[str, Any]:
+    body: dict[str, Any] = (await api.get(f"/api/v1/analyses/{analysis_id}")).json()
+    return body
+
+
+def task(analysis: dict[str, Any], tool: str) -> dict[str, Any]:
+    return next(t for t in analysis["tasks"] if t["tool"] == tool)
+
+
+def table_rows(result: dict[str, Any], index: int = 0) -> list[dict[str, Any]]:
+    t = result["tables"][index]
+    return [dict(zip(t["columns"], row, strict=True)) for row in t["rows"]]
+
+
+async def test_exploratory_analysis_runs_every_task_with_real_numbers(
+    api: httpx.AsyncClient,
+) -> None:
+    await register(api)
+    dataset_id = await ready_dataset(api)
+
+    response = await start(api, dataset_id)
+    assert response.status_code == 202
+    assert response.json()["status"] == "queued"
+
+    analysis = await detail(api, response.json()["id"])
+    assert analysis["status"] == "completed"
+    assert analysis["planner"] == "template"
+    assert analysis["llm_model"] is None
+    assert {t["status"] for t in analysis["tasks"]} == {"completed"}
+    # Sem LLM não existe texto de interpretação: nada é inventado.
+    assert all(t["interpretation"] is None for t in analysis["tasks"])
+
+    # Os números conferem com o pandas lendo o mesmo arquivo.
+    expected = pd.read_csv(io.BytesIO(SALES_CSV))
+    stats = {r["Column"]: r for r in table_rows(task(analysis, "descriptive_statistics")["result"])}
+    assert stats["preco"]["Mean"] == pytest.approx(expected["preco"].mean())
+    assert stats["preco"]["Std. deviation"] == pytest.approx(expected["preco"].std())
+    duplicates = task(analysis, "duplicate_rows")["result"]
+    assert {f["label"]: f["value"] for f in duplicates["facts"]}["Repeated rows"] == 1
+    groups = table_rows(task(analysis, "group_summary")["result"])
+    assert {g["regiao"]: g["Mean"] for g in groups} == pytest.approx({"Norte": 25.0, "Sul": 20.0})
+
+
+async def test_data_quality_analysis_and_lists(api: httpx.AsyncClient) -> None:
+    await register(api)
+    dataset_id = await ready_dataset(api)
+    created = (await start(api, dataset_id, "data_quality")).json()
+
+    analysis = await detail(api, created["id"])
+    assert [t["agent"] for t in analysis["tasks"]] == ["data_engineer"] * 4
+    assert analysis["dataset_name"] == "vendas.csv"
+    assert analysis["project_name"] == "Vendas"
+
+    for url in (f"/api/v1/datasets/{dataset_id}/analyses", "/api/v1/analyses"):
+        listed = (await api.get(url)).json()
+        assert [a["id"] for a in listed] == [created["id"]]
+
+
+async def test_question_without_llm_is_refused(api: httpx.AsyncClient) -> None:
+    await register(api)
+    dataset_id = await ready_dataset(api)
+    response = await start(api, dataset_id, question="Qual região vende mais?")
+    assert response.status_code == 422
+    assert response.json()["error"]["code"] == "llm_unavailable"
+
+
+async def test_dataset_must_be_ready(api: httpx.AsyncClient) -> None:
+    await register(api)
+    project = await api.post("/api/v1/projects", json={"name": "P"}, headers=csrf_headers(api))
+    failed = await api.post(
+        f"/api/v1/projects/{project.json()['id']}/datasets",
+        files={"file": ("vazio.csv", b"a,b\n", "text/csv")},
+        headers=csrf_headers(api),
+    )
+    response = await start(api, failed.json()["id"])
+    assert response.status_code == 409
+    assert response.json()["error"]["code"] == "dataset_not_ready"
+
+
+async def test_other_users_analyses_are_invisible(api: httpx.AsyncClient) -> None:
+    await register(api, email="ana@example.com")
+    dataset_id = await ready_dataset(api)
+    analysis_id = (await start(api, dataset_id)).json()["id"]
+
+    api.cookies.clear()
+    await register(api, email="bruno@example.com", name="Bruno")
+    assert (await api.get(f"/api/v1/analyses/{analysis_id}")).status_code == 404
+    cancel = await api.post(f"/api/v1/analyses/{analysis_id}/cancel", headers=csrf_headers(api))
+    assert cancel.status_code == 404
+    assert (await start(api, dataset_id)).status_code == 404
+    assert (await api.get("/api/v1/analyses")).json() == []
+
+
+async def test_finished_analysis_cannot_be_cancelled(api: httpx.AsyncClient) -> None:
+    await register(api)
+    analysis_id = (await start(api, await ready_dataset(api))).json()["id"]
+    response = await api.post(f"/api/v1/analyses/{analysis_id}/cancel", headers=csrf_headers(api))
+    assert response.status_code == 409
+    assert response.json()["error"]["code"] == "analysis_finished"
+
+
+async def test_failed_task_skips_its_dependents_and_keeps_the_rest(
+    api: httpx.AsyncClient, app: FastAPI
+) -> None:
+    # Só uma coluna numérica: a correlação falha e quem depende dela é pulado.
+    plan = ExecutionPlan(
+        tasks=[
+            PlannedTask(id="missing", title="Missing values", tool="missing_values"),
+            PlannedTask(id="corr", title="Correlation", tool="correlation"),
+            PlannedTask(
+                id="stats", title="Stats", tool="descriptive_statistics", depends_on=["corr"]
+            ),
+        ]
+    )
+    app.state.analysis_llm = FakeLlm(plans=[plan])
+    await register(api)
+    dataset_id = await ready_dataset(api, b"cidade,valor\nA,1\nB,2\nC,3\n")
+
+    analysis = await detail(api, (await start(api, dataset_id, question="Tudo?")).json()["id"])
+
+    assert analysis["status"] == "completed"
+    assert analysis["planner"] == "ai"
+    assert task(analysis, "missing_values")["status"] == "completed"
+    assert task(analysis, "correlation")["status"] == "failed"
+    assert "at least two numeric columns" in task(analysis, "correlation")["error_message"]
+    stats = task(analysis, "descriptive_statistics")
+    assert stats["status"] == "skipped"
+    assert stats["error_message"] == "Skipped because corr did not complete."
+
+
+async def test_ai_plan_with_interpretations(api: httpx.AsyncClient, app: FastAPI) -> None:
+    plan = ExecutionPlan(
+        tasks=[
+            PlannedTask(
+                id="t1",
+                title="Preço por região",
+                tool="group_summary",
+                params={"group_by": "regiao", "value": "preco"},
+            )
+        ]
+    )
+    fake = FakeLlm(plans=[plan], interpretation="  Norte has the highest average price.  ")
+    app.state.analysis_llm = fake
+    await register(api)
+    dataset_id = await ready_dataset(api)
+
+    created = await start(api, dataset_id, question="Qual região tem o maior preço médio?")
+    analysis = await detail(api, created.json()["id"])
+
+    assert analysis["question"] == "Qual região tem o maior preço médio?"
+    assert analysis["planner"] == "ai"
+    assert analysis["llm_model"] == "fake-model"
+    assert [t["title"] for t in analysis["tasks"]] == ["Preço por região"]
+    assert analysis["tasks"][0]["interpretation"] == "Norte has the highest average price."
+
+
+async def test_invalid_ai_plan_gets_feedback_then_falls_back_to_template(
+    api: httpx.AsyncClient, app: FastAPI
+) -> None:
+    bad = ExecutionPlan(tasks=[PlannedTask(id="t1", title="x", tool="drop_table")])
+    fake = FakeLlm(plans=[bad, bad], interpretation=RuntimeError("provider down"))
+    app.state.analysis_llm = fake
+    await register(api)
+    dataset_id = await ready_dataset(api)
+
+    analysis = await detail(api, (await start(api, dataset_id, question="?")).json()["id"])
+
+    # A segunda chamada recebeu os erros da primeira como "feedback".
+    assert fake.plan_calls == [None, ["Task t1: tool 'drop_table' does not exist."]]
+    assert analysis["planner"] == "template"
+    assert analysis["plan_note"] == engine.AI_PLAN_FAILED
+    assert analysis["status"] == "completed"
+    # O LLM falhou ao explicar, mas os resultados calculados continuam lá.
+    assert all(t["interpretation"] is None for t in analysis["tasks"])
+    assert all(t["result"] is not None for t in analysis["tasks"])
+
+
+async def test_cancel_between_tasks(api: httpx.AsyncClient, app: FastAPI) -> None:
+    plan = ExecutionPlan(
+        tasks=[
+            PlannedTask(id="a", title="Missing values", tool="missing_values"),
+            PlannedTask(id="b", title="Repeated rows", tool="duplicate_rows"),
+        ]
+    )
+    factory = app.state.session_factory
+
+    async def request_cancel() -> None:
+        # Simula o usuário clicando em "Cancel" enquanto a primeira tarefa roda.
+        async with factory() as db:
+            await db.execute(update(Analysis).values(cancel_requested_at=engine.utcnow()))
+            await db.commit()
+
+    app.state.analysis_llm = FakeLlm(plans=[plan], on_interpret=request_cancel)
+    await register(api)
+    dataset_id = await ready_dataset(api)
+
+    analysis = await detail(api, (await start(api, dataset_id, question="?")).json()["id"])
+
+    assert analysis["status"] == "cancelled"
+    assert [t["status"] for t in analysis["tasks"]] == ["completed", "cancelled"]
+
+
+async def test_interrupted_analyses_are_marked_failed(api: httpx.AsyncClient, app: FastAPI) -> None:
+    await register(api)
+    analysis_id = (await start(api, await ready_dataset(api))).json()["id"]
+    factory = app.state.session_factory
+    async with factory() as db:
+        await db.execute(update(Analysis).values(status="running", finished_at=None))
+        await db.commit()
+
+    assert await engine.fail_interrupted(factory) == 1
+    analysis = await detail(api, analysis_id)
+    assert analysis["status"] == "failed"
+    assert analysis["error_message"] == engine.INTERRUPTED
+
+
+async def test_one_running_analysis_per_dataset(api: httpx.AsyncClient, app: FastAPI) -> None:
+    await register(api)
+    dataset_id = await ready_dataset(api)
+    await start(api, dataset_id)
+    async with app.state.session_factory() as db:
+        await db.execute(update(Analysis).values(status="running"))
+        await db.commit()
+
+    response = await start(api, dataset_id)
+    assert response.status_code == 409
+    assert response.json()["error"]["code"] == "analysis_in_progress"
