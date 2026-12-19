@@ -80,6 +80,17 @@ def test_identifier_alert_for_unique_text() -> None:
     assert [a.kind for a in profile.alerts] == [AlertKind.IDENTIFIER]
 
 
+def test_identifier_alert_for_unique_whole_numbers_but_not_decimals() -> None:
+    frame = pd.DataFrame(
+        {
+            "cliente_id": range(1000, 1100),
+            "preco": [i + 0.5 for i in range(100)],  # todos diferentes, mas é medida
+        }
+    )
+    profile = profile_dataframe(frame)
+    assert [(a.kind, a.column) for a in profile.alerts] == [(AlertKind.IDENTIFIER, "cliente_id")]
+
+
 def test_matches_pandas_describe_on_a_larger_sample() -> None:
     values = pd.Series(range(1, 1001), dtype="float64") ** 0.5
     column = profile_dataframe(pd.DataFrame({"v": values})).columns[0]

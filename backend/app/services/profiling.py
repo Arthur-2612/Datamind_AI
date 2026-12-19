@@ -145,7 +145,7 @@ def _alerts(columns: list[ColumnProfile], duplicate_rows: int, rows: int) -> lis
                 )
             )
         filled = rows - col.missing
-        if col.kind is ColumnKind.TEXT and filled > 1 and col.unique == filled:
+        if _could_be_identifier(col) and filled > 1 and col.unique == filled:
             alerts.append(
                 QualityAlert(
                     kind=AlertKind.IDENTIFIER,
@@ -154,6 +154,14 @@ def _alerts(columns: list[ColumnProfile], duplicate_rows: int, rows: int) -> lis
                 )
             )
     return alerts
+
+
+def _could_be_identifier(col: ColumnProfile) -> bool:
+    # Códigos costumam ser texto ("A-102") ou números inteiros (1001, 1002...).
+    # Números decimais, como preços, são diferentes entre si naturalmente e não
+    # indicam um identificador.
+    whole_number = col.kind is ColumnKind.NUMERIC and col.dtype.lower().startswith(("int", "uint"))
+    return col.kind is ColumnKind.TEXT or whole_number
 
 
 def _pct(part: int, total: int) -> float:
