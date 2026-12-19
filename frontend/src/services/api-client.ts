@@ -16,6 +16,15 @@ export const CSRF_HEADER = "X-CSRF-Token";
 const REFRESH_PATH = "/api/v1/auth/refresh";
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 const REFRESHABLE_CODES = new Set(["not_authenticated", "invalid_token"]);
+// Endpoints whose 401 is about the credentials sent, never about an expired session.
+const NO_REFRESH_PATHS = new Set([
+  "/api/v1/auth/login",
+  "/api/v1/auth/register",
+  "/api/v1/auth/refresh",
+  "/api/v1/auth/logout",
+  "/api/v1/auth/password/forgot",
+  "/api/v1/auth/password/reset",
+]);
 
 export interface FieldError {
   field: string;
@@ -110,8 +119,9 @@ export function createAuthFetch(baseFetch: typeof fetch = fetch): typeof fetch {
     const retryCopy = original.clone();
     const response = await baseFetch(withCsrf(original));
 
-    const isAuthEndpoint = new URL(original.url).pathname.startsWith("/api/v1/auth/");
-    if (response.status !== 401 || isAuthEndpoint) return response;
+    if (response.status !== 401 || NO_REFRESH_PATHS.has(new URL(original.url).pathname)) {
+      return response;
+    }
     if (!REFRESHABLE_CODES.has((await errorCode(response)) ?? "")) return response;
 
     const refreshed = await refreshSession(baseFetch, new URL(original.url).origin);
