@@ -45,6 +45,11 @@ export function SessionGate({ children }: { children: React.ReactNode }) {
     );
   }
 
+  return <WorkspaceLoading />;
+}
+
+/** Tela de carregamento enquanto a conta do usuário é buscada. */
+export function WorkspaceLoading() {
   return (
     <div
       role="status"
