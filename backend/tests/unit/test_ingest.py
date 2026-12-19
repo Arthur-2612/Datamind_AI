@@ -69,23 +69,23 @@ def test_reads_json_records_and_lines(tmp_path: Path, content: str) -> None:
 def test_rejects_json_that_is_not_a_table(tmp_path: Path, content: str) -> None:
     path = tmp_path / "a.json"
     path.write_text(content)
-    with pytest.raises(IngestError, match="lista de objetos"):
+    with pytest.raises(IngestError, match="list of objects"):
         read_table(path, FileFormat.JSON, LIMITS)
 
 
 def test_enforces_row_and_column_limits(tmp_path: Path) -> None:
     path = tmp_path / "a.csv"
     path.write_text("x,y,z\n" + "1,2,3\n" * 6)
-    with pytest.raises(IngestError, match="linhas"):
+    with pytest.raises(IngestError, match="row limit"):
         read_table(path, FileFormat.CSV, Limits(max_rows=5, max_columns=10))
-    with pytest.raises(IngestError, match="colunas"):
+    with pytest.raises(IngestError, match="column limit"):
         read_table(path, FileFormat.CSV, Limits(max_rows=10, max_columns=2))
 
 
 def test_rejects_empty_file(tmp_path: Path) -> None:
     path = tmp_path / "a.csv"
     path.write_text("x,y\n")
-    with pytest.raises(IngestError, match="não tem dados"):
+    with pytest.raises(IngestError, match="no data rows"):
         read_table(path, FileFormat.CSV, LIMITS)
 
 
@@ -115,7 +115,7 @@ def test_ingest_writes_parquet_and_detects_iso_dates(tmp_path: Path) -> None:
 def test_signature_check_rejects_renamed_and_macro_files(tmp_path: Path) -> None:
     fake = tmp_path / "fake.xlsx"
     fake.write_text("nome,idade\n")
-    with pytest.raises(IngestError, match="xlsx válida"):
+    with pytest.raises(IngestError, match="not a valid"):
         check_signature(fake, FileFormat.XLSX)
 
     macro = tmp_path / "macro.xlsx"
@@ -127,5 +127,5 @@ def test_signature_check_rejects_renamed_and_macro_files(tmp_path: Path) -> None
 
     binary = tmp_path / "bin.csv"
     binary.write_bytes(b"\x00\x01\x02")
-    with pytest.raises(IngestError, match="texto"):
+    with pytest.raises(IngestError, match="text CSV"):
         check_signature(binary, FileFormat.CSV)

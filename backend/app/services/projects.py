@@ -17,7 +17,7 @@ from app.core.errors import ConflictError, NotFoundError
 from app.models import Project, User
 from app.schemas.project import ProjectCreate, ProjectUpdate
 
-NAME_TAKEN = "Você já tem um projeto com esse nome."
+NAME_TAKEN = "You already have a project with this name."
 
 
 async def list_projects(db: AsyncSession, user: User) -> list[Project]:
@@ -44,7 +44,7 @@ async def get_project(db: AsyncSession, user: User, project_id: uuid.UUID) -> Pr
     )
     project = await db.scalar(query)
     if project is None:
-        raise NotFoundError("Projeto não encontrado.", code="project_not_found")
+        raise NotFoundError("Project not found.", code="project_not_found")
     return project
 
 

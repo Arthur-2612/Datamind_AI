@@ -26,7 +26,7 @@ class LocalStorage:
         """
         candidate = (self.root / key).resolve()
         if not candidate.is_relative_to(self.root) or candidate == self.root:
-            raise UnsafePathError(f"Chave de armazenamento inválida: {key!r}")
+            raise UnsafePathError(f"Invalid storage key: {key!r}")
         return candidate
 
     def prepare(self, key: str) -> Path:

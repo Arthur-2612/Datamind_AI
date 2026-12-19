@@ -145,7 +145,7 @@ async def test_unreadable_content_ends_as_failed(api: httpx.AsyncClient) -> None
     detail = (await api.get(f"/api/v1/datasets/{response.json()['id']}")).json()
 
     assert detail["status"] == "failed"
-    assert detail["error_message"] == "O arquivo não tem dados."
+    assert detail["error_message"] == "The file has no data rows."
     assert detail["profile"] is None
 
 

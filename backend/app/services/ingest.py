@@ -82,14 +82,14 @@ def read_table(path: Path, file_format: FileFormat, limits: Limits) -> pd.DataFr
         raise
     except (ValueError, UnicodeDecodeError, pa.ArrowException, zipfile.BadZipFile) as exc:
         # Erros de formato das bibliotecas viram uma mensagem compreensível.
-        raise IngestError(f"Não foi possível ler o arquivo {file_format.upper()}.") from exc
+        raise IngestError(f"The {file_format.upper()} file could not be read.") from exc
 
     if frame.empty or len(frame.columns) == 0:
-        raise IngestError("O arquivo não tem dados.")
+        raise IngestError("The file has no data rows.")
     if len(frame) > limits.max_rows:
-        raise IngestError(f"O arquivo passa do limite de {limits.max_rows:,} linhas.")
+        raise IngestError(f"The file has more than the {limits.max_rows:,} row limit.")
     if len(frame.columns) > limits.max_columns:
-        raise IngestError(f"O arquivo passa do limite de {limits.max_columns:,} colunas.")
+        raise IngestError(f"The file has more than the {limits.max_columns:,} column limit.")
     return frame
 
 
@@ -133,7 +133,7 @@ def _read_xlsx(path: Path, limits: Limits) -> pd.DataFrame:
 def _read_parquet(path: Path, limits: Limits) -> pd.DataFrame:
     # O Parquet informa o número de linhas sem precisar ler os dados.
     if pq.ParquetFile(path).metadata.num_rows > limits.max_rows:
-        raise IngestError(f"O arquivo passa do limite de {limits.max_rows:,} linhas.")
+        raise IngestError(f"The file has more than the {limits.max_rows:,} row limit.")
     return pd.read_parquet(path)
 
 
@@ -146,9 +146,9 @@ def _read_json(path: Path, limits: Limits) -> pd.DataFrame:
     else:
         records = [json.loads(line) for line in stripped.splitlines() if line.strip()]
     if not isinstance(records, list) or not all(isinstance(r, dict) for r in records):
-        raise IngestError("O JSON precisa ser uma lista de objetos, um por linha da tabela.")
+        raise IngestError("The JSON must be a list of objects, one per table row.")
     if len(records) > limits.max_rows:
-        raise IngestError(f"O arquivo passa do limite de {limits.max_rows:,} linhas.")
+        raise IngestError(f"The file has more than the {limits.max_rows:,} row limit.")
     return pd.DataFrame.from_records(records)
 
 
@@ -223,16 +223,16 @@ def check_signature(path: Path, file_format: FileFormat) -> None:
     head = path.read_bytes()[:8192]
     if file_format is FileFormat.XLSX:
         if not head.startswith(b"PK\x03\x04"):
-            raise IngestError("O arquivo não é uma planilha .xlsx válida.")
+            raise IngestError("The file is not a valid .xlsx spreadsheet.")
         try:
             with zipfile.ZipFile(path) as archive:
                 if any(n.lower().endswith("vbaproject.bin") for n in archive.namelist()):
-                    raise IngestError("Planilhas com macros não são aceitas.")
+                    raise IngestError("Spreadsheets with macros are not accepted.")
         except zipfile.BadZipFile as exc:
-            raise IngestError("O arquivo não é uma planilha .xlsx válida.") from exc
+            raise IngestError("The file is not a valid .xlsx spreadsheet.") from exc
     elif file_format is FileFormat.PARQUET:
         if not head.startswith(b"PAR1"):
-            raise IngestError("O arquivo não é um Parquet válido.")
+            raise IngestError("The file is not a valid Parquet file.")
     elif b"\x00" in head:
         # CSV e JSON são texto; um byte nulo indica arquivo binário renomeado.
-        raise IngestError(f"O arquivo não parece ser um {file_format.upper()} de texto.")
+        raise IngestError(f"The file does not look like a text {file_format.upper()} file.")
