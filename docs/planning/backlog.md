@@ -61,7 +61,7 @@ navegador e no Playwright; CI verde; `docker compose up` sobe tudo saudável.
 |---|---|---|
 | 2.1 | Projetos | Modelo + migration, CRUD com exclusão lógica, isolamento, testes de acesso cruzado. |
 | 2.2 | Storage | Interface `ObjectStorage`, `LocalFileStorage` com proteção contra *path traversal*, escrita em streaming. |
-| 2.3 | Fila de jobs | Tabela `jobs`, `JobQueue` com SKIP LOCKED, heartbeat, recuperação, entrypoint do worker. |
+| 2.3 | Processamento em segundo plano | `BackgroundTasks` do FastAPI com status no banco e recuperação ao reiniciar (ADR-0014). A fila com worker fica para a Fase 3. |
 | 2.4 | Upload | Endpoint multipart com validações (tamanho, extensão, assinatura, macros), checksum, status. |
 | 2.5 | Ingest | Parsers CSV (detecção de delimitador/encoding), XLSX, Parquet, JSON; limites; normalização de colunas; versão 1 em Parquet. |
 | 2.6 | Profiling | Tipos semânticos, nulos, cardinalidade, estatísticas, histogramas, top valores, alertas de qualidade. |
@@ -73,7 +73,7 @@ navegador e no Playwright; CI verde; `docker compose up` sobe tudo saudável.
 | 2.12 | Testes | Datasets de fixture com propriedades conhecidas; E2E projeto → upload → perfil. |
 
 **Pronto quando:** um CSV/XLSX/Parquet/JSON real é enviado, processado no
-worker e explorado na interface com números conferidos contra pandas nos testes.
+em segundo plano e explorado na interface com números conferidos contra pandas nos testes.
 
 ## Fase 3 — Agent Foundation
 

@@ -15,6 +15,7 @@
 | [0011](0011-tool-execution-isolation.md) | Isolamento da execução computacional | Aceita |
 | [0012](0012-frontend-architecture.md) | Arquitetura do frontend | Aceita |
 | [0013](0013-reports-and-grounding.md) | Relatórios fundamentados e exportação | Aceita |
+| [0014](0014-simple-background-ingest.md) | Processamento de datasets com tarefas em segundo plano do FastAPI | Aceita (substitui a 0004 na ingestão) |
 
 Novas decisões usam [0000-template.md](0000-template.md). Uma ADR aceita não é
 editada para mudar a decisão: cria-se outra que a substitui.

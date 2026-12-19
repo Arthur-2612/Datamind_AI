@@ -2,6 +2,7 @@
 
 | Área | Documento |
 |---|---|
+| **Comece aqui** | [Guia do projeto para iniciantes](aprendizado/README.md) |
 | Ponto de partida | [Análise do repositório](architecture/01-repository-analysis.md) · [Proposta de arquitetura](architecture/02-architecture-overview.md) · [Estrutura de diretórios](architecture/03-directory-structure.md) |
 | Agentes | [Arquitetura multiagentes](agents/agent-architecture.md) |
 | Dados | [Modelo de dados e ERD](database/data-model.md) |
