@@ -13,7 +13,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "e2e": "playwright test",
-    "generate:api": "openapi-typescript ${API_SCHEMA_URL:-http://localhost:8000/api/v1/openapi.json} -o src/types/api.d.ts && prettier --write src/types/api.d.ts"
+    "generate:api": "cd ../backend && uv run python scripts/export_openapi.py ../frontend/openapi.json && cd ../frontend && openapi-typescript openapi.json -o src/types/api.d.ts && prettier --write openapi.json src/types/api.d.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "^7.0.22",
