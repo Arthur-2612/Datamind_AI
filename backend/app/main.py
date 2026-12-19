@@ -8,6 +8,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.routing import APIRoute
+from sqlalchemy.exc import SQLAlchemyError
 
 from app.api import health
 from app.api.health import HealthCheck
@@ -25,6 +26,8 @@ from app.database.session import create_engine, create_session_factory, ping_dat
 from app.infrastructure.mailer import create_mailer
 from app.infrastructure.rate_limit import RateLimiter
 from app.infrastructure.redis import create_redis
+from app.infrastructure.storage import LocalStorage
+from app.services.datasets import fail_interrupted
 
 logger = get_logger("app.main")
 
@@ -49,7 +52,19 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         await redis.ping()
 
     @asynccontextmanager
-    async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        # Datasets que estavam sendo processados quando a API desligou não serão
+        # retomados (ADR-0014); marcamos como falhos para o usuário reenviar.
+        # Se o banco ainda não estiver pronto (ou sem migrações), a API sobe
+        # mesmo assim: o /ready mostra o problema, e a limpeza fica para o
+        # próximo início.
+        try:
+            interrupted = await fail_interrupted(app.state.session_factory)
+        except (SQLAlchemyError, OSError):
+            logger.warning("interrupted_datasets_check_skipped", exc_info=True)
+        else:
+            if interrupted:
+                logger.warning("datasets_marked_interrupted", count=interrupted)
         logger.info("app_started", environment=settings.environment.value)
         try:
             yield
@@ -78,6 +93,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.rate_limiter = RateLimiter(redis)
     app.state.password_hasher = PasswordHasher(settings)
     app.state.mailer = create_mailer(settings)
+    app.state.storage = LocalStorage(settings.storage_root)
     health_checks: dict[str, HealthCheck] = {"database": check_database, "redis": check_redis}
     app.state.health_checks = health_checks
 
