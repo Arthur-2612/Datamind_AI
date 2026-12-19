@@ -1,0 +1,118 @@
+# DataMind AI: full stack for a single host.
+#   cp .env.example .env   # then set POSTGRES_PASSWORD and JWT_SECRET_KEY
+#   docker compose up --build
+# Only the frontend is published; it forwards /api to the API container.
+
+name: datamind
+
+x-backend-build: &backend-build
+  context: ./backend
+  dockerfile: ../infrastructure/docker/backend.Dockerfile
+
+x-backend-env: &backend-env
+  ENVIRONMENT: ${ENVIRONMENT:-production}
+  LOG_LEVEL: ${LOG_LEVEL:-INFO}
+  DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-datamind}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:-datamind}
+  REDIS_URL: redis://redis:6379/0
+  STORAGE_ROOT: /data/storage
+  JWT_SECRET_KEY: ${JWT_SECRET_KEY:?Set JWT_SECRET_KEY in .env}
+  COOKIE_SECURE: ${COOKIE_SECURE:-true}
+  FRONTEND_BASE_URL: ${FRONTEND_BASE_URL:-http://localhost:3000}
+  CORS_ORIGINS: ${FRONTEND_BASE_URL:-http://localhost:3000}
+  PASSWORD_MIN_LENGTH: ${PASSWORD_MIN_LENGTH:-10}
+  RATE_LIMIT_AUTH_PER_MINUTE: ${RATE_LIMIT_AUTH_PER_MINUTE:-10}
+  SMTP_HOST: ${SMTP_HOST:-}
+  SMTP_PORT: ${SMTP_PORT:-587}
+  SMTP_USERNAME: ${SMTP_USERNAME:-}
+  SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+  SMTP_FROM: ${SMTP_FROM:-DataMind AI <no-reply@datamind.local>}
+  SMTP_STARTTLS: ${SMTP_STARTTLS:-true}
+  UPLOAD_MAX_BYTES: ${UPLOAD_MAX_BYTES:-209715200}
+  DATASET_MAX_ROWS: ${DATASET_MAX_ROWS:-5000000}
+  DATASET_MAX_COLUMNS: ${DATASET_MAX_COLUMNS:-1000}
+  LLM_DEFAULT_MODEL: ${LLM_DEFAULT_MODEL:-}
+  GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+  ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-datamind}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-datamind}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    # Redis holds only ephemeral data (rate limits, caches): no persistence.
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  migrate:
+    build: *backend-build
+    image: datamind-backend:local
+    command: ["alembic", "upgrade", "head"]
+    environment: *backend-env
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  api:
+    # Same build as migrate (served from cache), so Compose never tries to pull it.
+    build: *backend-build
+    image: datamind-backend:local
+    restart: unless-stopped
+    environment:
+      <<: *backend-env
+      # Only the frontend container can reach the API, so the client address it
+      # forwards is trusted for rate limiting and audit logs.
+      FORWARDED_ALLOW_IPS: "*"
+    volumes:
+      - storage:/data/storage
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/health/ready', timeout=3).status == 200 else 1)"
+      interval: 10s
+      timeout: 5s
+      start_period: 20s
+      retries: 5
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: ../infrastructure/docker/frontend.Dockerfile
+      args:
+        API_INTERNAL_URL: http://api:8000
+    image: datamind-frontend:local
+    restart: unless-stopped
+    ports:
+      - "${FRONTEND_PORT:-3000}:3000"
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  postgres-data:
+  storage:

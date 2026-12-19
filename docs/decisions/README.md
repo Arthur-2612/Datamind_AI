@@ -1,0 +1,20 @@
+# Architecture Decision Records
+
+| ADR | Título | Status |
+|---|---|---|
+| [0001](0001-modular-monolith-monorepo.md) | Monólito modular em um monorepositório | Aceita |
+| [0002](0002-docker-only-deployment.md) | Implantação somente com Docker; GCP fora do escopo | Aceita |
+| [0003](0003-python-toolchain.md) | Toolchain Python: 3.12, uv, Ruff, MyPy, Pytest | Aceita |
+| [0004](0004-background-jobs-postgres-queue.md) | Fila de jobs no PostgreSQL e worker dedicado | Aceita |
+| [0005](0005-agent-runtime-adk-dag-executor.md) | Google ADK + executor de DAG próprio | Aceita |
+| [0006](0006-deterministic-planner-fallback.md) | Planejador determinístico e modo sem LLM | Aceita |
+| [0007](0007-dataset-storage-and-versioning.md) | Armazenamento e versionamento em Parquet | Aceita |
+| [0008](0008-authentication-sessions.md) | JWT em cookies httpOnly com refresh rotativo | Aceita |
+| [0009](0009-realtime-sse-event-log.md) | SSE com log de eventos persistido | Aceita |
+| [0010](0010-visualization-spec.md) | Visualizações em especificação Plotly | Aceita |
+| [0011](0011-tool-execution-isolation.md) | Isolamento da execução computacional | Aceita |
+| [0012](0012-frontend-architecture.md) | Arquitetura do frontend | Aceita |
+| [0013](0013-reports-and-grounding.md) | Relatórios fundamentados e exportação | Aceita |
+
+Novas decisões usam [0000-template.md](0000-template.md). Uma ADR aceita não é
+editada para mudar a decisão: cria-se outra que a substitui.

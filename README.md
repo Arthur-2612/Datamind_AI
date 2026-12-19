@@ -1,2 +1,116 @@
-# Datamind_AI
-Plataforma de IA multiagentes para ciência e análise de dados, combinando agentes autônomos, machine learning, análise estatística, visualização de dados e geração automatizada de relatórios.
+# DataMind AI
+
+Plataforma de ciência e análise de dados com arquitetura multiagentes. O
+usuário envia um dataset, faz perguntas em linguagem natural e uma equipe de
+agentes especializados (Data Engineer, Data Analyst, Statistician, ML Engineer,
+Anomaly Detection, Visualization e Report), coordenada por um Orchestrator,
+executa cálculos reais em Python e entrega resultados verificáveis, gráficos e
+relatórios.
+
+> **Status:** Fase 1 (foundation) concluída e aguardando aprovação. Já
+> funcionam: cadastro, login, sessões, recuperação de senha, shell da
+> aplicação e a stack Docker. Projetos, datasets e análises chegam nas
+> próximas fases ([backlog](docs/planning/backlog.md)).
+
+## Stack
+
+- **Frontend:** Next.js 16 · React 19 · TypeScript · Tailwind CSS 4 · Radix · TanStack Query · React Hook Form + Zod
+- **Backend:** Python 3.12 · FastAPI · Pydantic · SQLAlchemy 2 (async) · Alembic
+- **Agentes:** Google Agent Development Kit (provedores de LLM configuráveis)
+- **Dados e ML:** pandas · NumPy · SciPy · statsmodels · scikit-learn · PyArrow
+- **Infra:** PostgreSQL 16 · Redis 7 · Docker Compose
+
+## Executar com Docker
+
+Requer Docker com Compose v2.
+
+```bash
+cp .env.example .env
+```
+
+Preencha `POSTGRES_PASSWORD` e `JWT_SECRET_KEY` (32+ caracteres) no `.env`.
+Para gerar a chave:
+
+```bash
+python3 -c "import secrets; print(secrets.token_urlsafe(48))"
+```
+
+```bash
+docker compose up --build
+```
+
+Abra <http://localhost:3000>. O Compose sobe PostgreSQL, Redis, aplica as
+migrations (`migrate`), inicia a API e o frontend, nessa ordem e com health
+checks. Só a porta do frontend é publicada; ele encaminha `/api` para a API.
+
+Configuração opcional no `.env`:
+
+- **SMTP** (`SMTP_HOST` etc.): sem ele, em produção, a recuperação de senha
+  fica desativada e a interface informa isso.
+- **LLM** (`LLM_DEFAULT_MODEL` + `GEMINI_API_KEY` ou `ANTHROPIC_API_KEY`): sem
+  chave, as análises usarão o planejador por regras (ADR-0006).
+- Fora de `localhost`, sirva a aplicação por HTTPS: os cookies de sessão são
+  `Secure`.
+
+## Desenvolvimento local
+
+Pré-requisitos: Python 3.12 com [uv](https://docs.astral.sh/uv/), Node.js 22
+com pnpm (via `corepack enable`), PostgreSQL 16 e Redis 7 em execução.
+
+Banco local esperado pelos padrões (usuário e senha `datamind`, com
+permissão `CREATEDB` para os testes):
+
+```bash
+createdb -U datamind datamind
+```
+
+```bash
+createdb -U datamind datamind_test
+```
+
+Backend (em `backend/`):
+
+```bash
+uv sync
+```
+
+```bash
+uv run alembic upgrade head
+```
+
+```bash
+uv run uvicorn app.main:create_app --factory --reload
+```
+
+Frontend (em `frontend/`), com a API em `http://localhost:8000`:
+
+```bash
+pnpm install
+```
+
+```bash
+pnpm dev
+```
+
+## Testes e qualidade
+
+Backend (em `backend/`): `uv run ruff check`, `uv run ruff format --check`,
+`uv run mypy app`, `uv run pytest`.
+
+Frontend (em `frontend/`): `pnpm lint`, `pnpm format:check`, `pnpm typecheck`,
+`pnpm test`, `pnpm build`.
+
+End-to-end (em `frontend/`, com PostgreSQL e Redis rodando e um banco
+`datamind_e2e`): `pnpm build && pnpm e2e`. O Playwright sobe a API e o
+servidor standalone do Next sozinho. Para usar um Chromium já instalado,
+defina `PLAYWRIGHT_CHROMIUM_PATH`; caso contrário, rode
+`pnpm exec playwright install chromium` uma vez.
+
+Depois de mudar a API, regenere os tipos do frontend com `pnpm generate:api`
+(o CI falha se eles estiverem desatualizados).
+
+## Documentação
+
+Arquitetura, decisões (ADRs) e plano de implementação estão em
+[`docs/`](docs/README.md). Fluxo Git e convenções em
+[`docs/development`](docs/development/CONTRIBUTING.md).
