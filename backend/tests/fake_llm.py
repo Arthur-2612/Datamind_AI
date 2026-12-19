@@ -43,7 +43,9 @@ class FakeLlm:
             raise answer
         return answer
 
-    async def interpret(self, title: str, result: ToolResult, question: str | None) -> str:
+    async def interpret(
+        self, agent: str, title: str, result: ToolResult, question: str | None
+    ) -> str:
         self.interpreted.append(title)
         if self.on_interpret:
             await self.on_interpret()
