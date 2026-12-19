@@ -1,0 +1,135 @@
+from __future__ import annotations
+
+import httpx
+from fastapi import APIRouter, FastAPI
+from pydantic import BaseModel
+
+from app.core.errors import NotFoundError
+
+
+class Payload(BaseModel):
+    name: str
+    size: int
+
+
+async def test_live_returns_ok(client: httpx.AsyncClient) -> None:
+    response = await client.get("/health/live")
+    assert response.status_code == 200
+    assert response.json() == {"status": "ok"}
+
+
+async def test_ready_reports_each_check(app: FastAPI, client: httpx.AsyncClient) -> None:
+    async def ok() -> None:
+        return None
+
+    async def broken() -> None:
+        raise ConnectionError("down")
+
+    app.state.health_checks.update({"database": ok, "redis": broken})
+    response = await client.get("/health/ready")
+    assert response.status_code == 503
+    assert response.json() == {
+        "status": "unavailable",
+        "checks": {"database": "ok", "redis": "failed"},
+    }
+
+    app.state.health_checks["redis"] = ok
+    response = await client.get("/health/ready")
+    assert response.status_code == 200
+    assert response.json()["status"] == "ok"
+
+
+async def test_request_id_is_generated_and_echoed(client: httpx.AsyncClient) -> None:
+    generated = await client.get("/health/live")
+    assert len(generated.headers["x-request-id"]) == 32
+
+    echoed = await client.get("/health/live", headers={"x-request-id": "client-req-001"})
+    assert echoed.headers["x-request-id"] == "client-req-001"
+
+    rejected = await client.get("/health/live", headers={"x-request-id": "bad id\n"})
+    assert rejected.headers["x-request-id"] != "bad id\n"
+
+
+async def test_security_headers_present(client: httpx.AsyncClient) -> None:
+    response = await client.get("/health/live")
+    assert response.headers["x-content-type-options"] == "nosniff"
+    assert response.headers["x-frame-options"] == "DENY"
+    assert "strict-transport-security" not in response.headers
+
+
+async def test_unknown_route_uses_error_format(client: httpx.AsyncClient) -> None:
+    response = await client.get("/api/v1/does-not-exist", headers={"x-request-id": "req-00000001"})
+    assert response.status_code == 404
+    assert response.json() == {
+        "error": {
+            "code": "not_found",
+            "message": "Not Found",
+            "details": {},
+            "request_id": "req-00000001",
+        }
+    }
+
+
+async def test_app_error_and_validation_error_format(
+    app: FastAPI, client: httpx.AsyncClient
+) -> None:
+    router = APIRouter()
+
+    @router.get("/boom")
+    async def boom() -> None:
+        raise NotFoundError("Dataset not found.", code="dataset_not_found", details={"id": "x"})
+
+    @router.post("/echo")
+    async def echo(payload: Payload) -> Payload:
+        return payload
+
+    app.include_router(router, prefix="/test")
+
+    boom_response = await client.get("/test/boom")
+    assert boom_response.status_code == 404
+    assert boom_response.json()["error"]["code"] == "dataset_not_found"
+    assert boom_response.json()["error"]["details"] == {"id": "x"}
+
+    invalid = await client.post("/test/echo", json={"name": "a", "size": "big"})
+    assert invalid.status_code == 422
+    error = invalid.json()["error"]
+    assert error["code"] == "validation_error"
+    assert error["details"]["fields"][0]["field"] == "size"
+
+
+async def test_unhandled_error_hides_internal_details(app: FastAPI) -> None:
+    router = APIRouter()
+
+    @router.get("/crash")
+    async def crash() -> None:
+        raise RuntimeError("secret internal detail")
+
+    app.include_router(router, prefix="/test")
+    transport = httpx.ASGITransport(app=app, raise_app_exceptions=False)
+    async with httpx.AsyncClient(transport=transport, base_url="http://testserver") as c:
+        response = await c.get("/test/crash")
+    assert response.status_code == 500
+    assert response.json()["error"]["code"] == "internal_error"
+    assert "secret" not in response.text
+
+
+async def test_capabilities_reflect_settings(client: httpx.AsyncClient) -> None:
+    response = await client.get("/api/v1/system/capabilities")
+    assert response.status_code == 200
+    body = response.json()
+    assert body["llm_configured"] is False
+    assert body["upload"]["formats"] == ["csv", "xlsx", "parquet", "json"]
+
+
+async def test_cors_allows_only_configured_origin(client: httpx.AsyncClient) -> None:
+    allowed = await client.options(
+        "/api/v1/system/capabilities",
+        headers={"origin": "http://localhost:3000", "access-control-request-method": "GET"},
+    )
+    assert allowed.headers["access-control-allow-origin"] == "http://localhost:3000"
+
+    denied = await client.options(
+        "/api/v1/system/capabilities",
+        headers={"origin": "http://evil.test", "access-control-request-method": "GET"},
+    )
+    assert "access-control-allow-origin" not in denied.headers
