@@ -16,7 +16,7 @@ def _clean_name(value: str) -> str:
     # Remove espaços duplicados e das pontas: "  Vendas   2026 " vira "Vendas 2026".
     cleaned = " ".join(value.split())
     if not cleaned:
-        raise ValueError("O nome não pode ficar em branco.")
+        raise ValueError("The name must not be blank.")
     return cleaned
 
 

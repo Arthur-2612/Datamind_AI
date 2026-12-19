@@ -43,10 +43,8 @@ from app.services.ingest import IngestError, Limits, check_signature, ingest_fil
 logger = get_logger("app.datasets")
 
 CHUNK_SIZE = 1024 * 1024  # copiamos o upload em pedaços de 1 MB
-INTERRUPTED = (
-    "O processamento foi interrompido porque o servidor reiniciou. Envie o arquivo de novo."
-)
-UNEXPECTED = "Erro inesperado ao processar o arquivo."
+INTERRUPTED = "Processing stopped because the server restarted. Upload the file again."
+UNEXPECTED = "The file could not be processed because of an unexpected error."
 
 
 class FileTooLargeError(AppError):
@@ -96,7 +94,7 @@ async def list_datasets(
 async def get_dataset(db: AsyncSession, user: User, dataset_id: uuid.UUID) -> Dataset:
     dataset = await db.scalar(_visible_datasets(user).where(Dataset.id == dataset_id))
     if dataset is None:
-        raise NotFoundError("Dataset não encontrado.", code="dataset_not_found")
+        raise NotFoundError("Dataset not found.", code="dataset_not_found")
     return dataset
 
 
@@ -144,7 +142,7 @@ async def create_dataset(
         # travar os outros pedidos que a API está atendendo.
         size, checksum = await asyncio.to_thread(_copy_with_limit, upload.file, target, max_bytes)
         if size == 0:
-            raise InvalidFileError("O arquivo está vazio.")
+            raise InvalidFileError("The file is empty.")
         await asyncio.to_thread(check_signature, target, file_format)
     except IngestError as exc:
         storage.delete(key)
@@ -173,7 +171,7 @@ def _clean_filename(name: str | None) -> str:
     """Guarda só o nome (sem pastas), com no máximo 255 caracteres."""
     base = Path(name or "").name.strip()
     if not base:
-        raise InvalidFileError("O arquivo precisa ter um nome.")
+        raise InvalidFileError("The file must have a name.")
     return base[-255:]
 
 
@@ -183,7 +181,7 @@ def _format_from_name(filename: str) -> FileFormat:
         return FileFormat(extension)
     except ValueError:
         raise UnsupportedFileError(
-            "Formato não suportado. Envie um arquivo CSV, XLSX, Parquet ou JSON."
+            "Unsupported format. Upload a CSV, XLSX, Parquet or JSON file."
         ) from None
 
 
@@ -199,7 +197,7 @@ def _copy_with_limit(source: IO[bytes], target: Path, max_bytes: int) -> tuple[i
             size += len(chunk)
             if size > max_bytes:
                 raise FileTooLargeError(
-                    f"O arquivo passa do limite de {max_bytes // (1024 * 1024)} MB."
+                    f"The file is larger than the {max_bytes // (1024 * 1024)} MB limit."
                 )
             digest.update(chunk)
             out.write(chunk)
@@ -298,9 +296,7 @@ async def read_preview(
         .limit(1)
     )
     if version is None:
-        raise AppError(
-            "O dataset ainda não está pronto para visualização.", code="dataset_not_ready"
-        )
+        raise AppError("The dataset is not ready to preview yet.", code="dataset_not_ready")
     path = storage.path(version.storage_key)
     return await asyncio.to_thread(_read_rows, path, offset, limit)
 

@@ -124,7 +124,7 @@ def _alerts(columns: list[ColumnProfile], duplicate_rows: int, rows: int) -> lis
             QualityAlert(
                 kind=AlertKind.DUPLICATE_ROWS,
                 column=None,
-                message=f"{duplicate_rows} linha(s) repetida(s) por completo.",
+                message=f"{duplicate_rows} fully repeated row(s).",
             )
         )
     for col in columns:
@@ -133,7 +133,7 @@ def _alerts(columns: list[ColumnProfile], duplicate_rows: int, rows: int) -> lis
                 QualityAlert(
                     kind=AlertKind.MISSING_VALUES,
                     column=col.name,
-                    message=f"{col.missing_pct:.1f}% dos valores estão vazios.",
+                    message=f"{col.missing_pct:.1f}% of the values are empty.",
                 )
             )
         if col.unique == 1:
@@ -141,7 +141,7 @@ def _alerts(columns: list[ColumnProfile], duplicate_rows: int, rows: int) -> lis
                 QualityAlert(
                     kind=AlertKind.CONSTANT,
                     column=col.name,
-                    message="Todos os valores preenchidos são iguais.",
+                    message="Every filled value is the same.",
                 )
             )
         filled = rows - col.missing
@@ -150,7 +150,7 @@ def _alerts(columns: list[ColumnProfile], duplicate_rows: int, rows: int) -> lis
                 QualityAlert(
                     kind=AlertKind.IDENTIFIER,
                     column=col.name,
-                    message="Cada linha tem um valor diferente; parece um identificador.",
+                    message="Every row has a different value; it looks like an identifier.",
                 )
             )
     return alerts
