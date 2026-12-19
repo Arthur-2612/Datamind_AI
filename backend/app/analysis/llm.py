@@ -1,0 +1,36 @@
+"""O que o motor de análises espera de um LLM.
+
+O motor não conhece Gemini, Claude nem o ADK: ele só conversa com algo que
+tenha os métodos abaixo (um "Protocol", que em Python é um contrato de
+formato). A implementação real fica em ``app/analysis/agents.py``; nos testes
+usamos uma versão falsa. Sem LLM configurado, o motor recebe ``None``.
+"""
+
+from __future__ import annotations
+
+from typing import Protocol
+
+from app.analysis.plan import AnalysisType, ExecutionPlan
+from app.analysis.results import ToolResult
+from app.schemas.dataset import DatasetProfile
+
+
+class AnalysisLlm(Protocol):
+    @property
+    def model(self) -> str:
+        """Identificador do modelo, gravado na análise para auditoria."""
+        ...
+
+    async def plan(
+        self,
+        question: str,
+        analysis_type: AnalysisType,
+        profile: DatasetProfile,
+        feedback: list[str] | None = None,
+    ) -> ExecutionPlan:
+        """Monta um plano para a pergunta. ``feedback`` traz os erros da tentativa anterior."""
+        ...
+
+    async def interpret(self, title: str, result: ToolResult, question: str | None) -> str:
+        """Explica em poucas frases o resultado de uma tarefa, sem criar números novos."""
+        ...
