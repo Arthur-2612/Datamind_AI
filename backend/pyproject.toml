@@ -17,6 +17,10 @@ dependencies = [
     "argon2-cffi>=25.1,<26",
     "pyjwt>=2.15,<3",
     "email-validator>=2.2,<3",
+    "pandas>=3.1.2",
+    "pyarrow>=26.0.1",
+    "openpyxl>=3.1.5",
+    "python-multipart>=0.0.37",
 ]
 
 [dependency-groups]
@@ -26,6 +30,7 @@ dev = [
     "httpx>=0.28",
     "ruff>=0.17,<0.18",
     "mypy>=2.5,<3",
+    "pandas-stubs>=3.1.2.261202",
 ]
 
 [build-system]
@@ -58,6 +63,11 @@ python_version = "3.12"
 strict = true
 plugins = ["pydantic.mypy"]
 packages = ["app"]
+
+# pyarrow não publica tipos para o MyPy; tratamos seus objetos como "Any".
+[[tool.mypy.overrides]]
+module = ["pyarrow", "pyarrow.*"]
+ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
