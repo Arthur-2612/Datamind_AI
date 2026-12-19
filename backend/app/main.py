@@ -19,6 +19,8 @@ from app.core.middleware import (
     RequestContextMiddleware,
     SecurityHeadersMiddleware,
 )
+from app.database.session import create_engine, create_session_factory, ping_database
+from app.infrastructure.redis import create_redis
 
 logger = get_logger("app.main")
 
@@ -27,11 +29,24 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or get_settings()
     configure_logging(settings.log_level, json_output=settings.log_json)
 
+    engine = create_engine(settings)
+    redis = create_redis(settings)
+
+    async def check_database() -> None:
+        await ping_database(engine)
+
+    async def check_redis() -> None:
+        await redis.ping()
+
     @asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
         logger.info("app_started", environment=settings.environment.value)
-        yield
-        logger.info("app_stopped")
+        try:
+            yield
+        finally:
+            await redis.aclose()
+            await engine.dispose()
+            logger.info("app_stopped")
 
     app = FastAPI(
         title=settings.app_name,
@@ -46,7 +61,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         },
     )
     app.state.settings = settings
-    health_checks: dict[str, HealthCheck] = {}
+    app.state.engine = engine
+    app.state.session_factory = create_session_factory(engine)
+    app.state.redis = redis
+    health_checks: dict[str, HealthCheck] = {"database": check_database, "redis": check_redis}
     app.state.health_checks = health_checks
 
     register_error_handlers(app)
