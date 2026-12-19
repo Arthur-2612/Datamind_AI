@@ -1,6 +1,6 @@
 # ADR-0006 — Planejador determinístico e funcionamento sem chave de LLM
 
-- **Status:** Proposta (requer aprovação do dono do projeto)
+- **Status:** Aceita (aprovada pelo dono do projeto em 2026-12-19)
 - **Data:** 2026-12-19
 
 ## Contexto

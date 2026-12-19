@@ -6,7 +6,7 @@ fase. Nada é registrado aqui antes de ser verificado.
 ## Fase 0 — Discovery e arquitetura
 
 - **Branch:** `docs/phase-0-architecture` → `develop`
-- **Status:** concluída, aguardando aprovação do dono do projeto.
+- **Status:** concluída e aprovada pelo dono do projeto.
 
 ### Entregas
 - Análise do repositório e do ambiente, com versões atuais das dependências e
@@ -18,7 +18,7 @@ fase. Nada é registrado aqui antes de ser verificado.
 - Visão geral da API e catálogo de eventos SSE.
 - Arquitetura de frontend e design tokens com contraste WCAG medido.
 - Estrutura de diretórios.
-- 13 ADRs (uma proposta aguardando aprovação: ADR-0006).
+- 13 ADRs, todas aceitas (ADR-0006 aprovada após a revisão).
 - Backlog por fases com branches, critérios de aceitação e registro de riscos.
 - Documentação de workflow Git, commits e contribuição; `CLAUDE.md`.
 
