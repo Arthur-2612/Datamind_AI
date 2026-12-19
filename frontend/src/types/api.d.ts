@@ -246,8 +246,16 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
   schemas: {
+    /** AuthCapabilities */
+    AuthCapabilities: {
+      /** Password Min Length */
+      password_min_length: number;
+      /** Password Recovery Available */
+      password_recovery_available: boolean;
+    };
     /** Capabilities */
     Capabilities: {
+      auth: components["schemas"]["AuthCapabilities"];
       /** Llm Configured */
       llm_configured: boolean;
       upload: components["schemas"]["UploadLimits"];
