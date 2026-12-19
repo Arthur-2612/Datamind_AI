@@ -44,7 +44,9 @@ class Settings(BaseSettings):
     database_max_overflow: int = Field(default=10, ge=0)
     database_echo: bool = False
     redis_url: str = "redis://localhost:6379/0"
-    storage_root: str = "/data/storage"
+    # Pasta dos arquivos enviados. Fora do Docker fica em backend/storage (ignorada
+    # pelo git); o Docker usa /data/storage, num volume próprio.
+    storage_root: str = "storage"
 
     # --- Security ----------------------------------------------------------
     jwt_secret_key: SecretStr = SecretStr("")

@@ -60,3 +60,25 @@ export function describeUserAgent(userAgent: string | null | undefined): string 
   if (browser && os) return `${browser} on ${os}`;
   return browser ?? os ?? "Unknown device";
 }
+
+const twoDecimals = new Intl.NumberFormat("en", { maximumFractionDigits: 2 });
+const threeSignificant = new Intl.NumberFormat("en", { maximumSignificantDigits: 3 });
+
+/**
+ * Número de uma estatística, com casas decimais suficientes para ler sem
+ * esconder valores pequenos: 1234.5678 -> "1,234.57" e 0.000123 -> "0.000123".
+ */
+export function formatNumber(value: number): string {
+  if (value !== 0 && Math.abs(value) < 1) return threeSignificant.format(value);
+  return twoDecimals.format(value);
+}
+
+/** Porcentagem já calculada (0 a 100), ex.: 12.345 -> "12.3%". */
+export function formatPercent(value: number): string {
+  return `${new Intl.NumberFormat("en", { maximumFractionDigits: 1 }).format(value)}%`;
+}
+
+/** Data e hora curtas, ex.: "Jan 5, 2026". */
+export function formatDate(iso: string): string {
+  return new Intl.DateTimeFormat("en", { dateStyle: "medium" }).format(new Date(iso));
+}
