@@ -1,0 +1,118 @@
+"""Regras de negócio das análises: criar, consultar e cancelar.
+
+A execução em si fica em ``app/analysis/engine.py``.
+"""
+
+from __future__ import annotations
+
+import uuid
+
+from sqlalchemy import Select, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.errors import AppError, ConflictError, NotFoundError
+from app.database.base import utcnow
+from app.models import Analysis, Dataset, DatasetVersion, Project, User
+from app.schemas.analysis import ACTIVE_STATUSES, AnalysisCreate, AnalysisStatus
+from app.schemas.dataset import DatasetStatus
+from app.services import datasets
+
+RECENT_LIMIT = 50
+
+
+class LlmUnavailableError(AppError):
+    status_code = 422
+    code = "llm_unavailable"
+    message = "Free-text questions need a language model, and none is configured."
+
+
+def _visible_analyses(user: User) -> Select[Analysis]:
+    """Base de toda consulta: análises de datasets e projetos ativos do usuário."""
+    return (
+        select(Analysis)
+        .join(Dataset, Analysis.dataset_id == Dataset.id)
+        .join(Project, Dataset.project_id == Project.id)
+        .where(
+            Project.user_id == user.id,
+            Project.deleted_at.is_(None),
+            Dataset.deleted_at.is_(None),
+        )
+        .order_by(Analysis.created_at.desc())
+    )
+
+
+async def list_analyses(
+    db: AsyncSession, user: User, dataset_id: uuid.UUID | None = None
+) -> list[Analysis]:
+    query = _visible_analyses(user).limit(RECENT_LIMIT)
+    if dataset_id is not None:
+        await datasets.get_dataset(db, user, dataset_id)  # 404 se o dataset não for do usuário
+        query = query.where(Analysis.dataset_id == dataset_id)
+    return list(await db.scalars(query))
+
+
+async def get_analysis(db: AsyncSession, user: User, analysis_id: uuid.UUID) -> Analysis:
+    analysis = await db.scalar(_visible_analyses(user).where(Analysis.id == analysis_id))
+    if analysis is None:
+        raise NotFoundError("Analysis not found.", code="analysis_not_found")
+    return analysis
+
+
+async def create_analysis(
+    db: AsyncSession,
+    user: User,
+    dataset_id: uuid.UUID,
+    data: AnalysisCreate,
+    llm_available: bool,
+) -> Analysis:
+    dataset = await datasets.get_dataset(db, user, dataset_id)
+    if dataset.status != DatasetStatus.READY:
+        raise ConflictError("The dataset is not ready yet.", code="dataset_not_ready")
+    if data.question and not llm_available:
+        raise LlmUnavailableError()
+
+    # Uma análise por vez em cada dataset: evita enfileirar trabalho repetido.
+    running = await db.scalar(
+        select(Analysis.id).where(
+            Analysis.dataset_id == dataset.id, Analysis.status.in_(ACTIVE_STATUSES)
+        )
+    )
+    if running is not None:
+        raise ConflictError(
+            "An analysis of this dataset is already running.", code="analysis_in_progress"
+        )
+
+    version = await db.scalar(
+        select(DatasetVersion)
+        .where(DatasetVersion.dataset_id == dataset.id)
+        .order_by(DatasetVersion.version_number.desc())
+        .limit(1)
+    )
+    if version is None:  # não deveria acontecer com o dataset "ready"
+        raise ConflictError("The dataset is not ready yet.", code="dataset_not_ready")
+
+    analysis = Analysis(
+        dataset_id=dataset.id,
+        dataset_version_id=version.id,
+        created_by=user.id,
+        analysis_type=data.analysis_type,
+        question=data.question,
+        status=AnalysisStatus.QUEUED,
+    )
+    db.add(analysis)
+    await db.commit()
+    return await get_analysis(db, user, analysis.id)
+
+
+async def cancel_analysis(db: AsyncSession, user: User, analysis_id: uuid.UUID) -> Analysis:
+    """Pede o cancelamento. O motor confere o pedido entre uma tarefa e outra."""
+    analysis = await get_analysis(db, user, analysis_id)
+    if analysis.status not in ACTIVE_STATUSES:
+        raise ConflictError("The analysis has already finished.", code="analysis_finished")
+    analysis.cancel_requested_at = utcnow()
+    if analysis.status == AnalysisStatus.QUEUED:
+        # Ainda não começou: dá para cancelar na hora.
+        analysis.status = AnalysisStatus.CANCELLED
+        analysis.finished_at = analysis.cancel_requested_at
+    await db.commit()
+    return await get_analysis(db, user, analysis_id)

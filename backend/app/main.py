@@ -10,6 +10,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.routing import APIRoute
 from sqlalchemy.exc import SQLAlchemyError
 
+from app.analysis import engine as analysis_engine
 from app.api import health
 from app.api.health import HealthCheck
 from app.api.v1.router import api_router
@@ -65,6 +66,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         else:
             if interrupted:
                 logger.warning("datasets_marked_interrupted", count=interrupted)
+        try:
+            stopped = await analysis_engine.fail_interrupted(app.state.session_factory)
+        except (SQLAlchemyError, OSError):
+            logger.warning("interrupted_analyses_check_skipped", exc_info=True)
+        else:
+            if stopped:
+                logger.warning("analyses_marked_interrupted", count=stopped)
         logger.info("app_started", environment=settings.environment.value)
         try:
             yield
@@ -94,6 +102,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.password_hasher = PasswordHasher(settings)
     app.state.mailer = create_mailer(settings)
     app.state.storage = LocalStorage(settings.storage_root)
+    # Implementação de LLM para planejar e interpretar análises; None = sem LLM.
+    app.state.analysis_llm = None
     health_checks: dict[str, HealthCheck] = {"database": check_database, "redis": check_redis}
     app.state.health_checks = health_checks
 
