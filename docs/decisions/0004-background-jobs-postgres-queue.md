@@ -1,6 +1,6 @@
 # ADR-0004 — Execução assíncrona: fila de jobs no PostgreSQL e worker dedicado
 
-- **Status:** Aceita
+- **Status:** Aceita; para a ingestão de datasets, substituída pela [ADR-0014](0014-simple-background-ingest.md)
 - **Data:** 2026-12-19
 
 ## Contexto
