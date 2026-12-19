@@ -5,6 +5,10 @@
 
 name: datamind
 
+x-backend-build: &backend-build
+  context: ./backend
+  dockerfile: ../infrastructure/docker/backend.Dockerfile
+
 x-backend-env: &backend-env
   ENVIRONMENT: ${ENVIRONMENT:-production}
   LOG_LEVEL: ${LOG_LEVEL:-INFO}
@@ -58,9 +62,7 @@ services:
       retries: 20
 
   migrate:
-    build:
-      context: ./backend
-      dockerfile: ../infrastructure/docker/backend.Dockerfile
+    build: *backend-build
     image: datamind-backend:local
     command: ["alembic", "upgrade", "head"]
     environment: *backend-env
@@ -70,6 +72,8 @@ services:
     restart: "no"
 
   api:
+    # Same build as migrate (served from cache), so Compose never tries to pull it.
+    build: *backend-build
     image: datamind-backend:local
     restart: unless-stopped
     environment:
