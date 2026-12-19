@@ -55,7 +55,7 @@ fase, sem risco de sobrescrever funcionalidade existente.
 |---|---|
 | next | 16.5 |
 | react | 19.3 |
-| typescript | 7.1 |
+| typescript | 5.9 (7.1 disponível; `typescript-eslint` aceita apenas `<6.1`) |
 | tailwindcss | 4.3 |
 | @tanstack/react-query | 5.108 |
 | react-hook-form / zod | 7.94 / 4.6 |

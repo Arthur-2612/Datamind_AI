@@ -93,8 +93,11 @@ A paleta de gráficos é separada (`--chart-1…8`) e validada para daltonismo.
 
 Construídos na Fase 1 (base) e conforme cada tela exige:
 
-- **Base (shadcn adaptado):** Button, Input, Select, Textarea, Checkbox, Dialog,
-  DropdownMenu, Tooltip, Tabs, Table, Badge, Skeleton, Toast.
+- **Base (estilo shadcn):** Button, Input, Select, Textarea, Checkbox, Dialog,
+  DropdownMenu, Tooltip, Tabs, Table, Badge, Skeleton, Toast. Escritos à mão
+  sobre Radix no padrão do shadcn (o registro do shadcn não era acessível no
+  ambiente de build); ficam em `src/components/ui`. Select usa o `<select>`
+  nativo.
 - **Layout:** AppSidebar, AppHeader, PageHeader, ProjectSwitcher.
 - **Estados:** EmptyState, ErrorState, LoadingState, ConfirmationDialog.
 - **Dados:** MetricCard, DatasetTable, DataPreview (virtualizada, paginada no
@@ -108,7 +111,7 @@ Construídos na Fase 1 (base) e conforme cada tela exige:
 ## 6. Acessibilidade
 
 - Navegação completa por teclado; foco visível com anel `--primary`.
-- Componentes Radix (via shadcn) para semântica ARIA correta.
+- Componentes Radix para semântica ARIA correta.
 - Status nunca transmitido só por cor: ícone + texto.
 - Gráficos com título, descrição e tabela de dados alternativa.
 - Teste automatizado com `@axe-core/playwright` nas telas principais.
