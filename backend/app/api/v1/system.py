@@ -2,12 +2,10 @@
 
 from __future__ import annotations
 
-from typing import Annotated
-
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Request
 from pydantic import BaseModel
 
-from app.core.config import Settings, get_settings
+from app.api.deps import SettingsDep
 
 router = APIRouter(prefix="/system", tags=["system"])
 
@@ -21,15 +19,26 @@ class UploadLimits(BaseModel):
     formats: list[str]
 
 
+class AuthCapabilities(BaseModel):
+    password_min_length: int
+    password_recovery_available: bool
+
+
 class Capabilities(BaseModel):
     llm_configured: bool
+    auth: AuthCapabilities
     upload: UploadLimits
 
 
 @router.get("/capabilities", response_model=Capabilities)
-async def capabilities(settings: Annotated[Settings, Depends(get_settings)]) -> Capabilities:
+async def capabilities(request: Request, settings: SettingsDep) -> Capabilities:
     return Capabilities(
         llm_configured=settings.llm_configured,
+        auth=AuthCapabilities(
+            password_min_length=settings.password_min_length,
+            # Recovery needs an e-mail service; production without SMTP has none.
+            password_recovery_available=request.app.state.mailer is not None,
+        ),
         upload=UploadLimits(
             max_bytes=settings.upload_max_bytes,
             max_rows=settings.dataset_max_rows,

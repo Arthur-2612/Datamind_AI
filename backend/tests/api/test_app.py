@@ -4,7 +4,9 @@ import httpx
 from fastapi import APIRouter, FastAPI
 from pydantic import BaseModel
 
+from app.core.config import Settings
 from app.core.errors import NotFoundError
+from app.main import create_app
 
 
 class Payload(BaseModel):
@@ -118,7 +120,18 @@ async def test_capabilities_reflect_settings(client: httpx.AsyncClient) -> None:
     assert response.status_code == 200
     body = response.json()
     assert body["llm_configured"] is False
+    assert body["auth"] == {"password_min_length": 10, "password_recovery_available": True}
     assert body["upload"]["formats"] == ["csv", "xlsx", "parquet", "json"]
+
+
+async def test_capabilities_use_the_app_settings_and_mailer(settings: Settings) -> None:
+    app = create_app(settings.model_copy(update={"password_min_length": 14}))
+    async with app.router.lifespan_context(app):
+        app.state.mailer = None
+        transport = httpx.ASGITransport(app=app)
+        async with httpx.AsyncClient(transport=transport, base_url="http://testserver") as c:
+            body = (await c.get("/api/v1/system/capabilities")).json()
+    assert body["auth"] == {"password_min_length": 14, "password_recovery_available": False}
 
 
 async def test_cors_allows_only_configured_origin(client: httpx.AsyncClient) -> None:
