@@ -8,6 +8,7 @@ that is rolled back, keeping tests isolated and fast.
 from __future__ import annotations
 
 from collections.abc import AsyncIterator
+from pathlib import Path
 
 import pytest
 from alembic import command
@@ -20,12 +21,12 @@ from tests.conftest import TEST_DATABASE_URL, TEST_REDIS_URL
 
 pytestmark = pytest.mark.integration
 
-BACKEND_ROOT = __import__("pathlib").Path(__file__).resolve().parents[2]
+BACKEND_ROOT = Path(__file__).resolve().parents[2]
 
 
-def alembic_config(connection: object | None = None) -> Config:
+def alembic_config(connection: object | None = None, database_url: str | None = None) -> Config:
     config = Config(str(BACKEND_ROOT / "alembic.ini"))
-    config.attributes["database_url"] = TEST_DATABASE_URL
+    config.attributes["database_url"] = database_url or TEST_DATABASE_URL
     if connection is not None:
         config.attributes["connection"] = connection
     return config
@@ -78,3 +79,46 @@ async def redis_client() -> AsyncIterator[Redis]:
     yield client
     await client.flushdb()
     await client.aclose()
+
+
+class RecordingMailer:
+    """Test double that keeps sent messages in memory (tests only)."""
+
+    def __init__(self) -> None:
+        from app.infrastructure.mailer import OutgoingEmail
+
+        self.sent: list[OutgoingEmail] = []
+
+    async def send(self, message: object) -> None:
+        from app.infrastructure.mailer import OutgoingEmail
+
+        assert isinstance(message, OutgoingEmail)
+        self.sent.append(message)
+
+
+@pytest.fixture
+def mailer() -> RecordingMailer:
+    return RecordingMailer()
+
+
+@pytest.fixture
+async def api(
+    app: object, connection: AsyncConnection, redis_client: Redis, mailer: RecordingMailer
+) -> AsyncIterator[object]:
+    """HTTP client whose requests share the test transaction (rolled back afterwards)."""
+    import httpx
+    from fastapi import FastAPI
+    from sqlalchemy.ext.asyncio import async_sessionmaker
+
+    assert isinstance(app, FastAPI)
+    app.state.session_factory = async_sessionmaker(
+        bind=connection,
+        expire_on_commit=False,
+        autoflush=False,
+        join_transaction_mode="create_savepoint",
+    )
+    app.state.mailer = mailer
+    async with app.router.lifespan_context(app):
+        transport = httpx.ASGITransport(app=app)
+        async with httpx.AsyncClient(transport=transport, base_url="http://testserver") as client:
+            yield client

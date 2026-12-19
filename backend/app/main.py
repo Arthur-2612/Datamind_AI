@@ -19,7 +19,10 @@ from app.core.middleware import (
     RequestContextMiddleware,
     SecurityHeadersMiddleware,
 )
+from app.core.security import PasswordHasher
 from app.database.session import create_engine, create_session_factory, ping_database
+from app.infrastructure.mailer import create_mailer
+from app.infrastructure.rate_limit import RateLimiter
 from app.infrastructure.redis import create_redis
 
 logger = get_logger("app.main")
@@ -64,6 +67,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.engine = engine
     app.state.session_factory = create_session_factory(engine)
     app.state.redis = redis
+    app.state.rate_limiter = RateLimiter(redis)
+    app.state.password_hasher = PasswordHasher(settings)
+    app.state.mailer = create_mailer(settings)
     health_checks: dict[str, HealthCheck] = {"database": check_database, "redis": check_redis}
     app.state.health_checks = health_checks
 
