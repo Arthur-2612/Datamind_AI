@@ -29,10 +29,13 @@ describe("Button", () => {
   it("renders its child element when asChild is set", () => {
     render(
       <Button asChild>
-        <a href="/projects">Projects</a>
+        <a href="https://example.com/docs">Docs</a>
       </Button>,
     );
-    expect(screen.getByRole("link", { name: "Projects" })).toHaveAttribute("href", "/projects");
+    expect(screen.getByRole("link", { name: "Docs" })).toHaveAttribute(
+      "href",
+      "https://example.com/docs",
+    );
   });
 });
 

@@ -21,8 +21,8 @@ export interface NavItem {
 
 export const PRIMARY_NAV: readonly NavItem[] = [
   { label: "Overview", href: "/overview", icon: LayoutDashboard, available: true },
-  { label: "Projects", href: "/projects", icon: FolderKanban, available: false },
-  { label: "Datasets", href: "/datasets", icon: Database, available: false },
+  { label: "Projects", href: "/projects", icon: FolderKanban, available: true },
+  { label: "Datasets", href: "/datasets", icon: Database, available: true },
   { label: "Analyses", href: "/analyses", icon: ChartNoAxesColumn, available: false },
   { label: "AI agents", href: "/agents", icon: Bot, available: false },
   { label: "Models", href: "/models", icon: Boxes, available: false },
