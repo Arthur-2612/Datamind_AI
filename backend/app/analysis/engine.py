@@ -17,11 +17,14 @@ from __future__ import annotations
 
 import asyncio
 import uuid
+from dataclasses import dataclass
+from pathlib import Path
 
 import pandas as pd
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from app.analysis.heavy import HeavyLimits, run_heavy
 from app.analysis.llm import AnalysisLlm
 from app.analysis.plan import (
     AnalysisType,
@@ -32,6 +35,7 @@ from app.analysis.plan import (
 )
 from app.analysis.results import ToolResult
 from app.analysis.tools import ToolError
+from app.core.config import get_settings
 from app.core.logging import get_logger
 from app.database.base import utcnow
 from app.infrastructure.storage import LocalStorage
@@ -122,7 +126,15 @@ async def _run(
     if version is None:
         await _finish(db, analysis, AnalysisStatus.FAILED, "The dataset version is missing.")
         return
-    frame = await asyncio.to_thread(pd.read_parquet, storage.path(version.storage_key))
+    path = storage.path(version.storage_key)
+    frame = await asyncio.to_thread(pd.read_parquet, path)
+    settings = get_settings()
+    limits = HeavyLimits(
+        memory_mb=settings.heavy_tool_memory_mb,
+        timeout_seconds=settings.heavy_tool_timeout_seconds,
+        max_rows=settings.heavy_tool_max_rows,
+    )
+    data = _TaskData(frame=frame, path=path, limits=limits)
 
     # 3. Executar em ordem
     status_by_key: dict[str, TaskStatus] = {}
@@ -130,7 +142,7 @@ async def _run(
         if await _cancel_requested(db, analysis):
             await _cancel_remaining(db, analysis, tasks)
             return
-        status = await _run_task(db, llm, analysis, item, task, frame, status_by_key)
+        status = await _run_task(db, llm, analysis, item, task, data, status_by_key)
         status_by_key[task.key] = status
 
     # Terminou com pelo menos um resultado? Então está "completed", mesmo que
@@ -169,13 +181,23 @@ async def _make_plan(
     return validate_plan(plan, profile)
 
 
+@dataclass(frozen=True)
+class _TaskData:
+    """O que uma tarefa precisa para rodar: a tabela já lida (ferramentas
+    leves) ou o caminho do arquivo e os limites (ferramentas pesadas)."""
+
+    frame: pd.DataFrame
+    path: Path
+    limits: HeavyLimits
+
+
 async def _run_task(
     db: AsyncSession,
     llm: AnalysisLlm | None,
     analysis: Analysis,
     item: ValidTask,
     task: AnalysisTask,
-    frame: pd.DataFrame,
+    data: _TaskData,
     status_by_key: dict[str, TaskStatus],
 ) -> TaskStatus:
     unfinished = [key for key in task.depends_on if status_by_key.get(key) != TaskStatus.COMPLETED]
@@ -190,7 +212,14 @@ async def _run_task(
     await db.commit()
 
     try:
-        result: ToolResult = await asyncio.to_thread(item.spec.run, frame, item.params)
+        result: ToolResult
+        if item.spec.heavy:
+            # Processo separado: pode ser encerrado se passar dos limites.
+            result = await asyncio.to_thread(
+                run_heavy, item.spec.run, item.params, data.path, data.limits
+            )
+        else:
+            result = await asyncio.to_thread(item.spec.run, data.frame, item.params)
     except ToolError as exc:
         task.status, task.error_message = TaskStatus.FAILED, str(exc)[:500]
     except Exception:
