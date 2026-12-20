@@ -21,7 +21,13 @@ from app.models.dataset import Dataset
 
 ANALYSIS_STATUSES = ("queued", "planning", "running", "completed", "failed", "cancelled")
 # Mesmos valores de AnalysisType (analysis/plan.py); uma migration muda esta lista.
-ANALYSIS_TYPES = ("data_quality", "exploratory", "statistical", "anomaly_detection")
+ANALYSIS_TYPES = (
+    "data_quality",
+    "exploratory",
+    "statistical",
+    "anomaly_detection",
+    "machine_learning",
+)
 TASK_STATUSES = ("pending", "running", "completed", "failed", "skipped", "cancelled")
 
 
@@ -46,6 +52,8 @@ class Analysis(UUIDPrimaryKeyMixin, TimestampMixin, Base):
 
     analysis_type: Mapped[str] = mapped_column(String(32), nullable=False)
     question: Mapped[str | None] = mapped_column(String(1000))
+    # Coluna a prever (análises de machine learning).
+    target_column: Mapped[str | None] = mapped_column(String(255))
     status: Mapped[str] = mapped_column(String(16), nullable=False)
 
     # "template" (plano fixo) ou "ai" (plano feito pelo LLM e validado).

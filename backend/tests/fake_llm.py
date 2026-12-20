@@ -36,6 +36,7 @@ class FakeLlm:
         analysis_type: AnalysisType,
         profile: DatasetProfile,
         feedback: list[str] | None = None,
+        target: str | None = None,
     ) -> ExecutionPlan:
         self.plan_calls.append(feedback)
         answer = self.plans.pop(0)

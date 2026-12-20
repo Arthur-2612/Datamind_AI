@@ -10,7 +10,13 @@ from __future__ import annotations
 
 from types import MappingProxyType
 
-from app.analysis.tools import anomaly_detector, data_analyst, data_engineer, statistician
+from app.analysis.tools import (
+    anomaly_detector,
+    data_analyst,
+    data_engineer,
+    ml_engineer,
+    statistician,
+)
 from app.analysis.tools.base import Agent, ToolError, ToolSpec
 
 _ALL: list[ToolSpec] = [
@@ -18,6 +24,7 @@ _ALL: list[ToolSpec] = [
     *data_analyst.TOOLS,
     *statistician.TOOLS,
     *anomaly_detector.TOOLS,
+    *ml_engineer.TOOLS,
 ]
 
 # MappingProxyType = dicionário só de leitura: ninguém altera o registro depois.

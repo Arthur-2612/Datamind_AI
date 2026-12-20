@@ -86,6 +86,13 @@ AGENT_INSTRUCTIONS = {
         "severe they are. An unusual row may be an error, fraud or a rare legitimate case: "
         "say what should be checked, never what it is.\n" + _EXPLAINER_RULES
     ),
+    "ml_engineer": (
+        f"You are the ML Engineer of DataMind AI (prompt {PROMPT_VERSION}). "
+        "You explain model comparisons and groupings in plain language: whether any model "
+        "beats the baseline, which one is recommended and why, what the test metrics mean "
+        "and which columns matter most. Importance is not cause. For groups, say how well "
+        "separated they are.\n" + _EXPLAINER_RULES
+    ),
 }
 
 
@@ -180,6 +187,7 @@ class AdkAnalysisLlm:
         analysis_type: AnalysisType,
         profile: DatasetProfile,
         feedback: list[str] | None = None,
+        target: str | None = None,
     ) -> ExecutionPlan:
         agent = LlmAgent(
             name="orchestrator",
@@ -187,7 +195,7 @@ class AdkAnalysisLlm:
             instruction=ORCHESTRATOR_INSTRUCTION,
             output_schema=LlmPlan,
         )
-        message = _planning_message(question, analysis_type, profile, feedback)
+        message = _planning_message(question, analysis_type, profile, feedback, target)
         text = await _run_once(agent, message)
         try:
             raw = LlmPlan.model_validate_json(_strip_code_fence(text))
@@ -215,6 +223,7 @@ def _planning_message(
     analysis_type: AnalysisType,
     profile: DatasetProfile,
     feedback: list[str] | None,
+    target: str | None = None,
 ) -> str:
     dataset = {
         "rows": profile.row_count,
@@ -231,6 +240,7 @@ def _planning_message(
     parts = [
         f"User question: {question}",
         f"Analysis type chosen by the user: {analysis_type.value}",
+        f"Target column chosen by the user: {target or 'none'}",
         "Dataset description:\n```json\n" + json.dumps(dataset, ensure_ascii=False) + "\n```",
         "Tool catalog:\n```json\n" + json.dumps(tool_catalog(), ensure_ascii=False) + "\n```",
     ]

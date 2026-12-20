@@ -33,6 +33,7 @@ class AnalysisType(StrEnum):
     EXPLORATORY = "exploratory"  # Data Engineer e Data Analyst
     STATISTICAL = "statistical"  # Data Engineer e Statistician
     ANOMALY_DETECTION = "anomaly_detection"  # Data Engineer e Anomaly Detector
+    MACHINE_LEARNING = "machine_learning"  # Data Engineer e ML Engineer
 
 
 class PlannedTask(BaseModel):
@@ -132,8 +133,13 @@ def _columns(profile: DatasetProfile, *kinds: ColumnKind) -> list[str]:
     return [column.name for column in profile.columns if column.kind in kinds]
 
 
-def template_plan(analysis_type: AnalysisType, profile: DatasetProfile) -> ExecutionPlan:
-    """Plano fixo para cada tipo de análise, escolhido pelas colunas do dataset."""
+def template_plan(
+    analysis_type: AnalysisType, profile: DatasetProfile, target: str | None = None
+) -> ExecutionPlan:
+    """Plano fixo para cada tipo de análise, escolhido pelas colunas do dataset.
+
+    ``target`` é a coluna a prever, usada só no tipo ``machine_learning``.
+    """
     tasks = [
         PlannedTask(id="overview", title="Column overview", tool="column_overview"),
         PlannedTask(id="missing", title="Missing values", tool="missing_values"),
@@ -146,6 +152,8 @@ def template_plan(analysis_type: AnalysisType, profile: DatasetProfile) -> Execu
         return ExecutionPlan(tasks=tasks + _statistical_tasks(profile))
     if analysis_type is AnalysisType.ANOMALY_DETECTION:
         return ExecutionPlan(tasks=tasks + _anomaly_tasks(profile))
+    if analysis_type is AnalysisType.MACHINE_LEARNING:
+        return ExecutionPlan(tasks=tasks + _learning_tasks(profile, target))
 
     # Exploratória: as estatísticas vêm depois das checagens de qualidade.
     checked = ["missing", "duplicates"]
@@ -273,6 +281,28 @@ def _anomaly_tasks(profile: DatasetProfile) -> list[PlannedTask]:
     return [
         PlannedTask(id=task_id, title=title, tool=tool, depends_on=checked)
         for task_id, title, tool in methods
+    ]
+
+
+def _learning_tasks(profile: DatasetProfile, target: str | None) -> list[PlannedTask]:
+    """Com coluna-alvo: comparar modelos. Sem ela: procurar grupos (clusterização)."""
+    checked = ["missing", "duplicates"]
+    if target:
+        return [
+            PlannedTask(
+                id="models",
+                title=f"Models that predict {target}",
+                tool="train_models",
+                params={"target": target},
+                depends_on=checked,
+            )
+        ]
+    if not _columns(profile, ColumnKind.NUMERIC):
+        return []
+    return [
+        PlannedTask(
+            id="groups", title="Groups of similar rows", tool="clustering", depends_on=checked
+        )
     ]
 
 
