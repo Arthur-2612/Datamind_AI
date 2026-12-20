@@ -449,6 +449,8 @@ export interface components {
       analysis_type: components["schemas"]["AnalysisType"];
       /** Question */
       question?: string | null;
+      /** Target Column */
+      target_column?: string | null;
     };
     /** AnalysisDetail */
     AnalysisDetail: {
@@ -492,6 +494,8 @@ export interface components {
       /** Started At */
       started_at: string | null;
       status: components["schemas"]["AnalysisStatus"];
+      /** Target Column */
+      target_column: string | null;
       /** Tasks */
       tasks: components["schemas"]["TaskRead"][];
     };
@@ -540,6 +544,8 @@ export interface components {
       /** Started At */
       started_at: string | null;
       status: components["schemas"]["AnalysisStatus"];
+      /** Target Column */
+      target_column: string | null;
     };
     /**
      * AnalysisStatus
@@ -550,7 +556,8 @@ export interface components {
      * AnalysisType
      * @enum {string}
      */
-    AnalysisType: "data_quality" | "exploratory" | "statistical" | "anomaly_detection";
+    AnalysisType:
+      "data_quality" | "exploratory" | "statistical" | "anomaly_detection" | "machine_learning";
     /** AuthCapabilities */
     AuthCapabilities: {
       /** Password Min Length */

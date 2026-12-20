@@ -22,6 +22,18 @@
               }
             ],
             "title": "Question"
+          },
+          "target_column": {
+            "anyOf": [
+              {
+                "maxLength": 255,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Column"
           }
         },
         "required": ["analysis_type"],
@@ -143,6 +155,17 @@
           "status": {
             "$ref": "#/components/schemas/AnalysisStatus"
           },
+          "target_column": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Column"
+          },
           "tasks": {
             "items": {
               "$ref": "#/components/schemas/TaskRead"
@@ -159,6 +182,7 @@
           "project_name",
           "analysis_type",
           "question",
+          "target_column",
           "status",
           "planner",
           "plan_note",
@@ -287,6 +311,17 @@
           },
           "status": {
             "$ref": "#/components/schemas/AnalysisStatus"
+          },
+          "target_column": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Column"
           }
         },
         "required": [
@@ -297,6 +332,7 @@
           "project_name",
           "analysis_type",
           "question",
+          "target_column",
           "status",
           "planner",
           "plan_note",
@@ -315,7 +351,13 @@
         "type": "string"
       },
       "AnalysisType": {
-        "enum": ["data_quality", "exploratory", "statistical", "anomaly_detection"],
+        "enum": [
+          "data_quality",
+          "exploratory",
+          "statistical",
+          "anomaly_detection",
+          "machine_learning"
+        ],
         "title": "AnalysisType",
         "type": "string"
       },

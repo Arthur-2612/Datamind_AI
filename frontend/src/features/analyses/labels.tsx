@@ -12,6 +12,7 @@ export const TYPE_LABEL: Record<AnalysisType, string> = {
   data_quality: "Data quality check",
   statistical: "Statistical tests",
   anomaly_detection: "Anomaly detection",
+  machine_learning: "Machine learning",
 };
 
 export const TYPE_DESCRIPTION: Record<AnalysisType, string> = {
@@ -20,6 +21,8 @@ export const TYPE_DESCRIPTION: Record<AnalysisType, string> = {
   statistical: "Whether groups differ and columns are related, with p-values and effect sizes.",
   anomaly_detection:
     "Rows with unusual values, how severe they are and which columns explain them.",
+  machine_learning:
+    "Models that predict a column you choose, or groups of similar rows when you choose none.",
 };
 
 export const AGENT_LABEL: Record<string, string> = {
@@ -27,6 +30,7 @@ export const AGENT_LABEL: Record<string, string> = {
   data_analyst: "Data analyst",
   statistician: "Statistician",
   anomaly_detector: "Anomaly detector",
+  ml_engineer: "ML engineer",
 };
 
 const STATUS_LABEL: Record<AnalysisStatus, string> = {

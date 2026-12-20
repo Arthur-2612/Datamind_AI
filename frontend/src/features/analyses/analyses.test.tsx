@@ -39,6 +39,7 @@ function analysis(overrides: Partial<AnalysisDetail>): AnalysisDetail {
     analysis_type: "exploratory",
     status: "completed",
     question: null,
+    target_column: null,
     planner: "template",
     plan_note: null,
     llm_model: null,
