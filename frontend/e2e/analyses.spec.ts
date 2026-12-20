@@ -76,3 +76,41 @@ test("run an exploratory analysis and read numbers computed by the server", asyn
   await expect(listed.getByText("vendas.csv")).toBeVisible();
   await expect(listed.getByText("Completed")).toBeVisible();
 });
+
+test("train models for a chosen column", async ({ page }) => {
+  // preco = 10 x quantidade em 40 linhas: o modelo deve achar a relação.
+  const csv = ["quantidade,cor,preco"];
+  for (let i = 0; i < 40; i++) csv.push(`${i % 17},${i % 2 ? "azul" : "verde"},${10 * (i % 17)}`);
+
+  await registerViaUi(page, "Ana Analista", uniqueEmail("ml"));
+  await page
+    .getByRole("navigation", { name: "Main" })
+    .getByRole("link", { name: "Projects" })
+    .click();
+  await page.getByRole("button", { name: "New project" }).click();
+  const dialog = page.getByRole("dialog", { name: "New project" });
+  await dialog.getByLabel("Name").fill("Precos");
+  await dialog.getByRole("button", { name: "Create project" }).click();
+  await page.getByRole("link", { name: "Precos" }).click();
+  await page
+    .getByLabel("Dataset file")
+    .first()
+    .setInputFiles({
+      name: "precos.csv",
+      mimeType: "text/csv",
+      buffer: Buffer.from(csv.join("\n")),
+    });
+  const row = page.getByRole("row", { name: /precos\.csv/ });
+  await expect(row.getByText("Ready")).toBeVisible({ timeout: 15_000 });
+  await row.getByRole("link", { name: "precos.csv" }).click();
+
+  await page.getByRole("radio", { name: /Machine learning/ }).check();
+  await page.getByLabel("Column to predict").selectOption("preco");
+  await page.getByRole("button", { name: "Run analysis" }).click();
+
+  await expect(page.getByText("Completed", { exact: true })).toBeVisible({ timeout: 60_000 });
+  const step = page.getByRole("listitem").filter({ hasText: "Models that predict preco" });
+  await expect(step.getByText("ML engineer")).toBeVisible();
+  await expect(step.getByText("regression", { exact: true })).toBeVisible();
+  await expect(step.getByRole("row", { name: /Baseline \(mean\)/ })).toBeVisible();
+});

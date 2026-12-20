@@ -69,6 +69,9 @@ const threeSignificant = new Intl.NumberFormat("en", { maximumSignificantDigits:
  * esconder valores pequenos: 1234.5678 -> "1,234.57" e 0.000123 -> "0.000123".
  */
 export function formatNumber(value: number): string {
+  // Números minúsculos (p-valores como 1e-58) em notação científica: com
+  // casas decimais normais viraria uma fila de zeros ilegível.
+  if (value !== 0 && Math.abs(value) < 0.0001) return value.toExponential(2);
   if (value !== 0 && Math.abs(value) < 1) return threeSignificant.format(value);
   return twoDecimals.format(value);
 }

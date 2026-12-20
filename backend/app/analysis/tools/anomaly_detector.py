@@ -24,7 +24,8 @@ import numpy as np
 import pandas as pd
 from pydantic import Field
 
-from app.analysis.results import Fact, Table, ToolResult, table
+from app.analysis import charts
+from app.analysis.results import Chart, Fact, Series, Table, ToolResult, json_value, table
 from app.analysis.tools.base import (
     SAMPLE_SEED,
     Agent,
@@ -241,14 +242,42 @@ def _model_result(
     notes = [*notes, *_shown_note(len(marked))]
     notes.append("High severity = the 10% most unusual of the flagged rows.")
     notes.append("Empty cells were filled with the column median before the check.")
+    plots, chart_note = _flagged_scatter(method, data, flagged)
+    notes += [chart_note] if chart_note else []
     return ToolResult(
         facts=[
             *_summary_facts(method, len(data), len(marked)),
             Fact(label="Columns used", value=len(data.columns)),
         ],
         tables=[_anomaly_table(detail)],
+        charts=plots,
         notes=notes,
     )
+
+
+def _flagged_scatter(
+    method: str, data: pd.DataFrame, flagged: np.ndarray
+) -> tuple[list[Chart], str | None]:
+    """Pontos nas duas primeiras colunas, com as linhas marcadas em destaque.
+
+    Só as linhas comuns são amostradas: as marcadas aparecem todas (até o
+    limite do gráfico), porque são o motivo do gráfico existir.
+    """
+    if len(data.columns) < 2:
+        return [], None
+    x, y = data.columns[:2]
+    title = f"Unusual rows by {x} and {y} ({method})"
+    chart, note = charts.scatter(title, data[~flagged], x, y)
+    unusual = data[flagged].head(charts.MAX_SCATTER_POINTS)
+    chart.series[0].name = "Typical rows"
+    chart.series.append(
+        Series(
+            name="Unusual rows",
+            x=[json_value(v) for v in unusual[x]],
+            y=[json_value(v) for v in unusual[y]],
+        )
+    )
+    return [chart], note
 
 
 def isolation_forest(frame: pd.DataFrame, params: ModelParams) -> ToolResult:
