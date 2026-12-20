@@ -6,8 +6,16 @@ servidor: em Python não dá para matar uma thread. Por isso a ferramenta
 pesada roda num **processo filho**:
 
 - o filho lê o Parquet sozinho (recebe o caminho, não a tabela inteira);
-- o filho tem um limite de memória (``setrlimit``); passou disso, a
-  alocação falha com ``MemoryError``;
+- **depois** de ler, o filho ganha um limite de memória (``setrlimit``) e
+  passa a calcular com uma thread só; passou do limite, a alocação falha
+  com ``MemoryError``.
+
+  Por que ler antes de limitar? O limite conta memória *virtual*, e cada
+  thread nova reserva bastante dela (pilha e área própria do ``malloc``).
+  O leitor de Parquet abre várias threads e falharia com o limite já
+  ativo. O tamanho do arquivo já é limitado no upload; o que o limite
+  protege é o cálculo (treino de modelos), que é onde a memória pode
+  explodir;
 - o pai espera até um tempo limite; passou disso, mata o filho (``kill``);
 - só um processo pesado roda por vez na API inteira (um semáforo).
 
@@ -27,6 +35,7 @@ from pathlib import Path
 from typing import Any
 
 import pandas as pd
+from threadpoolctl import threadpool_limits
 
 from app.analysis.results import ToolResult
 from app.analysis.tools.base import Params, ToolError, sample_rows
@@ -88,9 +97,12 @@ def _child(
 ) -> None:
     """Roda dentro do processo filho e devolve o resultado pelo "cano" (pipe)."""
     try:
-        _limit_memory(limits.memory_mb)
         frame, note = sample_rows(pd.read_parquet(parquet_path), limits.max_rows)
-        result = run(frame, params_type.model_validate(params))
+        _limit_memory(limits.memory_mb)
+        # Uma thread só nas bibliotecas numéricas (BLAS, OpenMP): nenhuma
+        # thread nova precisa ser criada depois do limite.
+        with threadpool_limits(limits=1):
+            result = run(frame, params_type.model_validate(params))
         if note:
             result.notes.append(note)
         conn.send(("ok", result.model_dump(mode="json")))

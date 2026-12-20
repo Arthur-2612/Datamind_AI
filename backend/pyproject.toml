@@ -25,6 +25,7 @@ dependencies = [
     "anthropic>=0.80",
     "scipy>=1.14",
     "scikit-learn>=1.6",
+    "threadpoolctl>=3.5",
 ]
 
 [dependency-groups]
@@ -69,9 +70,9 @@ strict = true
 plugins = ["pydantic.mypy"]
 packages = ["app"]
 
-# pyarrow e scikit-learn não publicam tipos para o MyPy; seus objetos viram "Any".
+# Estas bibliotecas não publicam tipos para o MyPy; seus objetos viram "Any".
 [[tool.mypy.overrides]]
-module = ["pyarrow", "pyarrow.*", "sklearn", "sklearn.*"]
+module = ["pyarrow", "pyarrow.*", "sklearn", "sklearn.*", "threadpoolctl"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]

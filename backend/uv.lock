@@ -389,6 +389,7 @@ dependencies = [
     { name = "scipy" },
     { name = "sqlalchemy", extra = ["asyncio"] },
     { name = "structlog" },
+    { name = "threadpoolctl" },
     { name = "uvicorn", extra = ["standard"] },
 ]
 
@@ -424,6 +425,7 @@ requires-dist = [
     { name = "scipy", specifier = ">=1.14" },
     { name = "sqlalchemy", extras = ["asyncio"], specifier = ">=2.1,<2.2" },
     { name = "structlog", specifier = ">=25.4" },
+    { name = "threadpoolctl", specifier = ">=3.5" },
     { name = "uvicorn", extras = ["standard"], specifier = ">=0.58,<0.59" },
 ]
 

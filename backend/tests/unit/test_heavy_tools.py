@@ -81,6 +81,16 @@ def test_result_comes_back_from_the_child_with_a_sampling_note(parquet: Path) ->
     assert result.notes == ["Used a random sample of 1,000 of 5,000 rows."]
 
 
+@pytest.mark.skipif(not Path("/proc/self/statm").exists(), reason="memory limit needs Linux")
+def test_reading_happens_before_the_memory_limit(parquet: Path) -> None:
+    # Regressão: com o limite ativo antes da leitura, o leitor de Parquet não
+    # conseguia criar suas threads ("Failed to launch worker thread"). Com 32 MB
+    # isso acontecia sempre; agora o arquivo é lido antes de limitar.
+    tight = HeavyLimits(memory_mb=32, timeout_seconds=30, max_rows=10_000)
+    result = run_heavy(count_rows, NoParams(), parquet, tight)
+    assert result.facts == [Fact(label="Rows", value=5_000)]
+
+
 def test_tool_errors_keep_their_message(parquet: Path) -> None:
     with pytest.raises(ToolError, match="too few values"):
         run_heavy(refuse, NoParams(), parquet, LIMITS)
