@@ -50,7 +50,9 @@ test("run an exploratory analysis and read numbers computed by the server", asyn
   const preco = stats.getByRole("row", { name: /preco/ });
   await expect(preco.getByRole("cell").nth(2)).toHaveText("25");
   await expect(preco.getByRole("cell").nth(3)).toHaveText("12.91");
-  await expect(page.getByRole("heading", { name: /Most common values of categoria/ })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: /Most common values of categoria/ }),
+  ).toBeVisible();
 
   const accessibility = await new AxeBuilder({ page }).analyze();
   expect(accessibility.violations).toEqual([]);
