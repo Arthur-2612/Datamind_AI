@@ -76,6 +76,12 @@ class Settings(BaseSettings):
     dataset_max_rows: int = Field(default=5_000_000, ge=1)
     dataset_max_columns: int = Field(default=1_000, ge=1)
 
+    # --- Ferramentas pesadas (ADR-0016) ------------------------------------
+    # Memória extra que o processo filho pode usar, além das bibliotecas.
+    heavy_tool_memory_mb: int = Field(default=2_048, ge=64)
+    heavy_tool_timeout_seconds: float = Field(default=300, gt=0)
+    heavy_tool_max_rows: int = Field(default=100_000, ge=100)
+
     # --- LLM ---------------------------------------------------------------
     llm_default_model: str | None = None
     gemini_api_key: SecretStr | None = None

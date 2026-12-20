@@ -41,6 +41,21 @@ class ToolSpec:
     run: Callable[[pd.DataFrame, Any], ToolResult]
     # Confere os parâmetros contra as colunas do dataset. Devolve um erro ou None.
     check: Callable[[Any, DatasetProfile], str | None] | None = None
+    # Pesada = roda num processo separado, com limite de memória e de tempo
+    # (veja analysis/heavy.py). Use para treino de modelos e afins.
+    heavy: bool = False
+
+
+SAMPLE_SEED = 42  # semente fixa: a mesma análise sorteia sempre as mesmas linhas
+
+
+def sample_rows(frame: pd.DataFrame, max_rows: int) -> tuple[pd.DataFrame, str | None]:
+    """Amostra aleatória de até ``max_rows`` linhas, com uma nota quando corta."""
+    if len(frame) <= max_rows:
+        return frame, None
+    sample = frame.sample(n=max_rows, random_state=SAMPLE_SEED).sort_index()
+    note = f"Used a random sample of {max_rows:,} of {len(frame):,} rows."
+    return sample, note
 
 
 def column_kinds(profile: DatasetProfile) -> dict[str, ColumnKind]:
