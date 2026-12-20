@@ -46,6 +46,8 @@ export default defineConfig({
         // Every test registers and signs in; the production limit would throttle the suite.
         RATE_LIMIT_AUTH_PER_MINUTE: "1000",
         LOG_LEVEL: "WARNING",
+        // Sem modelo de linguagem: o teste não depende de rede nem de chave de API.
+        LLM_DEFAULT_MODEL: "",
       },
     },
     {
