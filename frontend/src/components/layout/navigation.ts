@@ -23,7 +23,7 @@ export const PRIMARY_NAV: readonly NavItem[] = [
   { label: "Overview", href: "/overview", icon: LayoutDashboard, available: true },
   { label: "Projects", href: "/projects", icon: FolderKanban, available: true },
   { label: "Datasets", href: "/datasets", icon: Database, available: true },
-  { label: "Analyses", href: "/analyses", icon: ChartNoAxesColumn, available: false },
+  { label: "Analyses", href: "/analyses", icon: ChartNoAxesColumn, available: true },
   { label: "AI agents", href: "/agents", icon: Bot, available: false },
   { label: "Models", href: "/models", icon: Boxes, available: false },
   { label: "Reports", href: "/reports", icon: FileText, available: false },

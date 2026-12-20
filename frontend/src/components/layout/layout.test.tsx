@@ -35,9 +35,9 @@ describe("AppShell", () => {
       "href",
       "/projects",
     );
-    const analyses = within(nav).getByRole("link", { name: "Analyses, not available yet" });
-    expect(analyses).toHaveAttribute("aria-disabled", "true");
-    expect(analyses).not.toHaveAttribute("href");
+    const agents = within(nav).getByRole("link", { name: "AI agents, not available yet" });
+    expect(agents).toHaveAttribute("aria-disabled", "true");
+    expect(agents).not.toHaveAttribute("href");
   });
 
   it("collapses the sidebar and remembers the choice", async () => {
