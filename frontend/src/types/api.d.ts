@@ -491,6 +491,7 @@ export interface components {
       project_name: string;
       /** Question */
       question: string | null;
+      report: components["schemas"]["Report"] | null;
       /** Started At */
       started_at: string | null;
       status: components["schemas"]["AnalysisStatus"];
@@ -801,6 +802,15 @@ export interface components {
        */
       email: string;
     };
+    /** Highlight */
+    Highlight: {
+      /** Agent */
+      agent: string;
+      /** Facts */
+      facts: components["schemas"]["Fact"][];
+      /** Task */
+      task: string;
+    };
     /** Histogram */
     Histogram: {
       /** Counts */
@@ -931,6 +941,17 @@ export interface components {
       name: string;
       /** Password */
       password: string;
+    };
+    /** Report */
+    Report: {
+      /** Highlights */
+      highlights?: components["schemas"]["Highlight"][];
+      /** Problems */
+      problems?: string[];
+      /** Summary */
+      summary?: string | null;
+      /** Summary Note */
+      summary_note?: string | null;
     };
     /** ResetPasswordRequest */
     ResetPasswordRequest: {

@@ -140,6 +140,16 @@
             ],
             "title": "Question"
           },
+          "report": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Report"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "started_at": {
             "anyOf": [
               {
@@ -191,6 +201,7 @@
           "created_at",
           "started_at",
           "finished_at",
+          "report",
           "tasks"
         ],
         "title": "AnalysisDetail",
@@ -924,6 +935,28 @@
         "title": "ForgotPasswordRequest",
         "type": "object"
       },
+      "Highlight": {
+        "properties": {
+          "agent": {
+            "title": "Agent",
+            "type": "string"
+          },
+          "facts": {
+            "items": {
+              "$ref": "#/components/schemas/Fact"
+            },
+            "title": "Facts",
+            "type": "array"
+          },
+          "task": {
+            "title": "Task",
+            "type": "string"
+          }
+        },
+        "required": ["task", "agent", "facts"],
+        "title": "Highlight",
+        "type": "object"
+      },
       "Histogram": {
         "properties": {
           "counts": {
@@ -1208,6 +1241,48 @@
         },
         "required": ["name", "email", "password"],
         "title": "RegisterRequest",
+        "type": "object"
+      },
+      "Report": {
+        "properties": {
+          "highlights": {
+            "items": {
+              "$ref": "#/components/schemas/Highlight"
+            },
+            "title": "Highlights",
+            "type": "array"
+          },
+          "problems": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Problems",
+            "type": "array"
+          },
+          "summary": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Summary"
+          },
+          "summary_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Summary Note"
+          }
+        },
+        "title": "Report",
         "type": "object"
       },
       "ResetPasswordRequest": {

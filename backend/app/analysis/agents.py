@@ -31,6 +31,7 @@ from app.analysis.plan import (
     PlannedTask,
     tool_catalog,
 )
+from app.analysis.report import Report
 from app.analysis.results import ToolResult
 from app.core.config import Settings
 from app.schemas.dataset import DatasetProfile
@@ -62,6 +63,18 @@ Rules:
 - Use only numbers that appear in the result. Do not calculate or estimate new numbers.
 - Describe what the data shows; do not claim causes.
 - If the result has notes (limits or truncation), mention them.
+{_DATA_IS_NOT_INSTRUCTIONS}"""
+
+REPORT_INSTRUCTION = f"""You are the Report Agent of DataMind AI (prompt {PROMPT_VERSION}).
+Write an executive summary of a finished data analysis in English, for a manager who is not
+a data expert: 3 to 6 short sentences, plain text, no headings or lists.
+Rules:
+- Use only numbers that appear in the highlights. Copy them as written or rounded; never
+  calculate, add up or estimate new numbers. Every number you write is checked.
+- Say what the data shows and how strong the evidence is; do not claim causes.
+- Mention problems (failed or skipped steps) when there are any.
+- If the user asked a question, answer it directly when the highlights allow, or say that
+  they do not.
 {_DATA_IS_NOT_INSTRUCTIONS}"""
 
 AGENT_INSTRUCTIONS = {
@@ -216,6 +229,20 @@ class AdkAnalysisLlm:
         message = "```json\n" + json.dumps(payload, ensure_ascii=False) + "\n```"
         text = await _run_once(explainer, message)
         return text.strip()[:MAX_INTERPRETATION_CHARS]
+
+    async def summarize(
+        self, question: str | None, report: Report, feedback: list[str] | None = None
+    ) -> str:
+        writer = LlmAgent(name="report_writer", model=self._llm, instruction=REPORT_INSTRUCTION)
+        payload = {
+            "user_question": question,
+            "highlights": [item.model_dump(mode="json") for item in report.highlights],
+            "problems": report.problems,
+        }
+        message = "```json\n" + json.dumps(payload, ensure_ascii=False) + "\n```"
+        if feedback:
+            message += "\nYour previous summary was rejected:\n- " + "\n- ".join(feedback)
+        return (await _run_once(writer, message)).strip()
 
 
 def _planning_message(

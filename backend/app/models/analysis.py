@@ -60,6 +60,8 @@ class Analysis(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     planner: Mapped[str | None] = mapped_column(String(16))
     plan: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
     plan_note: Mapped[str | None] = mapped_column(String(500))
+    # Relatório final (destaques e resumo); ver app/analysis/report.py.
+    report: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
     # Modelo de LLM usado (para auditoria); vazio quando não houve LLM.
     llm_model: Mapped[str | None] = mapped_column(String(100))
 

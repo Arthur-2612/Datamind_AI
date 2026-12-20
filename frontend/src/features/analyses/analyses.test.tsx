@@ -40,6 +40,7 @@ function analysis(overrides: Partial<AnalysisDetail>): AnalysisDetail {
     status: "completed",
     question: null,
     target_column: null,
+    report: null,
     planner: "template",
     plan_note: null,
     llm_model: null,
@@ -168,5 +169,46 @@ describe("AnalysisView", () => {
   it("shows why a failed analysis stopped", () => {
     showAnalysis(analysis({ status: "failed", error_message: "No task could be completed." }));
     expect(screen.getByRole("alert")).toHaveTextContent("No task could be completed.");
+  });
+});
+
+describe("Report", () => {
+  const highlights = [
+    { task: "Column overview", agent: "data_engineer", facts: [{ label: "Rows", value: 1234 }] },
+  ];
+
+  it("shows the checked summary and the highlights", () => {
+    showAnalysis(
+      analysis({
+        planner: "ai",
+        llm_model: "gemini-x",
+        report: {
+          summary: "The dataset has 1,234 rows.",
+          summary_note: null,
+          highlights,
+          problems: ["Trend: No reason was recorded."],
+        },
+      }),
+    );
+    const report = screen.getByRole("region", { name: "Report" });
+    expect(within(report).getByText("The dataset has 1,234 rows.")).toBeInTheDocument();
+    expect(within(report).getByText(/Every number was checked/)).toHaveTextContent("gemini-x");
+    expect(within(report).getByText("Column overview")).toBeInTheDocument();
+    expect(within(report).getByText("1,234")).toBeInTheDocument();
+    expect(within(report).getByText("Trend: No reason was recorded.")).toBeInTheDocument();
+  });
+
+  it("explains a summary that was left out", () => {
+    const note =
+      "The written summary was left out because it used numbers that are not in the results.";
+    showAnalysis(
+      analysis({
+        planner: "ai",
+        llm_model: "gemini-x",
+        report: { summary: null, summary_note: note, highlights, problems: [] },
+      }),
+    );
+    expect(screen.getByText(note)).toBeInTheDocument();
+    expect(screen.queryByText("Steps without results")).toBeNull();
   });
 });

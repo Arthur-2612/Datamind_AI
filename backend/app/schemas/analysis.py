@@ -10,6 +10,7 @@ from typing import Any
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.analysis.plan import AnalysisType
+from app.analysis.report import Report
 from app.analysis.results import ToolResult
 
 
@@ -90,4 +91,5 @@ class TaskRead(BaseModel):
 
 
 class AnalysisDetail(AnalysisRead):
+    report: Report | None
     tasks: list[TaskRead]
