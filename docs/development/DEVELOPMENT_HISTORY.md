@@ -276,6 +276,7 @@ fase. Nada é registrado aqui antes de ser verificado.
   sem violações e uma análise de machine learning com coluna escolhida.
 - Telas revisadas por capturas de tela (análises exploratória, estatística,
   de anomalias e de machine learning).
+- CI do GitHub Actions verde nos 5 jobs em `develop` (commit `b41fb82`).
 - **Não verificado:** chamadas a Gemini ou Claude reais (resumo e
   interpretações), por falta de chave durante o desenvolvimento.
 
