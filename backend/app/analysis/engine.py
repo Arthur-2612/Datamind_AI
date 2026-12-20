@@ -162,7 +162,9 @@ async def _make_plan(
         feedback: list[str] | None = None
         for _ in range(2):  # uma tentativa e, se o plano vier inválido, mais uma
             try:
-                plan = await llm.plan(analysis.question, analysis_type, profile, feedback)
+                plan = await llm.plan(
+                    analysis.question, analysis_type, profile, feedback, analysis.target_column
+                )
                 planned = validate_plan(plan, profile)
             except PlanError as exc:
                 feedback = exc.problems
@@ -175,7 +177,7 @@ async def _make_plan(
             return planned
         analysis.plan_note = AI_PLAN_FAILED
 
-    plan = template_plan(analysis_type, profile)
+    plan = template_plan(analysis_type, profile, analysis.target_column)
     analysis.planner = "template"
     analysis.plan = plan.model_dump(mode="json")
     return validate_plan(plan, profile)

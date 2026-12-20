@@ -10,11 +10,12 @@ import uuid
 from sqlalchemy import Select, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.analysis.tools.ml_engineer import TARGET_KINDS
 from app.core.errors import AppError, ConflictError, NotFoundError
 from app.database.base import utcnow
 from app.models import Analysis, Dataset, DatasetVersion, Project, User
 from app.schemas.analysis import ACTIVE_STATUSES, AnalysisCreate, AnalysisStatus
-from app.schemas.dataset import DatasetStatus
+from app.schemas.dataset import DatasetProfile, DatasetStatus
 from app.services import datasets
 
 RECENT_LIMIT = 50
@@ -24,6 +25,12 @@ class LlmUnavailableError(AppError):
     status_code = 422
     code = "llm_unavailable"
     message = "Free-text questions need a language model, and none is configured."
+
+
+class InvalidTargetError(AppError):
+    status_code = 422
+    code = "invalid_target"
+    message = "The target column cannot be used."
 
 
 def _visible_analyses(user: User) -> Select[Analysis]:
@@ -70,6 +77,8 @@ async def create_analysis(
         raise ConflictError("The dataset is not ready yet.", code="dataset_not_ready")
     if data.question and not llm_available:
         raise LlmUnavailableError()
+    if data.target_column:
+        _check_target(dataset, data.target_column)
 
     # Uma análise por vez em cada dataset: evita enfileirar trabalho repetido.
     running = await db.scalar(
@@ -97,11 +106,24 @@ async def create_analysis(
         created_by=user.id,
         analysis_type=data.analysis_type,
         question=data.question,
+        target_column=data.target_column,
         status=AnalysisStatus.QUEUED,
     )
     db.add(analysis)
     await db.commit()
     return await get_analysis(db, user, analysis.id)
+
+
+def _check_target(dataset: Dataset, target: str) -> None:
+    """A coluna-alvo precisa existir e ser número ou categoria."""
+    profile = DatasetProfile.model_validate(dataset.profile)
+    kinds = {column.name: column.kind for column in profile.columns}
+    if target not in kinds:
+        raise InvalidTargetError(f"Column '{target}' does not exist in this dataset.")
+    if kinds[target] not in TARGET_KINDS:
+        raise InvalidTargetError(
+            f"Column '{target}' is {kinds[target].value}; choose a numeric or category column."
+        )
 
 
 async def cancel_analysis(db: AsyncSession, user: User, analysis_id: uuid.UUID) -> Analysis:

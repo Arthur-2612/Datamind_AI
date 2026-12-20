@@ -21,6 +21,7 @@ class Agent(StrEnum):
     DATA_ANALYST = "data_analyst"  # estatística descritiva e padrões
     STATISTICIAN = "statistician"  # testes de hipótese e tamanho de efeito
     ANOMALY_DETECTOR = "anomaly_detector"  # linhas fora do comum
+    ML_ENGINEER = "ml_engineer"  # modelos preditivos e agrupamentos
 
 
 class ToolError(Exception):

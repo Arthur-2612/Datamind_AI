@@ -151,6 +151,51 @@ async def test_anomaly_analysis_runs_heavy_tools_in_a_child_process(
         assert found[0]["Main columns"].startswith("y (z = "), tool
 
 
+async def test_machine_learning_trains_models_for_the_chosen_target(
+    api: httpx.AsyncClient,
+) -> None:
+    # preco = 10 x quantidade: o modelo deve achar que só "quantidade" importa.
+    lines = ["quantidade,cor,preco"] + [
+        f"{i % 17},{'azul' if i % 2 else 'verde'},{10 * (i % 17)}" for i in range(60)
+    ]
+    await register(api)
+    dataset_id = await ready_dataset(api, "\n".join(lines).encode())
+
+    response = await start(api, dataset_id, "machine_learning", target_column="preco")
+    assert response.status_code == 202
+    assert response.json()["target_column"] == "preco"
+    analysis = await detail(api, response.json()["id"])
+    assert analysis["status"] == "completed"
+    models = task(analysis, "train_models")
+    assert models["agent"] == "ml_engineer"
+    found = {f["label"]: f["value"] for f in models["result"]["facts"]}
+    assert found["Problem"] == "regression"
+    assert found["Recommended model"] is not None
+    assert table_rows(models["result"], 1)[0]["Column"] == "quantidade"
+
+
+async def test_machine_learning_without_target_looks_for_groups(api: httpx.AsyncClient) -> None:
+    # Dois grupos bem separados: perto de (1, 1) e perto de (100, 100).
+    lines = ["a,b"] + [f"{1 + i % 3},{1 + i % 2}" for i in range(20)]
+    lines += [f"{100 + i % 3},{100 + i % 2}" for i in range(20)]
+    await register(api)
+    dataset_id = await ready_dataset(api, "\n".join(lines).encode())
+    analysis = await detail(api, (await start(api, dataset_id, "machine_learning")).json()["id"])
+    assert analysis["status"] == "completed"
+    groups = task(analysis, "clustering")
+    assert groups["agent"] == "ml_engineer"
+    assert {f["label"]: f["value"] for f in groups["result"]["facts"]}["Groups found"] == 2
+
+
+async def test_invalid_target_is_refused(api: httpx.AsyncClient) -> None:
+    await register(api)
+    dataset_id = await ready_dataset(api)
+    for target in ("nao_existe", "data"):
+        response = await start(api, dataset_id, "machine_learning", target_column=target)
+        assert response.status_code == 422, target
+        assert response.json()["error"]["code"] == "invalid_target"
+
+
 async def test_question_without_llm_is_refused(api: httpx.AsyncClient) -> None:
     await register(api)
     dataset_id = await ready_dataset(api)

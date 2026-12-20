@@ -27,8 +27,13 @@ class AnalysisLlm(Protocol):
         analysis_type: AnalysisType,
         profile: DatasetProfile,
         feedback: list[str] | None = None,
+        target: str | None = None,
     ) -> ExecutionPlan:
-        """Monta um plano para a pergunta. ``feedback`` traz os erros da tentativa anterior."""
+        """Monta um plano para a pergunta.
+
+        ``feedback`` traz os erros da tentativa anterior; ``target`` é a coluna
+        a prever escolhida pela pessoa (análises de machine learning).
+        """
         ...
 
     async def interpret(

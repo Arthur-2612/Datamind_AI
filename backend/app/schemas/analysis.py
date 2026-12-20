@@ -38,8 +38,10 @@ class AnalysisCreate(BaseModel):
     analysis_type: AnalysisType
     # Pergunta livre: só é aceita quando há um LLM configurado.
     question: str | None = Field(default=None, max_length=1000)
+    # Coluna a prever. Usada pelo tipo machine_learning; sem ela, o plano agrupa linhas.
+    target_column: str | None = Field(default=None, max_length=255)
 
-    @field_validator("question")
+    @field_validator("question", "target_column")
     @classmethod
     def _blank_is_none(cls, value: str | None) -> str | None:
         return (value or "").strip() or None
@@ -57,6 +59,7 @@ class AnalysisRead(BaseModel):
     project_name: str
     analysis_type: AnalysisType
     question: str | None
+    target_column: str | None
     status: AnalysisStatus
     planner: str | None
     plan_note: str | None

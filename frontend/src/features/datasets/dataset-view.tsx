@@ -113,7 +113,7 @@ function DatasetBody({ dataset }: { dataset: DatasetDetail }) {
         <h2 id="analyses-heading" className="text-lg font-semibold text-fg">
           Analyses
         </h2>
-        <StartAnalysis datasetId={dataset.id} />
+        <StartAnalysis datasetId={dataset.id} columns={profile.columns} />
         <DatasetAnalyses datasetId={dataset.id} />
       </section>
       <Tabs defaultValue="columns">

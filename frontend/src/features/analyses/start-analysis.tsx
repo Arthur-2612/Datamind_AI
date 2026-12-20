@@ -6,6 +6,9 @@
  * A pergunta em texto livre só aparece quando o servidor tem um modelo de
  * linguagem configurado: sem ele, o plano é sempre um modelo fixo (template)
  * e uma pergunta não teria quem a lesse.
+ *
+ * Em "Machine learning", a pessoa escolhe a coluna a prever (alvo). Sem alvo,
+ * o ML Engineer procura grupos de linhas parecidas.
  */
 import { Play } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -14,8 +17,10 @@ import { useState } from "react";
 import { describeError } from "@/components/states/error-state";
 import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/ui/form-field";
+import { Select } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
+import type { ColumnProfile } from "@/features/datasets/api";
 import { useCapabilities } from "@/features/system/capabilities";
 import { cn } from "@/lib/cn";
 
@@ -28,14 +33,25 @@ const TYPES: readonly AnalysisType[] = [
   "data_quality",
   "statistical",
   "anomaly_detection",
+  "machine_learning",
 ];
+// Os mesmos tipos de coluna que o backend aceita como alvo.
+const TARGET_KINDS: readonly ColumnProfile["kind"][] = ["numeric", "categorical", "boolean"];
 
-export function StartAnalysis({ datasetId }: { datasetId: string }) {
+export function StartAnalysis({
+  datasetId,
+  columns,
+}: {
+  datasetId: string;
+  columns: ColumnProfile[];
+}) {
   const router = useRouter();
   const capabilities = useCapabilities();
   const start = useStartAnalysis(datasetId);
   const [type, setType] = useState<AnalysisType>("exploratory");
   const [question, setQuestion] = useState("");
+  const [target, setTarget] = useState("");
+  const targets = columns.filter((column) => TARGET_KINDS.includes(column.kind));
 
   const llmConfigured = capabilities.data?.llm_configured ?? false;
   const tooLong = question.length > QUESTION_MAX_LENGTH;
@@ -46,6 +62,7 @@ export function StartAnalysis({ datasetId }: { datasetId: string }) {
       const analysis = await start.mutateAsync({
         analysis_type: type,
         question: llmConfigured && question.trim() ? question.trim() : null,
+        target_column: type === "machine_learning" && target ? target : null,
       });
       router.push(`/analyses/${analysis.id}`);
     } catch {
@@ -82,6 +99,24 @@ export function StartAnalysis({ datasetId }: { datasetId: string }) {
           ))}
         </div>
       </fieldset>
+
+      {type === "machine_learning" ? (
+        <FormField
+          label="Column to predict"
+          hint="Choose none to find groups of similar rows instead."
+        >
+          {(control) => (
+            <Select {...control} value={target} onChange={(event) => setTarget(event.target.value)}>
+              <option value="">None: find groups</option>
+              {targets.map((column) => (
+                <option key={column.name} value={column.name}>
+                  {column.name}
+                </option>
+              ))}
+            </Select>
+          )}
+        </FormField>
+      ) : null}
 
       {llmConfigured ? (
         <FormField
