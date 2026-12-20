@@ -1,76 +1,21 @@
 /**
- * Mostra o resultado de uma ferramenta: fatos (rótulo e valor), tabelas e notas.
+ * Mostra o resultado de uma ferramenta: fatos (rótulo e valor), gráficos,
+ * tabelas e notas.
  *
  * Todas as ferramentas devolvem esse mesmo formato, então um único componente
  * serve para qualquer tarefa. Os números vêm prontos do Python; aqui só
  * formatamos para leitura, nunca recalculamos.
  */
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import { formatNumber } from "@/lib/format";
+import type { ToolResult } from "./api";
+import { ChartView } from "./chart-view";
+import { ResultTable, valueText } from "./result-table";
 
-import type { ResultValue, ToolResult } from "./api";
-
-/** Texto de um valor do resultado: números formatados, vazio vira traço. */
-export function valueText(value: ResultValue): string {
-  if (value === null) return "—";
-  if (typeof value === "boolean") return value ? "Yes" : "No";
-  if (typeof value === "number") return formatNumber(value);
-  return value;
-}
-
-/** Colunas em que todo valor preenchido é número: ficam alinhadas à direita. */
-export function numericColumnIndexes(rows: ResultValue[][], columnCount: number): Set<number> {
-  const indexes = new Set<number>();
-  for (let c = 0; c < columnCount; c++) {
-    const values = rows.map((row) => row[c] ?? null).filter((v) => v !== null);
-    if (values.length > 0 && values.every((v) => typeof v === "number")) indexes.add(c);
-  }
-  return indexes;
-}
-
-function ResultTable({ columns, rows }: { columns: string[]; rows: ResultValue[][] }) {
-  const numeric = numericColumnIndexes(rows, columns.length);
-  return (
-    <div className="overflow-x-auto rounded-lg border border-border">
-      <Table>
-        <TableHeader>
-          <TableRow className="hover:bg-transparent">
-            {columns.map((column, c) => (
-              <TableHead key={column} className={numeric.has(c) ? "text-right" : undefined}>
-                {column}
-              </TableHead>
-            ))}
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {rows.map((row, r) => (
-            <TableRow key={r}>
-              {row.map((cell, c) => (
-                <TableCell
-                  key={c}
-                  className={numeric.has(c) ? "text-right tabular" : "max-w-64 truncate"}
-                >
-                  {valueText(cell)}
-                </TableCell>
-              ))}
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-    </div>
-  );
-}
+export { numericColumnIndexes, valueText } from "./result-table";
 
 export function ToolResultView({ result }: { result: ToolResult }) {
   const facts = result.facts ?? [];
   const tables = result.tables ?? [];
+  const charts = result.charts ?? [];
   const notes = result.notes ?? [];
 
   return (
@@ -84,6 +29,14 @@ export function ToolResultView({ result }: { result: ToolResult }) {
             </div>
           ))}
         </dl>
+      ) : null}
+
+      {charts.length > 0 ? (
+        <div className="grid gap-5 xl:grid-cols-2">
+          {charts.map((chart, index) => (
+            <ChartView key={`${chart.title}-${index}`} chart={chart} />
+          ))}
+        </div>
       ) : null}
 
       {tables.map((table, index) => (

@@ -54,10 +54,16 @@ test("run an exploratory analysis and read numbers computed by the server", asyn
     page.getByRole("heading", { name: /Most common values of categoria/ }),
   ).toBeVisible();
 
+  // 5. Os gráficos são desenhados pelo Plotly com os mesmos números
+  const histogram = page.locator("figure").filter({ hasText: "Distribution of preco" });
+  await expect(histogram.locator(".js-plotly-plot .main-svg").first()).toBeVisible();
+  await histogram.getByText("Chart data as a table").click();
+  await expect(histogram.getByRole("columnheader", { name: "preco (bin center)" })).toBeVisible();
+
   const accessibility = await new AxeBuilder({ page }).analyze();
   expect(accessibility.violations).toEqual([]);
 
-  // 5. A análise aparece na lista geral
+  // 6. A análise aparece na lista geral
   await page
     .getByRole("navigation", { name: "Main" })
     .getByRole("link", { name: "Analyses" })

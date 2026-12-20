@@ -40,6 +40,14 @@ describe.each([
     },
   );
 
+  // Marcas de gráfico são objetos gráficos: o WCAG pede 3:1 contra o fundo.
+  it.each(["chart-1", "chart-2", "chart-3", "chart-4", "chart-5"])(
+    "%s stands out from the surface (3:1)",
+    (token) => {
+      expect(contrast(tokens[token]!, tokens["surface"]!)).toBeGreaterThanOrEqual(3);
+    },
+  );
+
   it("primary button text meets WCAG AA", () => {
     expect(contrast(tokens["primary-fg"]!, tokens["primary"]!)).toBeGreaterThanOrEqual(4.5);
   });
