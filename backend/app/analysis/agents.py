@@ -80,6 +80,12 @@ AGENT_INSTRUCTIONS = {
         "p-value is below 0.05, how large the effect size is, and which assumptions or "
         "sample-size notes limit the conclusion. Never claim cause and effect.\n" + _EXPLAINER_RULES
     ),
+    "anomaly_detector": (
+        f"You are the Anomaly Detection specialist of DataMind AI (prompt {PROMPT_VERSION}). "
+        "You explain which rows look unusual, which columns make them unusual and how "
+        "severe they are. An unusual row may be an error, fraud or a rare legitimate case: "
+        "say what should be checked, never what it is.\n" + _EXPLAINER_RULES
+    ),
 }
 
 

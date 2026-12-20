@@ -23,7 +23,12 @@ import { useStartAnalysis, type AnalysisType } from "./api";
 import { TYPE_DESCRIPTION, TYPE_LABEL } from "./labels";
 
 export const QUESTION_MAX_LENGTH = 1000;
-const TYPES: readonly AnalysisType[] = ["exploratory", "data_quality", "statistical"];
+const TYPES: readonly AnalysisType[] = [
+  "exploratory",
+  "data_quality",
+  "statistical",
+  "anomaly_detection",
+];
 
 export function StartAnalysis({ datasetId }: { datasetId: string }) {
   const router = useRouter();
