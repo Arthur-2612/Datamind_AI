@@ -120,3 +120,18 @@ def test_anomaly_template() -> None:
 
     no_numbers = profile_dataframe(pd.DataFrame({"nome": ["a", "b"] * 5}))
     assert len(template_plan(AnalysisType.ANOMALY_DETECTION, no_numbers).tasks) == 3
+
+
+def test_model_methods_draw_unusual_rows_apart() -> None:
+    # Uma nuvem perto de (0, 0) e um ponto muito longe.
+    rng = np.random.default_rng(0)
+    frame = pd.DataFrame(rng.normal(size=(60, 2)), columns=["a", "b"])
+    frame.loc[59] = [40.0, 40.0]
+    chart = isolation_forest(frame, ModelParams()).charts[0]
+    assert chart.kind == "scatter"
+    typical, unusual = chart.series
+    assert (typical.name, unusual.name) == ("Typical rows", "Unusual rows")
+    assert len(typical.x) + len(unusual.x) == 60
+    # O ponto plantado está entre os incomuns, e não entre os típicos.
+    assert 40.0 in unusual.x
+    assert 40.0 not in typical.x
