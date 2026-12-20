@@ -1,0 +1,68 @@
+/**
+ * Nomes e selos exibidos para tipos, status e agentes.
+ * O backend usa códigos estáveis (ex.: "data_quality"); aqui viram texto legível.
+ */
+import { Badge } from "@/components/ui/badge";
+import { Spinner } from "@/components/ui/spinner";
+
+import type { AnalysisStatus, AnalysisType, TaskStatus } from "./api";
+
+export const TYPE_LABEL: Record<AnalysisType, string> = {
+  exploratory: "Exploratory analysis",
+  data_quality: "Data quality check",
+};
+
+export const TYPE_DESCRIPTION: Record<AnalysisType, string> = {
+  exploratory: "Statistics, correlations, frequent categories and trends over time.",
+  data_quality: "Column types, empty cells, repeated rows and mixed value types.",
+};
+
+export const AGENT_LABEL: Record<string, string> = {
+  data_engineer: "Data engineer",
+  data_analyst: "Data analyst",
+};
+
+const STATUS_LABEL: Record<AnalysisStatus, string> = {
+  queued: "Queued",
+  planning: "Planning",
+  running: "Running",
+  completed: "Completed",
+  failed: "Failed",
+  cancelled: "Cancelled",
+};
+
+export function AnalysisStatusBadge({ status }: { status: AnalysisStatus }) {
+  if (status === "completed") return <Badge tone="success">{STATUS_LABEL.completed}</Badge>;
+  if (status === "failed") return <Badge tone="danger">{STATUS_LABEL.failed}</Badge>;
+  if (status === "cancelled") return <Badge>{STATUS_LABEL.cancelled}</Badge>;
+  return (
+    <Badge tone="info">
+      <Spinner className="size-3" />
+      {STATUS_LABEL[status]}
+    </Badge>
+  );
+}
+
+const TASK_LABEL: Record<TaskStatus, string> = {
+  pending: "Waiting",
+  running: "Running",
+  completed: "Done",
+  failed: "Failed",
+  skipped: "Skipped",
+  cancelled: "Cancelled",
+};
+
+export function TaskStatusBadge({ status }: { status: TaskStatus }) {
+  if (status === "completed") return <Badge tone="success">{TASK_LABEL.completed}</Badge>;
+  if (status === "failed") return <Badge tone="danger">{TASK_LABEL.failed}</Badge>;
+  if (status === "skipped") return <Badge tone="warning">{TASK_LABEL.skipped}</Badge>;
+  if (status === "running") {
+    return (
+      <Badge tone="info">
+        <Spinner className="size-3" />
+        {TASK_LABEL.running}
+      </Badge>
+    );
+  }
+  return <Badge>{TASK_LABEL[status]}</Badge>;
+}

@@ -15,6 +15,8 @@ import { Spinner } from "@/components/ui/spinner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "@/components/ui/toaster";
 import { formatBytes, formatInteger, formatRelativeTime } from "@/lib/format";
+import { DatasetAnalyses } from "@/features/analyses/analyses-view";
+import { StartAnalysis } from "@/features/analyses/start-analysis";
 import { ApiError } from "@/services/api-client";
 
 import {
@@ -107,6 +109,13 @@ function DatasetBody({ dataset }: { dataset: DatasetDetail }) {
   return (
     <div className="grid gap-8">
       <Summary profile={profile} />
+      <section aria-labelledby="analyses-heading" className="grid gap-4">
+        <h2 id="analyses-heading" className="text-lg font-semibold text-fg">
+          Analyses
+        </h2>
+        <StartAnalysis datasetId={dataset.id} />
+        <DatasetAnalyses datasetId={dataset.id} />
+      </section>
       <Tabs defaultValue="columns">
         <TabsList>
           <TabsTrigger value="columns">Columns</TabsTrigger>
