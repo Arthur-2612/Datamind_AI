@@ -34,7 +34,8 @@ import numpy as np
 import pandas as pd
 from pydantic import Field
 
-from app.analysis.results import Fact, Table, ToolResult, table
+from app.analysis import charts
+from app.analysis.results import Chart, Fact, Table, ToolResult, table
 from app.analysis.tools.base import (
     SAMPLE_SEED,
     Agent,
@@ -302,6 +303,7 @@ def train_models(frame: pd.DataFrame, params: TrainParams) -> ToolResult:
 
     rows: list[dict[str, Any]] = []
     fitted: dict[str, Any] = {}
+    plots: list[Chart] = []
     for name, estimator in _candidates(kind, len(x_train)):
         pipeline = make_pipeline(_preprocessor(features), estimator)
         started = time.perf_counter()
@@ -351,7 +353,27 @@ def train_models(frame: pd.DataFrame, params: TrainParams) -> ToolResult:
         ranking = pd.DataFrame(
             {"Column": features.all, "Importance": importance.importances_mean.round(4)}
         ).sort_values("Importance", ascending=False)
-        tables.append(table(f"Most important columns ({recommended})", ranking.head(TOP_FEATURES)))
+        top = ranking.head(TOP_FEATURES)
+        tables.append(table(f"Most important columns ({recommended})", top))
+        plots.append(
+            charts.bar(
+                f"Most important columns ({recommended})",
+                top["Column"],
+                top["Importance"],
+                "Column",
+                "Importance",
+            )
+        )
+        if kind == "regression":
+            # Pontos perto da diagonal = previsões perto do valor real.
+            predicted = pd.DataFrame(
+                {"Actual": y_test.to_numpy(), "Predicted": model.predict(x_test)}
+            )
+            chart, sample_note = charts.scatter(
+                f"Predicted vs actual {params.target} (test rows)", predicted, "Actual", "Predicted"
+            )
+            plots.append(chart)
+            notes += [sample_note] if sample_note else []
         notes.append(
             "Importance = how much the test score drops when a column is shuffled "
             "(permutation importance)."
@@ -359,7 +381,7 @@ def train_models(frame: pd.DataFrame, params: TrainParams) -> ToolResult:
         if kind == "classification":
             tables.append(_class_report(y_test, model.predict(x_test)))
     notes.append(f"Random forest trees each learn from up to {TREE_ROWS:,} sampled rows.")
-    return ToolResult(facts=facts, tables=tables, notes=notes)
+    return ToolResult(facts=facts, tables=tables, charts=plots, notes=notes)
 
 
 def _headline(kind: str) -> list[str]:
@@ -467,6 +489,19 @@ def clustering(frame: pd.DataFrame, params: ClusterParams) -> ToolResult:
         "Groups chosen by the highest silhouette (from -1 to 1; higher = better separated)."
     )
     notes.append("Each group is described by the mean of every column.")
+    # Gráfico nas duas primeiras colunas, uma cor por grupo.
+    plots: list[Chart] = []
+    if len(data.columns) >= 2:
+        first, second = data.columns[:2]
+        chart, sample_note = charts.scatter(
+            f"Groups by {first} and {second}",
+            data.assign(Group=[f"Group {n}" for n in labels + 1]),
+            first,
+            second,
+            group="Group",
+        )
+        plots.append(chart)
+        notes += [sample_note] if sample_note else []
     if chosen_try["Silhouette"] < 0.25:
         notes.append("The silhouette is below 0.25: the groups are weak and may not be real.")
     return ToolResult(
@@ -480,6 +515,7 @@ def clustering(frame: pd.DataFrame, params: ClusterParams) -> ToolResult:
             table("Number of groups tried", pd.DataFrame(tries)),
             table("Groups (mean of each column)", profile.reset_index()),
         ],
+        charts=plots,
         notes=notes,
     )
 

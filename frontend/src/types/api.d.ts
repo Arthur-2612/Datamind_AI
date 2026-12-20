@@ -588,6 +588,28 @@ export interface components {
       /** New Password */
       new_password: string;
     };
+    /** Chart */
+    Chart: {
+      /**
+       * Kind
+       * @enum {string}
+       */
+      kind: "histogram" | "bar" | "line" | "scatter" | "box" | "heatmap";
+      /** Series */
+      series: components["schemas"]["Series"][];
+      /** Title */
+      title: string;
+      /**
+       * X Label
+       * @default
+       */
+      x_label: string;
+      /**
+       * Y Label
+       * @default
+       */
+      y_label: string;
+    };
     /**
      * ColumnKind
      * @enum {string}
@@ -917,6 +939,22 @@ export interface components {
       /** Token */
       token: string;
     };
+    /**
+     * Series
+     * @description Uma sequência de pontos. Cada tipo de gráfico lê x e y do seu jeito:
+     *
+     *     - histogram/bar/line/scatter: pares (x, y);
+     *     - box: ``y`` são os 5 números de ``BOX_POINTS`` (``x`` fica vazio);
+     *     - heatmap: cada série é uma linha da grade; ``x`` são as colunas.
+     */
+    Series: {
+      /** Name */
+      name: string;
+      /** X */
+      x?: (string | number | boolean | null)[];
+      /** Y */
+      y?: (string | number | boolean | null)[];
+    };
     /** SessionRead */
     SessionRead: {
       /**
@@ -993,6 +1031,8 @@ export interface components {
     TaskStatus: "pending" | "running" | "completed" | "failed" | "skipped" | "cancelled";
     /** ToolResult */
     ToolResult: {
+      /** Charts */
+      charts?: components["schemas"]["Chart"][];
       /** Facts */
       facts?: components["schemas"]["Fact"][];
       /** Notes */

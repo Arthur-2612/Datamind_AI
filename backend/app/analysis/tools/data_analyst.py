@@ -11,6 +11,7 @@ from typing import Literal
 import pandas as pd
 from pydantic import Field
 
+from app.analysis import charts
 from app.analysis.results import Fact, ToolResult, table
 from app.analysis.tools.base import (
     Agent,
@@ -26,6 +27,7 @@ MAX_COLUMNS = 20  # limite de colunas por tabela, para o resultado caber na tela
 MAX_PAIRS = 15
 MAX_GROUPS = 20
 MAX_PERIODS = 120
+MAX_HISTOGRAMS = 4  # um gráfico por coluna; mais que isso polui a tela
 
 NUMERIC = {ColumnKind.NUMERIC}
 GROUPABLE = {ColumnKind.CATEGORICAL, ColumnKind.BOOLEAN, ColumnKind.TEXT}
@@ -79,9 +81,15 @@ def descriptive_statistics(frame: pd.DataFrame, params: ColumnsParams) -> ToolRe
                 "Skewness": values.skew(),
             }
         )
+    if len(columns) > MAX_HISTOGRAMS:
+        notes.append(f"Charts show the first {MAX_HISTOGRAMS} columns.")
     return ToolResult(
         facts=[Fact(label="Numeric columns described", value=len(columns))],
         tables=[table("Summary statistics", pd.DataFrame(rows))],
+        charts=[
+            charts.histogram(f"Distribution of {name}", frame[name], name)
+            for name in columns[:MAX_HISTOGRAMS]
+        ],
         notes=notes,
     )
 
@@ -130,6 +138,7 @@ def correlation(frame: pd.DataFrame, params: CorrelationParams) -> ToolResult:
             Fact(label="Strongest correlation", value=float(strongest["Correlation"])),
         ],
         tables=[table("Correlation between columns", ranked.head(MAX_PAIRS))],
+        charts=[charts.heatmap(f"Correlation ({params.method})", matrix.round(4))],
         notes=notes,
     )
 
@@ -164,6 +173,15 @@ def category_frequencies(frame: pd.DataFrame, params: FrequencyParams) -> ToolRe
             Fact(label="Empty cells", value=len(values) - filled),
         ],
         tables=[table(f"Most common values of {params.column}", detail)],
+        charts=[
+            charts.bar(
+                f"Most common values of {params.column}",
+                detail["Value"],
+                detail["Rows"],
+                params.column,
+                "Rows",
+            )
+        ],
         notes=notes,
     )
 
@@ -202,6 +220,15 @@ def group_summary(frame: pd.DataFrame, params: GroupParams) -> ToolResult:
             Fact(label=f"Highest mean {params.value}", value=str(highest)),
         ],
         tables=[table(f"{params.value} by {params.group_by}", detail)],
+        charts=[
+            charts.bar(
+                f"Mean {params.value} by {params.group_by}",
+                detail[params.group_by],
+                detail["Mean"],
+                params.group_by,
+                f"Mean {params.value}",
+            )
+        ],
         notes=notes,
     )
 
@@ -260,6 +287,11 @@ def trend_over_time(frame: pd.DataFrame, params: TrendParams) -> ToolResult:
             Fact(label=f"Change from first to last period ({label})", value=last - first),
         ],
         tables=[table(f"{label} per {params.period}", detail)],
+        charts=[
+            charts.line(
+                f"{label} per {params.period}", detail["Period"], detail[label], "Period", label
+            )
+        ],
         notes=notes,
     )
 
