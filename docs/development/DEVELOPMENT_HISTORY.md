@@ -159,7 +159,7 @@ fase. Nada é registrado aqui antes de ser verificado.
 - **Branches:** `docs/*` (ADR-0015), `feature/analysis-tools`,
   `feature/analysis-engine`, `feature/llm-agents`, `feature/analysis-ui`,
   `fix/e2e-format`, `docs/phase-3` → `develop`
-- **Status:** concluída, aguardando aprovação do dono do projeto.
+- **Status:** concluída e aprovada pelo dono do projeto.
 
 ### Entregas
 - **ADR-0015:** motor de análise simples, com duas tabelas, `BackgroundTasks`,
@@ -217,3 +217,78 @@ fase. Nada é registrado aqui antes de ser verificado.
   quando a análise termina.
 - Um arquivo E2E fora do padrão do Prettier quebrou o job de frontend da CI;
   corrigido em `fix/e2e-format`.
+
+## Fase 4 — Especialistas em ciência de dados
+
+- **Branches:** `docs/*` (ADR-0016), `feature/heavy-tools`,
+  `fix/heavy-tool-threads`, `feature/statistics-tools`,
+  `feature/anomaly-detection`, `feature/ml-engine`, `feature/charts`,
+  `feature/report-agent`, `feature/specialists-ui`, `docs/phase-4` → `develop`
+- **Status:** concluída, aguardando aprovação do dono do projeto.
+
+### Entregas
+- **ADR-0016:** ferramentas pesadas em processo filho com limites, SciPy e
+  scikit-learn, especificação própria de gráficos com Plotly só no
+  frontend, relatório com conferência de números; XGBoost, modelos salvos,
+  DBSCAN e anomalias em séries temporais adiados.
+- **Ferramentas pesadas:** processo `spawn` com limite de memória
+  (`RLIMIT_AS`), tempo limite com encerramento do processo, um processo por
+  vez e amostra com semente fixa acima de `HEAVY_TOOL_MAX_ROWS`; os três
+  limites configuráveis pelo `.env`.
+- **Statistician (SciPy):** normalidade (Shapiro-Wilk), comparação de grupos
+  com escolha do teste pelos pressupostos (Welch, Mann-Whitney, ANOVA,
+  Kruskal-Wallis; Levene), associação (qui-quadrado ou Fisher; V de Cramér)
+  e correlação com valor-p; tamanho de efeito em todos. Tipo `statistical`.
+- **Anomaly detector:** IQR, Z-score robusto (MAD), Isolation Forest e LOF,
+  com severidade e colunas que explicam cada linha. Tipo `anomaly_detection`.
+- **ML engineer (scikit-learn):** detecção de regressão ou classificação,
+  seleção de colunas, divisão estratificada ou temporal, baseline contra
+  modelo linear, Random Forest e Gradient Boosting com validação cruzada em
+  5 partes, regra de recomendação pelo desvio padrão, importância por
+  permutação e relatório por classe; agrupamento K-Means pelo silhouette sem
+  coluna-alvo. Tipo `machine_learning` com `target_column` validada (422
+  `invalid_target`).
+- **Gráficos:** `ToolResult.charts` com histograma, barras, linha,
+  dispersão, boxplot e mapa de calor, validados pelo Pydantic; renderização
+  com `plotly.js-cartesian-dist-min` carregado sob demanda, cores por tokens
+  e tabela com os mesmos dados.
+- **Report agent:** destaques determinísticos e etapas com problema em
+  `analyses.report`; resumo executivo do LLM aceito só quando todo número
+  confere com os resultados, com uma nova tentativa e, depois, relatório só
+  com dados.
+- **Frontend:** novos tipos no formulário, escolha da coluna a prever,
+  relatório no topo da análise, gráficos nos passos e números muito
+  pequenos em notação científica.
+- **Banco:** migrations 0005 a 0008 (novos tipos, `target_column`, `report`).
+- **Didática:** capítulo `docs/aprendizado/fase-4.md`.
+
+### Verificação
+- Backend: `ruff check`, `ruff format` e `mypy app` limpos; `pytest` com 220
+  testes passando (PostgreSQL e Redis reais), com valores conferidos à mão
+  nos testes estatísticos e de anomalias, relações plantadas nos testes de
+  ML e o resumo com número inventado recusado e pedido de novo.
+- Migrations: `upgrade → downgrade → upgrade` de cada nova revisão (0005 a
+  0008) e `alembic check` sem diferenças.
+- Frontend: `lint` e `typecheck` limpos; Vitest com 158 testes passando;
+  `pnpm build` concluído.
+- E2E: 12 testes Playwright passando contra a stack real, incluindo o
+  gráfico desenhado pelo Plotly com a tabela alternativa, verificação axe
+  sem violações e uma análise de machine learning com coluna escolhida.
+- Telas revisadas por capturas de tela (análises exploratória, estatística,
+  de anomalias e de machine learning).
+- **Não verificado:** chamadas a Gemini ou Claude reais (resumo e
+  interpretações), por falta de chave durante o desenvolvimento.
+
+### Problemas encontrados e corrigidos
+- A CI falhou porque o limite de memória era aplicado antes da leitura do
+  Parquet e o PyArrow não conseguia criar suas threads. Reproduzido com 32
+  MB, corrigido em `fix/heavy-tool-threads` (ler, limitar e calcular com uma
+  thread) e coberto por teste de regressão.
+- Uma Random Forest com 80 mil linhas levou cerca de 31 s por treino com uma
+  thread; cada árvore passou a usar no máximo 10 mil linhas.
+- A barra de botões do Plotly tinha botões focáveis dentro de uma área
+  `aria-hidden` (violação do axe) e um botão que envia o gráfico para um
+  serviço externo; ela foi removida.
+- Valores-p minúsculos apareciam como uma fila de zeros; números abaixo de
+  0,0001 passaram a usar notação científica.
+

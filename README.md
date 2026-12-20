@@ -7,21 +7,24 @@ Anomaly Detection, Visualization e Report), coordenada por um Orchestrator,
 executa cálculos reais em Python e entrega resultados verificáveis, gráficos e
 relatórios.
 
-> **Status:** Fase 3 (análises com agentes) concluída e aguardando aprovação.
-> Já funcionam: cadastro, login e sessões; projetos; envio de CSV, XLSX,
-> Parquet e JSON com perfil de cada coluna; análises exploratórias e de
-> qualidade executadas por ferramentas Python, com plano e interpretação por
-> agentes do Google ADK quando há um LLM (Gemini ou Claude) configurado;
+> **Status:** Fase 4 (especialistas em ciência de dados) concluída e aguardando
+> aprovação. Já funcionam: cadastro, login e sessões; projetos; envio de CSV,
+> XLSX, Parquet e JSON com perfil de cada coluna; análises exploratórias, de
+> qualidade, estatísticas (testes de hipótese com tamanho de efeito), de
+> anomalias e de machine learning (comparação de modelos ou agrupamento),
+> todas calculadas por ferramentas Python, com gráficos e relatório; plano,
+> interpretação e resumo conferido por agentes do Google ADK quando há um LLM
+> (Gemini ou Claude) configurado;
 > stack Docker. Próximas fases no [backlog](docs/planning/backlog.md). Para
 > entender o código do zero, comece pelo
 > [guia de aprendizado](docs/aprendizado/README.md).
 
 ## Stack
 
-- **Frontend:** Next.js 16 · React 19 · TypeScript · Tailwind CSS 4 · Radix · TanStack Query · React Hook Form + Zod
+- **Frontend:** Next.js 16 · React 19 · TypeScript · Tailwind CSS 4 · Radix · TanStack Query · React Hook Form + Zod · Plotly (gráficos)
 - **Backend:** Python 3.12 · FastAPI · Pydantic · SQLAlchemy 2 (async) · Alembic
 - **Agentes:** Google Agent Development Kit (provedores de LLM configuráveis)
-- **Dados e ML:** pandas · NumPy · SciPy · statsmodels · scikit-learn · PyArrow
+- **Dados e ML:** pandas · NumPy · SciPy · scikit-learn · PyArrow
 - **Infra:** PostgreSQL 16 · Redis 7 · Docker Compose
 
 ## Executar com Docker

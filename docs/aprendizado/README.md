@@ -9,6 +9,7 @@ Os capítulos de cada fase ficam nesta pasta:
 - [Fase 1: login, banco de dados e a estrutura do sistema](#parte-1--a-visão-geral) (este arquivo)
 - [Fase 2: projetos e envio de planilhas](fase-2.md)
 - [Fase 3: análises com agentes](fase-3.md)
+- [Fase 4: especialistas (estatística, anomalias, machine learning, gráficos e relatório)](fase-4.md)
 
 ---
 
