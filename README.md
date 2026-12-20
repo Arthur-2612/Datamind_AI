@@ -7,13 +7,14 @@ Anomaly Detection, Visualization e Report), coordenada por um Orchestrator,
 executa cálculos reais em Python e entrega resultados verificáveis, gráficos e
 relatórios.
 
-> **Status:** Fase 2 (projetos e datasets) concluída e aguardando aprovação.
+> **Status:** Fase 3 (análises com agentes) concluída e aguardando aprovação.
 > Já funcionam: cadastro, login e sessões; projetos; envio de CSV, XLSX,
-> Parquet e JSON com processamento em segundo plano; perfil de cada coluna,
-> alertas de qualidade e visualização paginada das linhas; stack Docker.
-> Análises com agentes chegam nas próximas fases
-> ([backlog](docs/planning/backlog.md)). Para entender o código do zero, comece
-> pelo [guia de aprendizado](docs/aprendizado/README.md).
+> Parquet e JSON com perfil de cada coluna; análises exploratórias e de
+> qualidade executadas por ferramentas Python, com plano e interpretação por
+> agentes do Google ADK quando há um LLM (Gemini ou Claude) configurado;
+> stack Docker. Próximas fases no [backlog](docs/planning/backlog.md). Para
+> entender o código do zero, comece pelo
+> [guia de aprendizado](docs/aprendizado/README.md).
 
 ## Stack
 
