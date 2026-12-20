@@ -153,3 +153,67 @@ fase. Nada é registrado aqui antes de ser verificado.
 - O botão do menu da conta tinha nome acessível diferente do texto visível
   (detectado pelo axe na nova página).
 
+
+## Fase 3 — Análises com agentes
+
+- **Branches:** `docs/*` (ADR-0015), `feature/analysis-tools`,
+  `feature/analysis-engine`, `feature/llm-agents`, `feature/analysis-ui`,
+  `fix/e2e-format`, `docs/phase-3` → `develop`
+- **Status:** concluída, aguardando aprovação do dono do projeto.
+
+### Entregas
+- **ADR-0015:** motor de análise simples, com duas tabelas, `BackgroundTasks`,
+  tarefas sequenciais em ordem topológica, registro imutável de ferramentas,
+  templates e agentes do Google ADK opcionais.
+- **Ferramentas (pandas):** Data engineer (visão das colunas, vazios, linhas
+  repetidas, tipos misturados) e Data analyst (estatísticas descritivas,
+  correlação Pearson/Spearman, valores mais comuns, resumo por grupo,
+  tendência no tempo). Resultado padronizado em fatos, tabelas e notas.
+- **Plano:** validação de ferramenta, parâmetros (`extra="forbid"`), colunas,
+  limite de 12 tarefas e dependências, com detecção de ciclos. Templates para
+  `exploratory` e `data_quality`.
+- **Motor:** tarefa com falha leva as dependentes a `skipped` sem descartar o
+  resto; cancelamento verificado entre tarefas; análises interrompidas por
+  reinício viram `failed` ao subir a API.
+- **Agentes (Google ADK 2.17):** Orchestrator com `output_schema` gera o plano,
+  que passa pelo validador; uma nova tentativa com o retorno dos problemas e,
+  depois, o template com aviso. Data engineer e Data analyst só interpretam
+  números já calculados. Modelos Gemini ou Claude escolhidos pelo nome em
+  `LLM_DEFAULT_MODEL` com a chave correspondente; sem chave, nenhum modelo é
+  usado. `llm_configured` passou a ser verdadeiro só para esses dois
+  provedores.
+- **API:** iniciar (202), listar por dataset e geral, detalhe com tarefas e
+  cancelar; isolamento por dono (404), dataset não pronto (409), pergunta sem
+  LLM (422) e uma análise ativa por dataset (409).
+- **Frontend:** formulário de análise na página do dataset (pergunta só com
+  LLM configurado), página da análise com acompanhamento automático, passos
+  numerados, resultados, interpretação ou aviso de ausência, cancelamento, e
+  seção Analyses habilitada na navegação.
+- **Didática:** capítulo `docs/aprendizado/fase-3.md`.
+
+### Verificação
+- Backend: `ruff check`, `ruff format` e `mypy app` limpos; `pytest` com 159
+  testes passando (PostgreSQL e Redis reais), incluindo números das análises
+  comparados com o pandas e agentes do ADK executados com um modelo
+  roteirizado.
+- Migrations: `upgrade → downgrade 0003 → upgrade` e `alembic check` sem
+  diferenças.
+- Frontend: `lint`, `format:check` e `typecheck` limpos; Vitest com 136
+  testes passando; `pnpm build` gerando `/analyses` e `/analyses/[id]`.
+- E2E: 11 testes Playwright passando contra a stack real, incluindo envio de
+  CSV → análise exploratória → média 25 e desvio padrão 12,91 na tabela de
+  estatísticas, com verificação axe sem violações.
+- Telas revisadas por capturas de tela (página do dataset e da análise).
+- CI do GitHub Actions verde nos 5 jobs em `develop` (commit `6f92028`).
+- **Não verificado:** chamadas a Gemini ou Claude reais, por falta de chave
+  durante o desenvolvimento.
+
+### Problemas encontrados e corrigidos
+- Um merge foi enviado com o `pytest` mostrando erros, escondidos por um
+  `| tail` sem `pipefail`; a causa era o PostgreSQL parado, e a suíte passou
+  depois de reiniciá-lo. Os comandos passaram a usar `set -o pipefail`.
+- Ao voltar para a página do dataset, a lista de análises mostrava
+  "Running" para uma análise já concluída; as listas agora são recarregadas
+  quando a análise termina.
+- Um arquivo E2E fora do padrão do Prettier quebrou o job de frontend da CI;
+  corrigido em `fix/e2e-format`.
