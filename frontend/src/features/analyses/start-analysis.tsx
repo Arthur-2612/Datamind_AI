@@ -23,7 +23,7 @@ import { useStartAnalysis, type AnalysisType } from "./api";
 import { TYPE_DESCRIPTION, TYPE_LABEL } from "./labels";
 
 export const QUESTION_MAX_LENGTH = 1000;
-const TYPES: readonly AnalysisType[] = ["exploratory", "data_quality"];
+const TYPES: readonly AnalysisType[] = ["exploratory", "data_quality", "statistical"];
 
 export function StartAnalysis({ datasetId }: { datasetId: string }) {
   const router = useRouter();
@@ -52,7 +52,7 @@ export function StartAnalysis({ datasetId }: { datasetId: string }) {
     <form onSubmit={submit} className="grid gap-5 rounded-lg border border-border p-5">
       <fieldset className="grid gap-2">
         <legend className="mb-2 font-medium text-fg">What should DataMind look at?</legend>
-        <div className="grid gap-2 sm:grid-cols-2">
+        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
           {TYPES.map((value) => (
             <label
               key={value}

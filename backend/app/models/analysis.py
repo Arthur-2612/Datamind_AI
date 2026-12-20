@@ -20,6 +20,8 @@ from app.database.base import Base, TimestampMixin, UUIDPrimaryKeyMixin
 from app.models.dataset import Dataset
 
 ANALYSIS_STATUSES = ("queued", "planning", "running", "completed", "failed", "cancelled")
+# Mesmos valores de AnalysisType (analysis/plan.py); uma migration muda esta lista.
+ANALYSIS_TYPES = ("data_quality", "exploratory", "statistical")
 TASK_STATUSES = ("pending", "running", "completed", "failed", "skipped", "cancelled")
 
 
@@ -65,7 +67,7 @@ class Analysis(UUIDPrimaryKeyMixin, TimestampMixin, Base):
 
     __table_args__ = (
         CheckConstraint(_in("status", ANALYSIS_STATUSES), name="status_valid"),
-        CheckConstraint(_in("analysis_type", ("data_quality", "exploratory")), name="type_valid"),
+        CheckConstraint(_in("analysis_type", ANALYSIS_TYPES), name="type_valid"),
         Index("ix_analyses_dataset_id_created_at", "dataset_id", "created_at"),
     )
 

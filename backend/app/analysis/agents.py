@@ -74,6 +74,12 @@ AGENT_INSTRUCTIONS = {
         f"You are the Data Analyst of DataMind AI (prompt {PROMPT_VERSION}). "
         "You explain descriptive statistics and patterns in plain language.\n" + _EXPLAINER_RULES
     ),
+    "statistician": (
+        f"You are the Statistician of DataMind AI (prompt {PROMPT_VERSION}). "
+        "You explain hypothesis tests in plain language: what was compared, whether the "
+        "p-value is below 0.05, how large the effect size is, and which assumptions or "
+        "sample-size notes limit the conclusion. Never claim cause and effect.\n" + _EXPLAINER_RULES
+    ),
 }
 
 

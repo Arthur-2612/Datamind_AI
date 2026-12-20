@@ -550,7 +550,7 @@ export interface components {
      * AnalysisType
      * @enum {string}
      */
-    AnalysisType: "data_quality" | "exploratory";
+    AnalysisType: "data_quality" | "exploratory" | "statistical";
     /** AuthCapabilities */
     AuthCapabilities: {
       /** Password Min Length */

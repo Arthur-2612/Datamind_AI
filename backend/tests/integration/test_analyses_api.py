@@ -112,6 +112,26 @@ async def test_data_quality_analysis_and_lists(api: httpx.AsyncClient) -> None:
         assert [a["id"] for a in listed] == [created["id"]]
 
 
+async def test_statistical_analysis_runs_hypothesis_tests(api: httpx.AsyncClient) -> None:
+    # 30 linhas por região: Norte = 1..30 e Sul = 11..40 (mesmo espalhamento).
+    lines = ["regiao,plano,preco"]
+    lines += [f"Norte,{'pro' if i % 2 else 'basico'},{i}" for i in range(1, 31)]
+    lines += [f"Sul,{'pro' if i % 3 else 'basico'},{i + 10}" for i in range(1, 31)]
+    await register(api)
+    dataset_id = await ready_dataset(api, "\n".join(lines).encode())
+
+    analysis = await detail(api, (await start(api, dataset_id, "statistical")).json()["id"])
+    assert analysis["status"] == "completed"
+    assert {t["status"] for t in analysis["tasks"]} == {"completed"}
+    compare = task(analysis, "compare_groups")
+    assert compare["agent"] == "statistician"
+    values = {f["label"]: f["value"] for f in compare["result"]["facts"]}
+    # Médias 15,5 e 25,5, variância 77,5 em cada grupo: d = -10 / sqrt(77,5)
+    assert values["Test"] == "Welch's t-test"
+    assert values["Cohen's d"] == pytest.approx(-10 / 77.5**0.5)
+    assert task(analysis, "association_test")["status"] == "completed"
+
+
 async def test_question_without_llm_is_refused(api: httpx.AsyncClient) -> None:
     await register(api)
     dataset_id = await ready_dataset(api)

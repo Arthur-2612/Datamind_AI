@@ -20,7 +20,7 @@ from typing import Any
 
 from pydantic import BaseModel, Field, ValidationError
 
-from app.analysis.tools import TOOLS, ToolSpec
+from app.analysis.tools import TOOLS, ToolSpec, statistician
 from app.analysis.tools.base import Params
 from app.schemas.dataset import ColumnKind, DatasetProfile
 
@@ -31,6 +31,7 @@ MAX_CATEGORY_TASKS = 2
 class AnalysisType(StrEnum):
     DATA_QUALITY = "data_quality"  # só o Data Engineer
     EXPLORATORY = "exploratory"  # Data Engineer e Data Analyst
+    STATISTICAL = "statistical"  # Data Engineer e Statistician
 
 
 class PlannedTask(BaseModel):
@@ -140,6 +141,8 @@ def template_plan(analysis_type: AnalysisType, profile: DatasetProfile) -> Execu
     if analysis_type is AnalysisType.DATA_QUALITY:
         tasks.append(PlannedTask(id="types", title="Mixed types", tool="type_inconsistencies"))
         return ExecutionPlan(tasks=tasks)
+    if analysis_type is AnalysisType.STATISTICAL:
+        return ExecutionPlan(tasks=tasks + _statistical_tasks(profile))
 
     # Exploratória: as estatísticas vêm depois das checagens de qualidade.
     checked = ["missing", "duplicates"]
@@ -192,6 +195,65 @@ def template_plan(analysis_type: AnalysisType, profile: DatasetProfile) -> Execu
             )
         )
     return ExecutionPlan(tasks=tasks[:MAX_TASKS])
+
+
+def _groups(profile: DatasetProfile, most: int) -> list[str]:
+    """Colunas de categoria com 2 a ``most`` valores diferentes."""
+    return [
+        column.name
+        for column in profile.columns
+        if column.kind in (ColumnKind.CATEGORICAL, ColumnKind.BOOLEAN)
+        and 2 <= column.unique <= most
+    ]
+
+
+def _statistical_tasks(profile: DatasetProfile) -> list[PlannedTask]:
+    """Testes escolhidos pelas colunas: normalidade, grupos, categorias e correlações."""
+    checked = ["missing", "duplicates"]
+    numeric = _columns(profile, ColumnKind.NUMERIC)
+    groups = _groups(profile, statistician.MAX_GROUPS)
+    categories = _groups(profile, statistician.MAX_CATEGORIES)
+    tasks: list[PlannedTask] = []
+    if numeric:
+        tasks.append(
+            PlannedTask(
+                id="normality", title="Normality", tool="normality_test", depends_on=checked
+            )
+        )
+    if groups:
+        for i, value in enumerate(numeric[:3], start=1):
+            tasks.append(
+                PlannedTask(
+                    id=f"compare{i}",
+                    title=f"{value} between {groups[0]} groups",
+                    tool="compare_groups",
+                    params={"group_by": groups[0], "value": value},
+                    depends_on=checked,
+                )
+            )
+    if len(categories) >= 2:
+        a, b = categories[:2]
+        tasks.append(
+            PlannedTask(
+                id="association",
+                title=f"{a} and {b}",
+                tool="association_test",
+                params={"column_a": a, "column_b": b},
+                depends_on=checked,
+            )
+        )
+    pairs = [(a, b) for i, a in enumerate(numeric) for b in numeric[i + 1 :]]
+    for i, (a, b) in enumerate(pairs[:2], start=1):
+        tasks.append(
+            PlannedTask(
+                id=f"corr{i}",
+                title=f"Correlation of {a} and {b}",
+                tool="correlation_test",
+                params={"column_a": a, "column_b": b},
+                depends_on=checked,
+            )
+        )
+    return tasks
 
 
 def tool_catalog() -> list[dict[str, Any]]:

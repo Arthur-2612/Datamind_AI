@@ -315,7 +315,7 @@
         "type": "string"
       },
       "AnalysisType": {
-        "enum": ["data_quality", "exploratory"],
+        "enum": ["data_quality", "exploratory", "statistical"],
         "title": "AnalysisType",
         "type": "string"
       },
