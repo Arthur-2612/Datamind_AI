@@ -21,7 +21,8 @@ from pydantic import SecretStr
 
 from app.analysis.agents import AdkAnalysisLlm, resolve_model
 from app.analysis.plan import AnalysisType, PlanError, validate_plan
-from app.analysis.results import Table, ToolResult
+from app.analysis.report import Highlight, Report
+from app.analysis.results import Fact, Table, ToolResult
 from app.core.config import Settings
 from app.schemas.dataset import DatasetProfile
 from app.services.profiling import profile_dataframe
@@ -142,6 +143,27 @@ async def test_interpretation_uses_the_owning_agent_and_shrinks_tables() -> None
     assert "Do not calculate or estimate new numbers" in prompt
     sent_rows = json.loads(prompt.split("```json\n")[1].split("\n```")[0])["result"]["tables"][0]
     assert len(sent_rows["rows"]) == 30  # a tabela foi cortada antes de ir ao modelo
+
+
+async def test_report_agent_receives_highlights_and_feedback() -> None:
+    report = Report(
+        highlights=[
+            Highlight(task="Overview", agent="data_engineer", facts=[Fact(label="Rows", value=6)])
+        ],
+        problems=["Trend: No reason was recorded."],
+    )
+    llm = scripted("  The dataset has 6 rows.  ")
+
+    text = await AdkAnalysisLlm(llm).summarize("How big?", report, ["99 is not in the highlights."])
+
+    assert text == "The dataset has 6 rows."
+    prompt = sent_text(llm.requests[0])
+    assert "You are the Report Agent" in prompt
+    assert "Every number you write is checked" in prompt
+    payload = json.loads(prompt.split("```json\n")[1].split("\n```")[0])
+    assert payload["highlights"][0]["facts"] == [{"label": "Rows", "value": 6}]
+    assert payload["problems"] == ["Trend: No reason was recorded."]
+    assert "99 is not in the highlights." in prompt
 
 
 def test_resolve_model_by_provider() -> None:

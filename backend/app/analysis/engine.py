@@ -33,6 +33,13 @@ from app.analysis.plan import (
     template_plan,
     validate_plan,
 )
+from app.analysis.report import (
+    MAX_SUMMARY_CHARS,
+    Report,
+    build_report,
+    known_numbers,
+    unsupported_numbers,
+)
 from app.analysis.results import ToolResult
 from app.analysis.tools import ToolError
 from app.core.config import get_settings
@@ -48,6 +55,11 @@ logger = get_logger(__name__)
 INTERRUPTED = "The analysis stopped because the server restarted. Run it again."
 UNEXPECTED_TASK = "The task failed because of an unexpected error."
 UNEXPECTED = "The analysis failed because of an unexpected error."
+NO_LLM_SUMMARY = "No language model is configured, so there is no written summary."
+FAILED_SUMMARY = "The written summary could not be generated."
+UNGROUNDED_SUMMARY = (
+    "The written summary was left out because it used numbers that are not in the results."
+)
 AI_PLAN_FAILED = "The AI plan could not be used, so the standard plan for this type was run."
 
 
@@ -148,6 +160,7 @@ async def _run(
     # Terminou com pelo menos um resultado? Então está "completed", mesmo que
     # algumas tarefas tenham falhado (resultado parcial, visível tarefa a tarefa).
     if TaskStatus.COMPLETED in status_by_key.values():
+        analysis.report = (await _report(llm, analysis, tasks)).model_dump(mode="json")
         await _finish(db, analysis, AnalysisStatus.COMPLETED)
     else:
         await _finish(db, analysis, AnalysisStatus.FAILED, "No task could be completed.")
@@ -248,6 +261,35 @@ async def _interpret(
     except Exception:
         logger.warning("llm_interpret_failed", analysis_id=str(analysis.id), exc_info=True)
         return None
+
+
+async def _report(llm: AnalysisLlm | None, analysis: Analysis, tasks: list[AnalysisTask]) -> Report:
+    """Destaques sempre; resumo do LLM só se todos os números dele forem conferidos."""
+    report = build_report(tasks)
+    if llm is None:
+        report.summary_note = NO_LLM_SUMMARY
+        return report
+    results = [ToolResult.model_validate(task.result) for task in tasks if task.result]
+    known = known_numbers(results)
+    feedback: list[str] | None = None
+    for _attempt in range(2):  # uma tentativa e, se preciso, uma correção
+        try:
+            text = (await llm.summarize(analysis.question, report, feedback)).strip()
+        except Exception:
+            logger.warning("llm_summary_failed", analysis_id=str(analysis.id), exc_info=True)
+            report.summary_note = FAILED_SUMMARY
+            return report
+        bad = unsupported_numbers(text, known)
+        if text and not bad:
+            report.summary = text[:MAX_SUMMARY_CHARS]
+            return report
+        logger.info("llm_summary_rejected", analysis_id=str(analysis.id), numbers=bad)
+        feedback = [
+            f"These numbers are not in the highlights: {', '.join(bad)}. "
+            "Use only numbers that appear in the highlights."
+        ]
+    report.summary_note = UNGROUNDED_SUMMARY
+    return report
 
 
 async def _cancel_requested(db: AsyncSession, analysis: Analysis) -> bool:

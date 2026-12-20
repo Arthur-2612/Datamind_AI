@@ -11,6 +11,7 @@ from __future__ import annotations
 from typing import Protocol
 
 from app.analysis.plan import AnalysisType, ExecutionPlan
+from app.analysis.report import Report
 from app.analysis.results import ToolResult
 from app.schemas.dataset import DatasetProfile
 
@@ -40,4 +41,10 @@ class AnalysisLlm(Protocol):
         self, agent: str, title: str, result: ToolResult, question: str | None
     ) -> str:
         """O ``agent`` dono da tarefa explica o resultado, sem criar números novos."""
+        ...
+
+    async def summarize(
+        self, question: str | None, report: Report, feedback: list[str] | None = None
+    ) -> str:
+        """Resumo executivo a partir dos destaques. ``feedback`` lista números recusados."""
         ...

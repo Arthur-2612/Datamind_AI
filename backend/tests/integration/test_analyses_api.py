@@ -268,6 +268,71 @@ async def test_failed_task_skips_its_dependents_and_keeps_the_rest(
     assert stats["error_message"] == "Skipped because corr did not complete."
 
 
+def _group_plan() -> ExecutionPlan:
+    return ExecutionPlan(
+        tasks=[
+            PlannedTask(
+                id="t1",
+                title="Preço por região",
+                tool="group_summary",
+                params={"group_by": "regiao", "value": "preco"},
+            )
+        ]
+    )
+
+
+async def test_report_without_llm_has_only_highlights(api: httpx.AsyncClient) -> None:
+    await register(api)
+    analysis = await detail(api, (await start(api, await ready_dataset(api))).json()["id"])
+    report = analysis["report"]
+    assert report["summary"] is None
+    assert report["summary_note"] == engine.NO_LLM_SUMMARY
+    titles = [item["task"] for item in report["highlights"]]
+    assert titles == [t["title"] for t in analysis["tasks"] if t["status"] == "completed"]
+    overview = report["highlights"][0]["facts"]
+    assert {"label": "Rows", "value": 6} in overview
+
+
+async def test_summary_with_an_invented_number_is_asked_again(
+    api: httpx.AsyncClient, app: FastAPI
+) -> None:
+    # Norte: preços 10, 30, 50 e 10 -> média 25. O 99.5 não existe nos resultados.
+    fake = FakeLlm(
+        plans=[_group_plan()],
+        summaries=[
+            "Norte averages 99.5.",
+            "Norte has the highest mean price, 25, among the 2 regions.",
+        ],
+    )
+    app.state.analysis_llm = fake
+    await register(api)
+    dataset_id = await ready_dataset(api)
+    analysis = await detail(api, (await start(api, dataset_id, question="Preço?")).json()["id"])
+
+    report = analysis["report"]
+    assert report["summary"] == "Norte has the highest mean price, 25, among the 2 regions."
+    assert fake.summary_calls[0] is None
+    assert fake.summary_calls[1] is not None
+    assert "99.5" in fake.summary_calls[1][0]
+
+
+async def test_summary_is_dropped_when_numbers_stay_invented(
+    api: httpx.AsyncClient, app: FastAPI
+) -> None:
+    fake = FakeLlm(plans=[_group_plan()], summaries=["Sales grew 42.7% last year."])
+    app.state.analysis_llm = fake
+    await register(api)
+    dataset_id = await ready_dataset(api)
+    analysis = await detail(api, (await start(api, dataset_id, question="Preço?")).json()["id"])
+
+    report = analysis["report"]
+    assert analysis["status"] == "completed"
+    assert report["summary"] is None
+    assert report["summary_note"] == engine.UNGROUNDED_SUMMARY
+    assert len(fake.summary_calls) == 2
+    assert report["highlights"][0]["task"] == "Preço por região"
+
+
 async def test_ai_plan_with_interpretations(api: httpx.AsyncClient, app: FastAPI) -> None:
     plan = ExecutionPlan(
         tasks=[
