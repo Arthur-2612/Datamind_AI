@@ -21,7 +21,7 @@ from app.models.dataset import Dataset
 
 ANALYSIS_STATUSES = ("queued", "planning", "running", "completed", "failed", "cancelled")
 # Mesmos valores de AnalysisType (analysis/plan.py); uma migration muda esta lista.
-ANALYSIS_TYPES = ("data_quality", "exploratory", "statistical")
+ANALYSIS_TYPES = ("data_quality", "exploratory", "statistical", "anomaly_detection")
 TASK_STATUSES = ("pending", "running", "completed", "failed", "skipped", "cancelled")
 
 

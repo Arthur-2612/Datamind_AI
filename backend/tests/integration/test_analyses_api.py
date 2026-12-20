@@ -132,6 +132,25 @@ async def test_statistical_analysis_runs_hypothesis_tests(api: httpx.AsyncClient
     assert task(analysis, "association_test")["status"] == "completed"
 
 
+async def test_anomaly_analysis_runs_heavy_tools_in_a_child_process(
+    api: httpx.AsyncClient,
+) -> None:
+    # y = 2x em todas as linhas, menos na 31ª: x comum, y muito longe de 2x.
+    lines = ["x,y"] + [f"{i},{2 * i}" for i in range(1, 61)]
+    lines[31] = "31,500"
+    await register(api)
+    dataset_id = await ready_dataset(api, "\n".join(lines).encode())
+
+    analysis = await detail(api, (await start(api, dataset_id, "anomaly_detection")).json()["id"])
+    assert analysis["status"] == "completed"
+    assert {t["status"] for t in analysis["tasks"]} == {"completed"}
+    for tool in ("robust_zscore", "isolation_forest", "local_outlier_factor"):
+        found = table_rows(task(analysis, tool)["result"])
+        assert task(analysis, tool)["agent"] == "anomaly_detector"
+        assert found[0]["Row"] == 31, tool
+        assert found[0]["Main columns"].startswith("y (z = "), tool
+
+
 async def test_question_without_llm_is_refused(api: httpx.AsyncClient) -> None:
     await register(api)
     dataset_id = await ready_dataset(api)

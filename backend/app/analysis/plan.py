@@ -32,6 +32,7 @@ class AnalysisType(StrEnum):
     DATA_QUALITY = "data_quality"  # só o Data Engineer
     EXPLORATORY = "exploratory"  # Data Engineer e Data Analyst
     STATISTICAL = "statistical"  # Data Engineer e Statistician
+    ANOMALY_DETECTION = "anomaly_detection"  # Data Engineer e Anomaly Detector
 
 
 class PlannedTask(BaseModel):
@@ -143,6 +144,8 @@ def template_plan(analysis_type: AnalysisType, profile: DatasetProfile) -> Execu
         return ExecutionPlan(tasks=tasks)
     if analysis_type is AnalysisType.STATISTICAL:
         return ExecutionPlan(tasks=tasks + _statistical_tasks(profile))
+    if analysis_type is AnalysisType.ANOMALY_DETECTION:
+        return ExecutionPlan(tasks=tasks + _anomaly_tasks(profile))
 
     # Exploratória: as estatísticas vêm depois das checagens de qualidade.
     checked = ["missing", "duplicates"]
@@ -254,6 +257,23 @@ def _statistical_tasks(profile: DatasetProfile) -> list[PlannedTask]:
             )
         )
     return tasks
+
+
+def _anomaly_tasks(profile: DatasetProfile) -> list[PlannedTask]:
+    """Do método mais simples (uma coluna) ao mais completo (todas juntas)."""
+    if not _columns(profile, ColumnKind.NUMERIC):
+        return []  # sem números, só as checagens de qualidade
+    checked = ["missing", "duplicates"]
+    methods = [
+        ("iqr", "Outliers by column (IQR)", "iqr_outliers"),
+        ("robust_z", "Outliers by column (robust z-score)", "robust_zscore"),
+        ("forest", "Unusual rows (Isolation Forest)", "isolation_forest"),
+        ("lof", "Unusual rows (LOF)", "local_outlier_factor"),
+    ]
+    return [
+        PlannedTask(id=task_id, title=title, tool=tool, depends_on=checked)
+        for task_id, title, tool in methods
+    ]
 
 
 def tool_catalog() -> list[dict[str, Any]]:
