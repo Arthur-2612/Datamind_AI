@@ -45,7 +45,11 @@ test("run an exploratory analysis and read numbers computed by the server", asyn
   await expect(page.getByText(/Plan from the fixed template/)).toBeVisible();
   await expect(page.getByText(/the results have no written interpretation/)).toBeVisible();
 
-  // 4. Os números vêm do pandas no servidor
+  // 4. O relatório traz os destaques de cada etapa
+  const report = page.getByRole("region", { name: "Report" });
+  await expect(report.getByText("Column overview")).toBeVisible();
+
+  // 5. Os números vêm do pandas no servidor
   const stats = page.locator("figure").filter({ hasText: "Summary statistics" });
   const preco = stats.getByRole("row", { name: /preco/ });
   await expect(preco.getByRole("cell").nth(2)).toHaveText("25");
@@ -54,7 +58,7 @@ test("run an exploratory analysis and read numbers computed by the server", asyn
     page.getByRole("heading", { name: /Most common values of categoria/ }),
   ).toBeVisible();
 
-  // 5. Os gráficos são desenhados pelo Plotly com os mesmos números
+  // 6. Os gráficos são desenhados pelo Plotly com os mesmos números
   const histogram = page.locator("figure").filter({ hasText: "Distribution of preco" });
   await expect(histogram.locator(".js-plotly-plot .main-svg").first()).toBeVisible();
   await histogram.getByText("Chart data as a table").click();
@@ -63,7 +67,7 @@ test("run an exploratory analysis and read numbers computed by the server", asyn
   const accessibility = await new AxeBuilder({ page }).analyze();
   expect(accessibility.violations).toEqual([]);
 
-  // 6. A análise aparece na lista geral
+  // 7. A análise aparece na lista geral
   await page
     .getByRole("navigation", { name: "Main" })
     .getByRole("link", { name: "Analyses" })

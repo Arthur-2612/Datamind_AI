@@ -27,6 +27,7 @@ import {
   type AnalysisTask,
 } from "./api";
 import { AGENT_LABEL, AnalysisStatusBadge, TaskStatusBadge, TYPE_LABEL } from "./labels";
+import { ReportView } from "./report-view";
 import { ToolResultView } from "./tool-result";
 
 /** Frase curta sobre quem montou o plano. */
@@ -132,7 +133,7 @@ function AnalysisSummary({ analysis }: { analysis: AnalysisDetail }) {
       {/* llm_model só é gravado quando o modelo é usado; antes do fim ainda pode chegar. */}
       {!isActive(analysis) && analysis.planner && !analysis.llm_model ? (
         <Notice tone="info">
-          No language model is configured, so the results have no written interpretation.
+          No language model is configured, so the results have no written interpretation or summary.
         </Notice>
       ) : null}
       {analysis.status === "failed" ? (
@@ -231,6 +232,8 @@ export function AnalysisView({ analysisId }: { analysisId: string }) {
       </div>
 
       <AnalysisSummary analysis={data} />
+
+      {data.report ? <ReportView report={data.report} model={data.llm_model} /> : null}
 
       {tasks.length === 0 ? (
         active ? (
