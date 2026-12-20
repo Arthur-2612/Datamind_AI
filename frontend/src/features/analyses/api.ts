@@ -20,6 +20,7 @@ export type AnalysisTask = components["schemas"]["TaskRead"];
 export type TaskStatus = components["schemas"]["TaskStatus"];
 export type ToolResult = components["schemas"]["ToolResult"];
 export type ResultValue = components["schemas"]["Fact"]["value"];
+export type Chart = components["schemas"]["Chart"];
 
 export const POLL_INTERVAL_MS = 2_000;
 

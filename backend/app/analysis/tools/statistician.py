@@ -25,6 +25,7 @@ import pandas as pd
 from pydantic import Field
 from scipy import stats
 
+from app.analysis import charts
 from app.analysis.results import Fact, ToolResult, table
 from app.analysis.tools.base import (
     SAMPLE_SEED,
@@ -205,6 +206,7 @@ def compare_groups(frame: pd.DataFrame, params: CompareGroupsParams) -> ToolResu
             *_effect_facts(effect, float(effect_value)),
         ],
         tables=[table(f"{params.value} by {params.group_by}", summary)],
+        charts=[charts.box(f"{params.value} by {params.group_by}", groups, params.value)],
         notes=notes,
     )
 

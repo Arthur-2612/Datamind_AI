@@ -426,6 +426,39 @@
         "title": "ChangePasswordRequest",
         "type": "object"
       },
+      "Chart": {
+        "properties": {
+          "kind": {
+            "enum": ["histogram", "bar", "line", "scatter", "box", "heatmap"],
+            "title": "Kind",
+            "type": "string"
+          },
+          "series": {
+            "items": {
+              "$ref": "#/components/schemas/Series"
+            },
+            "title": "Series",
+            "type": "array"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "x_label": {
+            "default": "",
+            "title": "X Label",
+            "type": "string"
+          },
+          "y_label": {
+            "default": "",
+            "title": "Y Label",
+            "type": "string"
+          }
+        },
+        "required": ["kind", "title", "series"],
+        "title": "Chart",
+        "type": "object"
+      },
       "ColumnKind": {
         "enum": ["numeric", "categorical", "text", "datetime", "boolean"],
         "title": "ColumnKind",
@@ -1196,6 +1229,64 @@
         "title": "ResetPasswordRequest",
         "type": "object"
       },
+      "Series": {
+        "description": "Uma sequ\u00eancia de pontos. Cada tipo de gr\u00e1fico l\u00ea x e y do seu jeito:\n\n- histogram/bar/line/scatter: pares (x, y);\n- box: ``y`` s\u00e3o os 5 n\u00fameros de ``BOX_POINTS`` (``x`` fica vazio);\n- heatmap: cada s\u00e9rie \u00e9 uma linha da grade; ``x`` s\u00e3o as colunas.",
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "x": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "X",
+            "type": "array"
+          },
+          "y": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "Y",
+            "type": "array"
+          }
+        },
+        "required": ["name"],
+        "title": "Series",
+        "type": "object"
+      },
       "SessionRead": {
         "properties": {
           "created_at": {
@@ -1433,6 +1524,13 @@
       },
       "ToolResult": {
         "properties": {
+          "charts": {
+            "items": {
+              "$ref": "#/components/schemas/Chart"
+            },
+            "title": "Charts",
+            "type": "array"
+          },
           "facts": {
             "items": {
               "$ref": "#/components/schemas/Fact"

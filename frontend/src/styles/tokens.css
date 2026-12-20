@@ -33,6 +33,13 @@
   --danger-hover: #e8737c;
   --danger-subtle: #e05b651f;
 
+  /* Séries dos gráficos, na ordem de uso. */
+  --chart-1: #4f8cff;
+  --chart-2: #e5a93d;
+  --chart-3: #36b37e;
+  --chart-4: #b48cf2;
+  --chart-5: #e05b65;
+
   --focus-ring: #4f8cff;
   --overlay: #05070acc;
   --shadow-popover: 0 8px 24px -4px #00000080, 0 0 0 1px #29313d;
@@ -65,6 +72,12 @@
   --danger: #c42f3c;
   --danger-hover: #a82632;
   --danger-subtle: #c42f3c14;
+
+  --chart-1: #2563d9;
+  --chart-2: #a86300;
+  --chart-3: #18794e;
+  --chart-4: #7c4dce;
+  --chart-5: #c42f3c;
 
   --focus-ring: #2563d9;
   --overlay: #0f141966;
