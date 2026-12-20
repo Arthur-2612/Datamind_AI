@@ -15,10 +15,11 @@ from app.schemas.dataset import ColumnKind, DatasetProfile
 
 
 class Agent(StrEnum):
-    """Os especialistas desta fase. Cada ferramenta pertence a um deles."""
+    """Os especialistas. Cada ferramenta pertence a um deles."""
 
     DATA_ENGINEER = "data_engineer"  # qualidade e estrutura dos dados
     DATA_ANALYST = "data_analyst"  # estatística descritiva e padrões
+    STATISTICIAN = "statistician"  # testes de hipótese e tamanho de efeito
 
 
 class ToolError(Exception):

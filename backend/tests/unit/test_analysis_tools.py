@@ -40,7 +40,8 @@ def sales() -> pd.DataFrame:
 
 
 def test_registry_is_read_only_and_every_tool_has_an_owner() -> None:
-    assert {spec.agent for spec in TOOLS.values()} == {Agent.DATA_ENGINEER, Agent.DATA_ANALYST}
+    # Todo agente tem pelo menos uma ferramenta (nenhum fica "sem trabalho").
+    assert {spec.agent for spec in TOOLS.values()} == set(Agent)
     with pytest.raises(TypeError):
         TOOLS["novo"] = TOOLS["missing_values"]  # type: ignore[index]
 
