@@ -1,6 +1,6 @@
 # ADR-0016 — Especialistas da Fase 4 com o motor simples
 
-- **Status:** Proposta
+- **Status:** Aceita (aprovada pelo dono do projeto em 2026-12-20)
 - **Data:** 2026-12-20
 
 ## Contexto

@@ -17,7 +17,7 @@
 | [0013](0013-reports-and-grounding.md) | Relatórios fundamentados e exportação | Aceita |
 | [0014](0014-simple-background-ingest.md) | Processamento de datasets com tarefas em segundo plano do FastAPI | Aceita (substitui a 0004 na ingestão) |
 | [0015](0015-simple-analysis-engine.md) | Motor de análises simplificado para a Fase 3 | Aceita |
-| [0016](0016-phase-4-specialists.md) | Especialistas da Fase 4 com o motor simples | Proposta |
+| [0016](0016-phase-4-specialists.md) | Especialistas da Fase 4 com o motor simples | Aceita |
 
 Novas decisões usam [0000-template.md](0000-template.md). Uma ADR aceita não é
 editada para mudar a decisão: cria-se outra que a substitui.
