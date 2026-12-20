@@ -11,18 +11,22 @@ export const TYPE_LABEL: Record<AnalysisType, string> = {
   exploratory: "Exploratory analysis",
   data_quality: "Data quality check",
   statistical: "Statistical tests",
+  anomaly_detection: "Anomaly detection",
 };
 
 export const TYPE_DESCRIPTION: Record<AnalysisType, string> = {
   exploratory: "Statistics, correlations, frequent categories and trends over time.",
   data_quality: "Column types, empty cells, repeated rows and mixed value types.",
   statistical: "Whether groups differ and columns are related, with p-values and effect sizes.",
+  anomaly_detection:
+    "Rows with unusual values, how severe they are and which columns explain them.",
 };
 
 export const AGENT_LABEL: Record<string, string> = {
   data_engineer: "Data engineer",
   data_analyst: "Data analyst",
   statistician: "Statistician",
+  anomaly_detector: "Anomaly detector",
 };
 
 const STATUS_LABEL: Record<AnalysisStatus, string> = {
