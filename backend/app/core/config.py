@@ -10,7 +10,7 @@ from enum import StrEnum
 from functools import lru_cache
 from typing import Annotated
 
-from pydantic import Field, SecretStr, field_validator, model_validator
+from pydantic import BaseModel, Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 
@@ -18,6 +18,13 @@ class Environment(StrEnum):
     DEVELOPMENT = "development"
     TEST = "test"
     PRODUCTION = "production"
+
+
+class LlmPrice(BaseModel):
+    """Preço de um modelo de linguagem em dólares por milhão de tokens."""
+
+    input: float = Field(ge=0)
+    output: float = Field(ge=0)
 
 
 class Settings(BaseSettings):
@@ -105,6 +112,12 @@ class Settings(BaseSettings):
 
     # --- LLM ---------------------------------------------------------------
     llm_default_model: str | None = None
+    # Orçamento de tokens de uma análise; ao acabar, o resto roda sem LLM.
+    llm_max_tokens_per_analysis: int = Field(default=200_000, ge=1_000)
+    # Preços por modelo, em dólares por milhão de tokens, como JSON. Exemplo:
+    # {"gemini-2.5-flash": {"input": 0.30, "output": 2.50}}. Sem preço, o
+    # custo aparece como "não disponível".
+    llm_prices: dict[str, LlmPrice] = Field(default_factory=dict)
     gemini_api_key: SecretStr | None = None
     anthropic_api_key: SecretStr | None = None
 

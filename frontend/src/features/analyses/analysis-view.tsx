@@ -32,6 +32,7 @@ import { AnalysisPlan } from "./analysis-plan";
 import { ChartView } from "./chart-view";
 import { useAnalysisEvents, type AnalysisEvent, type StreamState } from "./events";
 import { ExecutionTimeline } from "./execution-timeline";
+import { stepUsageText, usageText } from "./llm-usage";
 import { AGENT_LABEL, AnalysisStatusBadge, TaskStatusBadge, TYPE_LABEL } from "./labels";
 import { ReportView } from "./report-view";
 import { ToolResultView } from "./tool-result";
@@ -68,9 +69,12 @@ export function Interpretation({ task, model }: { task: AnalysisTask; model: str
   if (task.interpretation) {
     return (
       <div className="grid gap-1 border-l-2 border-primary pl-4">
-        <p className="flex items-center gap-1.5 text-sm text-fg-muted">
+        <p className="flex flex-wrap items-center gap-x-1.5 text-sm text-fg-muted">
           <Sparkles aria-hidden className="size-3.5" />
           Interpretation by {model ?? "the AI"}
+          {stepUsageText(task.llm_usage) ? (
+            <span className="tabular">({stepUsageText(task.llm_usage)})</span>
+          ) : null}
         </p>
         <p className="whitespace-pre-line text-fg">{task.interpretation}</p>
       </div>
@@ -135,6 +139,11 @@ function AnalysisSummary({ analysis }: { analysis: AnalysisDetail }) {
           ? ` ${done.length} of ${analysis.tasks.length} steps finished.`
           : null}
       </p>
+      {usageText(analysis.llm_usage, analysis.llm_budget_tokens) ? (
+        <p className="text-sm text-fg-muted tabular">
+          {usageText(analysis.llm_usage, analysis.llm_budget_tokens)}
+        </p>
+      ) : null}
       {analysis.plan_note ? <Notice tone="info">{analysis.plan_note}</Notice> : null}
       {/* llm_model só é gravado quando o modelo é usado; antes do fim ainda pode chegar. */}
       {!isActive(analysis) && analysis.planner && !analysis.llm_model ? (

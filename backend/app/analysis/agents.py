@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import time
 
 from google.adk.agents import LlmAgent
 from google.adk.models.base_llm import BaseLlm
@@ -33,6 +34,7 @@ from app.analysis.plan import (
 )
 from app.analysis.report import Report
 from app.analysis.results import ToolResult
+from app.analysis.usage import TokenUsage
 from app.core.config import Settings
 from app.schemas.dataset import DatasetProfile
 
@@ -201,6 +203,7 @@ class AdkAnalysisLlm:
         profile: DatasetProfile,
         feedback: list[str] | None = None,
         target: str | None = None,
+        usage: list[TokenUsage] | None = None,
     ) -> ExecutionPlan:
         agent = LlmAgent(
             name="orchestrator",
@@ -209,7 +212,7 @@ class AdkAnalysisLlm:
             output_schema=LlmPlan,
         )
         message = _planning_message(question, analysis_type, profile, feedback, target)
-        text = await _run_once(agent, message)
+        text = await _run_once(agent, message, usage)
         try:
             raw = LlmPlan.model_validate_json(_strip_code_fence(text))
         except ValidationError as exc:
@@ -217,7 +220,12 @@ class AdkAnalysisLlm:
         return to_execution_plan(raw)
 
     async def interpret(
-        self, agent: str, title: str, result: ToolResult, question: str | None
+        self,
+        agent: str,
+        title: str,
+        result: ToolResult,
+        question: str | None,
+        usage: list[TokenUsage] | None = None,
     ) -> str:
         # Quem explica é o agente dono da ferramenta que gerou o resultado.
         explainer = LlmAgent(name=agent, model=self._llm, instruction=AGENT_INSTRUCTIONS[agent])
@@ -227,11 +235,15 @@ class AdkAnalysisLlm:
             "result": _shrink(result).model_dump(mode="json"),
         }
         message = _data_block(payload)
-        text = await _run_once(explainer, message)
+        text = await _run_once(explainer, message, usage)
         return text.strip()[:MAX_INTERPRETATION_CHARS]
 
     async def summarize(
-        self, question: str | None, report: Report, feedback: list[str] | None = None
+        self,
+        question: str | None,
+        report: Report,
+        feedback: list[str] | None = None,
+        usage: list[TokenUsage] | None = None,
     ) -> str:
         writer = LlmAgent(name="report_writer", model=self._llm, instruction=REPORT_INSTRUCTION)
         payload = {
@@ -242,7 +254,7 @@ class AdkAnalysisLlm:
         message = _data_block(payload)
         if feedback:
             message += "\nYour previous summary was rejected:\n- " + "\n- ".join(feedback)
-        return (await _run_once(writer, message)).strip()
+        return (await _run_once(writer, message, usage)).strip()
 
 
 def _planning_message(
@@ -309,9 +321,14 @@ def _strip_code_fence(text: str) -> str:
     return cleaned.strip()
 
 
-async def _run_once(agent: LlmAgent, message: str) -> str:
-    """Executa o agente uma vez, numa sessão descartável, e devolve o texto final."""
+async def _run_once(agent: LlmAgent, message: str, usage: list[TokenUsage] | None = None) -> str:
+    """Executa o agente uma vez, numa sessão descartável, e devolve o texto final.
+
+    Se ``usage`` for dada, acrescenta nela os tokens que o provedor informou.
+    """
     runner = InMemoryRunner(agent=agent, app_name="datamind")
+    started = time.monotonic()
+    tokens = _TokenCount()
     try:
         session = await runner.session_service.create_session(
             app_name="datamind", user_id="analysis"
@@ -323,10 +340,42 @@ async def _run_once(agent: LlmAgent, message: str) -> str:
             async for event in runner.run_async(
                 user_id="analysis", session_id=session.id, new_message=content
             ):
+                tokens.add(event.usage_metadata)
                 if event.is_final_response() and event.content and event.content.parts:
                     final = "".join(part.text or "" for part in event.content.parts)
             return final
 
-        return await asyncio.wait_for(collect(), timeout=LLM_TIMEOUT_SECONDS)
+        text = await asyncio.wait_for(collect(), timeout=LLM_TIMEOUT_SECONDS)
     finally:
         await runner.close()
+    if usage is not None:
+        usage.append(
+            TokenUsage(
+                model=str(agent.model if isinstance(agent.model, str) else agent.model.model),
+                input_tokens=tokens.input_tokens,
+                output_tokens=tokens.output_tokens,
+                duration_ms=round((time.monotonic() - started) * 1000),
+            )
+        )
+    return text
+
+
+class _TokenCount:
+    """Soma os tokens de cada resposta do modelo numa execução do agente.
+
+    Os modelos que "pensam" (raciocínio) cobram esse pensamento como saída,
+    por isso ``thoughts_token_count`` entra no total de saída.
+    """
+
+    def __init__(self) -> None:
+        self.input_tokens: int | None = None
+        self.output_tokens: int | None = None
+
+    def add(self, metadata: types.GenerateContentResponseUsageMetadata | None) -> None:
+        if metadata is None:
+            return
+        if metadata.prompt_token_count is not None:
+            self.input_tokens = (self.input_tokens or 0) + metadata.prompt_token_count
+        output = (metadata.candidates_token_count or 0) + (metadata.thoughts_token_count or 0)
+        if metadata.candidates_token_count is not None or metadata.thoughts_token_count:
+            self.output_tokens = (self.output_tokens or 0) + output

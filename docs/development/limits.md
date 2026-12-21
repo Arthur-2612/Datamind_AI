@@ -34,6 +34,13 @@ falha do cache não pode impedir todo mundo de usar o sistema.
 | `DATASET_MAX_ROWS` / `DATASET_MAX_COLUMNS` | 5 000 000 / 1 000 | Tamanho máximo de uma tabela lida.               |
 | `PREDICT_MAX_BYTES` / `PREDICT_MAX_ROWS`   | 5 MB / 10 000     | Arquivo de previsão em lote.                     |
 
+### Modelo de linguagem
+
+| Variável                      | Padrão  | Por quê                                                                                                       |
+| ----------------------------- | ------- | ------------------------------------------------------------------------------------------------------------- |
+| `LLM_MAX_TOKENS_PER_ANALYSIS` | 200 000 | Orçamento de tokens de uma análise. Ao acabar, o resto roda sem LLM. Só conta tokens que o provedor informou. |
+| `LLM_PRICES`                  | `{}`    | Preço por modelo (dólares por milhão de tokens) para o custo estimado.                                        |
+
 ### Ferramentas pesadas (processo filho, ADR-0016)
 
 | Variável                     | Padrão  | Por quê                                                     |
