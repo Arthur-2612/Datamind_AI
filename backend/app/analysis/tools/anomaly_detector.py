@@ -81,11 +81,27 @@ def robust_z(data: pd.DataFrame) -> pd.DataFrame:
     Se o MAD for zero (mais da metade dos valores iguais), usamos o desvio
     padrão no lugar, para a coluna não "sumir" da explicação.
     """
+    median, scale = _robust_scale(data)
+    return (data - median) / scale
+
+
+def _robust_scale(data: pd.DataFrame) -> tuple[pd.Series, pd.Series]:
+    """Mediana e escala (MAD ajustado, ou desvio padrão) de cada coluna."""
     median = data.median()
     mad = (data - median).abs().median()
     scale = (mad / MAD_SCALE).where(mad > 0, data.std())
-    scale = scale.replace(0, np.nan)
-    return (data - median) / scale
+    return median, scale.replace(0, np.nan)
+
+
+def _robust_z_rows(data: pd.DataFrame, rows: pd.Index) -> pd.DataFrame:
+    """Z-score robusto só das linhas pedidas (as que a tabela mostra).
+
+    A mediana e a escala vêm da tabela toda, então o valor é o mesmo de
+    ``robust_z``; só não montamos a tabela de z inteira, que com milhões de
+    linhas custava mais de 1 GB (docs/development/performance.md).
+    """
+    median, scale = _robust_scale(data)
+    return (data.loc[rows] - median) / scale
 
 
 def _explain(z: pd.DataFrame, row: int, top: int = 2) -> str:
@@ -98,7 +114,12 @@ def _explain(z: pd.DataFrame, row: int, top: int = 2) -> str:
 
 
 def _anomaly_table(rows: pd.DataFrame) -> Table:
-    """Linhas suspeitas, das mais estranhas para as menos, com limite de linhas."""
+    """Linhas suspeitas, das mais estranhas para as menos.
+
+    Quem chama já corta em ``MAX_ROWS_SHOWN`` antes de montar ``rows``:
+    explicar cada linha é um laço em Python, e com milhões de linhas podem
+    ser centenas de milhares de marcadas (55 s medidos em 5 milhões).
+    """
     return table("Unusual rows", rows.head(MAX_ROWS_SHOWN))
 
 
@@ -126,8 +147,6 @@ def iqr_outliers(frame: pd.DataFrame, params: ColumnsParams) -> ToolResult:
     iqr = q3 - q1
     # Cercas do boxplot: 1,5 IQR além dos quartis. Além de 3 IQR = "extremo".
     lower, upper = q1 - 1.5 * iqr, q3 + 1.5 * iqr
-    # Distância até o quartil mais próximo, medida em IQRs (negativa = dentro).
-    beyond = np.maximum(q1 - data, data - q3) / iqr
     # Coluna com IQR zero (metade dos valores iguais) não tem cercas úteis.
     has_fences = iqr > 0
     outside = ((data < lower) | (data > upper)) & has_fences
@@ -148,14 +167,20 @@ def iqr_outliers(frame: pd.DataFrame, params: ColumnsParams) -> ToolResult:
     )
 
     flagged = outside.any(axis=1)
-    z = robust_z(data)
-    worst = beyond[flagged].max(axis=1).sort_values(ascending=False)
+    # Distância até o quartil mais próximo, medida em IQRs (negativa = dentro).
+    # Calculada só nas linhas marcadas: na tabela toda seriam várias cópias
+    # do tamanho dos dados.
+    marked = data[flagged]
+    beyond = np.maximum(q1 - marked, marked - q3) / iqr
+    worst = beyond.max(axis=1).sort_values(ascending=False)
+    shown = worst.head(MAX_ROWS_SHOWN)
+    z = _robust_z_rows(data, shown.index)
     detail = pd.DataFrame(
         {
-            "Row": [int(i) + 1 for i in worst.index],
-            "IQRs beyond the quartile": worst.round(2).to_numpy(),
-            "Severity": np.where(worst >= 3, "high", "medium"),
-            "Main columns": [_explain(z, int(i)) for i in worst.index],
+            "Row": [int(i) + 1 for i in shown.index],
+            "IQRs beyond the quartile": shown.round(2).to_numpy(),
+            "Severity": np.where(shown >= 3, "high", "medium"),
+            "Main columns": [_explain(z, int(i)) for i in shown.index],
         }
     )
     notes += _shown_note(len(worst))
@@ -181,12 +206,13 @@ def robust_zscore(frame: pd.DataFrame, params: RobustZParams) -> ToolResult:
     z = robust_z(data)
     strongest = z.abs().max(axis=1)
     flagged = strongest[strongest > params.threshold].sort_values(ascending=False)
+    shown = flagged.head(MAX_ROWS_SHOWN)
     detail = pd.DataFrame(
         {
-            "Row": [int(i) + 1 for i in flagged.index],
-            "Largest robust z": flagged.round(2).to_numpy(),
-            "Severity": np.where(flagged >= 2 * params.threshold, "high", "medium"),
-            "Main columns": [_explain(z, int(i)) for i in flagged.index],
+            "Row": [int(i) + 1 for i in shown.index],
+            "Largest robust z": shown.round(2).to_numpy(),
+            "Severity": np.where(shown >= 2 * params.threshold, "high", "medium"),
+            "Main columns": [_explain(z, int(i)) for i in shown.index],
         }
     )
     notes += _shown_note(len(flagged))
@@ -230,13 +256,14 @@ def _model_result(
     """
     marked = pd.Series(scores, index=data.index)[flagged].sort_values(ascending=False)
     high = max(1, int(np.ceil(len(marked) * 0.1))) if len(marked) else 0
-    z = robust_z(data)
+    shown = marked.head(MAX_ROWS_SHOWN)
+    z = _robust_z_rows(data, shown.index)
     detail = pd.DataFrame(
         {
-            "Row": [int(i) + 1 for i in marked.index],
-            "Anomaly score": marked.round(4).to_numpy(),
-            "Severity": ["high" if rank < high else "medium" for rank in range(len(marked))],
-            "Main columns": [_explain(z, int(i)) for i in marked.index],
+            "Row": [int(i) + 1 for i in shown.index],
+            "Anomaly score": shown.round(4).to_numpy(),
+            "Severity": ["high" if rank < high else "medium" for rank in range(len(shown))],
+            "Main columns": [_explain(z, int(i)) for i in shown.index],
         }
     )
     notes = [*notes, *_shown_note(len(marked))]
@@ -303,7 +330,13 @@ def local_outlier_factor(frame: pd.DataFrame, params: LofParams) -> ToolResult:
 
     data, notes = _numeric_data(frame, params.columns)
     neighbors = min(params.neighbors, len(data) - 1)
-    model = LocalOutlierFactor(n_neighbors=neighbors, contamination=params.expected_share)
+    # "brute" calcula as distâncias com multiplicação de matrizes. Com várias
+    # colunas, as árvores do modo padrão ficam lentas: medimos 140 s contra
+    # 4,5 s em 100 mil linhas e 13 colunas, com o mesmo resultado
+    # (docs/development/performance.md).
+    model = LocalOutlierFactor(
+        n_neighbors=neighbors, contamination=params.expected_share, algorithm="brute"
+    )
     flagged = model.fit_predict(_prepare(data)) == -1
     # negative_outlier_factor_: perto de -1 = normal; bem mais negativo = isolada.
     scores = -model.negative_outlier_factor_
