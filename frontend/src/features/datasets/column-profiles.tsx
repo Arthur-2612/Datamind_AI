@@ -5,7 +5,7 @@ import { formatDate, formatInteger, formatNumber, formatPercent } from "@/lib/fo
 
 import type { ColumnProfile } from "./api";
 
-const KIND_LABEL: Record<ColumnProfile["kind"], string> = {
+export const KIND_LABEL: Record<ColumnProfile["kind"], string> = {
   numeric: "Number",
   categorical: "Category",
   text: "Text",
