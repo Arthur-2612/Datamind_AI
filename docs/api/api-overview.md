@@ -12,7 +12,7 @@ Base: `/api/v1`. A documentação completa é gerada pelo FastAPI em `/api/docs`
 | Criação | `201 Created` com o recurso; trabalho assíncrono responde `202 Accepted`. |
 | Validação | `422` com `details.fields[]` (campo, mensagem, código). |
 | Conflitos | `409` (ex.: e-mail já cadastrado, análise já finalizada ao cancelar). |
-| Rate limit | `429` com `Retry-After`. |
+| Rate limit | `429 rate_limited` com o cabeçalho `Retry-After` e `details.retry_after_seconds`. Limites por pessoa em upload, criação de análise, mensagem de conversa, previsão e download de relatório, mais um limite geral por minuto em toda a API (valores em `docs/development/limits.md`). |
 | Paginação | `?limit=` (máx. 100) e `?cursor=`; resposta `{ "items": [...], "next_cursor": "..." | null }`. |
 | Ordenação/filtros | `?sort=-created_at`, `?status=running`, `?q=` quando aplicável. |
 | Idempotência | `Idempotency-Key` em `POST /analyses`. As previsões não são gravadas e repetir dá o mesmo resultado, então não precisam da chave (ADR-0018). |
@@ -69,6 +69,16 @@ Exatamente os endpoints listados na seção 8 da especificação, mais:
 | GET · DELETE | `/models/{id}` | Detalhe com métricas e `input_schema`; exclusão lógica que apaga o arquivo. |
 | POST | `/models/{id}/predict` | Body `{ values: { coluna: valor } }`; previsão, probabilidades (classificação) e avisos. `422` com `details.problems[]`; `409 model_unavailable` se o arquivo não confere com o hash. |
 | POST | `/models/{id}/predict/batch` | Upload `multipart` de um CSV (até `PREDICT_MAX_BYTES` e `PREDICT_MAX_ROWS`); devolve `{ rows, warnings, file_name, csv }`. |
+
+### Uso do LLM em `GET /analyses/{id}`
+
+Desde a Fase 7 (ADR-0019), a análise traz o que o LLM gastou:
+
+| Campo | Conteúdo |
+|---|---|
+| `llm_usage` | `{ calls, input_tokens, output_tokens, estimated_cost_usd }` somando todas as chamadas, ou `null` se não houve nenhuma. Tokens ficam `null` se algum provedor não informou; o custo fica `null` sem preço em `LLM_PRICES`. |
+| `tasks[].llm_usage` | O mesmo, só das chamadas daquele passo (a explicação). |
+| `llm_budget_tokens` | O orçamento `LLM_MAX_TOKENS_PER_ANALYSIS`, ou `null` quando não há LLM configurado. |
 
 ## 3. Eventos SSE — `GET /analyses/{id}/events`
 
