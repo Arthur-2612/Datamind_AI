@@ -103,4 +103,6 @@ código existir. Eles **não existem** hoje. O motivo de cada um:
 | `ANALYSIS_MAX_AGENTS`, `ANALYSIS_MAX_PARALLEL_TASKS` | As tarefas rodam uma de cada vez (ADR-0015).                                                                                                |
 | `TOOL_MAX_MEMORY_MB`, `TOOL_MAX_CPU_SECONDS`         | Implementados com os nomes `HEAVY_TOOL_MEMORY_MB` e `HEAVY_TOOL_TIMEOUT_SECONDS`.                                                           |
 | `WORKER_CONCURRENCY`                                 | Não há worker separado (ADR-0014).                                                                                                          |
-| `LLM_MAX_TOKENS_PER_ANALYSIS`                        | Entra ainda na Fase 7 (ADR-0019, item 7.4).                                                                                                 |
+
+Quanto de memória e de tempo esses limites significam na prática está medido em
+[`performance.md`](performance.md).
