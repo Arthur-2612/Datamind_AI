@@ -6,6 +6,7 @@ Every operational limit is configurable; defaults are documented in
 
 from __future__ import annotations
 
+import json
 from enum import StrEnum
 from functools import lru_cache
 from typing import Annotated
@@ -54,6 +55,12 @@ class Settings(BaseSettings):
     # Pasta dos arquivos enviados. Fora do Docker fica em backend/storage (ignorada
     # pelo git); o Docker usa /data/storage, num volume próprio.
     storage_root: str = "storage"
+
+    # --- Observabilidade (opcional, ADR-0019) ---------------------------------
+    # Endereço do coletor OpenTelemetry (ex.: http://otel-collector:4318).
+    # Vazio = telemetria desligada.
+    otel_exporter_otlp_endpoint: str | None = None
+    otel_service_name: str = "datamind-api"
 
     # --- Security ----------------------------------------------------------
     jwt_secret_key: SecretStr = SecretStr("")
@@ -117,7 +124,7 @@ class Settings(BaseSettings):
     # Preços por modelo, em dólares por milhão de tokens, como JSON. Exemplo:
     # {"gemini-2.5-flash": {"input": 0.30, "output": 2.50}}. Sem preço, o
     # custo aparece como "não disponível".
-    llm_prices: dict[str, LlmPrice] = Field(default_factory=dict)
+    llm_prices: Annotated[dict[str, LlmPrice], NoDecode] = Field(default_factory=dict)
     gemini_api_key: SecretStr | None = None
     anthropic_api_key: SecretStr | None = None
 
@@ -126,6 +133,14 @@ class Settings(BaseSettings):
     def _split_origins(cls, value: object) -> object:
         if isinstance(value, str):
             return [item.strip() for item in value.split(",") if item.strip()]
+        return value
+
+    @field_validator("llm_prices", mode="before")
+    @classmethod
+    def _parse_prices(cls, value: object) -> object:
+        # Vem do ambiente como texto JSON; vazio (o padrão no Docker) = sem preços.
+        if isinstance(value, str):
+            return json.loads(value) if value.strip() else {}
         return value
 
     @field_validator("llm_default_model", mode="before")

@@ -62,3 +62,5 @@ def test_prices_are_read_from_the_environment_as_json(monkeypatch: pytest.Monkey
     assert Settings().llm_prices == {}
     monkeypatch.setenv("LLM_PRICES", '{"gemini-x": {"input": 0.3, "output": 2.5}}')
     assert Settings().llm_prices == {"gemini-x": LlmPrice(input=0.3, output=2.5)}
+    monkeypatch.setenv("LLM_PRICES", "")
+    assert Settings().llm_prices == {}
