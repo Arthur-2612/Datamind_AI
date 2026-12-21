@@ -32,7 +32,7 @@ fase. Nada é registrado aqui antes de ser verificado.
   `feature/authentication`, `feature/frontend-foundation`,
   `feature/design-system`, `feature/auth-ui`, `feature/docker-compose`,
   `ci/github-actions`, `fix/ci-stack-startup`, `docs/phase-1-closeout` → `develop`
-- **Status:** concluída, aguardando aprovação do dono do projeto.
+- **Status:** concluída e aprovada pelo dono do projeto.
 
 ### Entregas
 - **Backend:** FastAPI com fábrica de app, configuração validada (segredos
@@ -97,7 +97,7 @@ fase. Nada é registrado aqui antes de ser verificado.
 
 - **Branches:** `docs/*` (guia e ADR-0014), `feature/projects`, `feature/datasets`,
   `fix/english-api-messages`, `feature/projects-ui` → `develop`
-- **Status:** concluída, aguardando aprovação do dono do projeto.
+- **Status:** concluída e aprovada pelo dono do projeto.
 
 ### Entregas
 - **Didática:** guia para iniciantes em `docs/aprendizado/` (visão geral da
@@ -224,7 +224,7 @@ fase. Nada é registrado aqui antes de ser verificado.
   `fix/heavy-tool-threads`, `feature/statistics-tools`,
   `feature/anomaly-detection`, `feature/ml-engine`, `feature/charts`,
   `feature/report-agent`, `feature/specialists-ui`, `docs/phase-4` → `develop`
-- **Status:** concluída, aguardando aprovação do dono do projeto.
+- **Status:** concluída e aprovada pelo dono do projeto.
 
 ### Entregas
 - **ADR-0016:** ferramentas pesadas em processo filho com limites, SciPy e
