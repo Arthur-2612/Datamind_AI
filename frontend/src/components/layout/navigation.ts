@@ -27,7 +27,7 @@ export const PRIMARY_NAV: readonly NavItem[] = [
   { label: "AI agents", href: "/agents", icon: Bot, available: true },
   { label: "Models", href: "/models", icon: Boxes, available: false },
   { label: "Reports", href: "/reports", icon: FileText, available: false },
-  { label: "History", href: "/history", icon: History, available: false },
+  { label: "History", href: "/history", icon: History, available: true },
 ];
 
 export const SECONDARY_NAV: readonly NavItem[] = [

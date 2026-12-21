@@ -9,10 +9,10 @@
  * Na página da análise, os eventos ao vivo (events.ts) substituem o polling
  * enquanto a conexão funciona.
  */
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { api, unwrap } from "@/services/api-client";
-import type { components } from "@/types/api";
+import type { components, paths } from "@/types/api";
 
 export type Analysis = components["schemas"]["AnalysisRead"];
 export type AnalysisDetail = components["schemas"]["AnalysisDetail"];
@@ -55,6 +55,21 @@ export function useAnalyses(datasetId?: string) {
             }),
           )
         : unwrap(await api.GET("/api/v1/analyses")),
+    refetchInterval: (query) => pollWhileActive(query.state.data),
+  });
+}
+
+export type AnalysisFilters = NonNullable<
+  NonNullable<paths["/api/v1/analyses"]["get"]["parameters"]["query"]>
+>;
+
+/** Histórico com filtros; ``limit`` cresce com "Show more". */
+export function useAnalysisHistory(filters: AnalysisFilters) {
+  return useQuery({
+    queryKey: ["analyses", "list", "history", filters] as const,
+    queryFn: async () => unwrap(await api.GET("/api/v1/analyses", { params: { query: filters } })),
+    // Mantém a lista anterior na tela enquanto a próxima página chega.
+    placeholderData: keepPreviousData,
     refetchInterval: (query) => pollWhileActive(query.state.data),
   });
 }
