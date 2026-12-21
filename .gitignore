@@ -59,3 +59,6 @@ Thumbs.db
 
 # --- Local services ---------------------------------------------------
 dump.rdb
+
+# Relatórios da avaliação dos agentes (gerados por python -m app.evals)
+backend/evals/results/
