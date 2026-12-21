@@ -15,7 +15,7 @@ Base: `/api/v1`. A documentação completa é gerada pelo FastAPI em `/api/docs`
 | Rate limit | `429` com `Retry-After`. |
 | Paginação | `?limit=` (máx. 100) e `?cursor=`; resposta `{ "items": [...], "next_cursor": "..." | null }`. |
 | Ordenação/filtros | `?sort=-created_at`, `?status=running`, `?q=` quando aplicável. |
-| Idempotência | `Idempotency-Key` em `POST /analyses` e `POST /models/{id}/predict`. |
+| Idempotência | `Idempotency-Key` em `POST /analyses`. As previsões não são gravadas e repetir dá o mesmo resultado, então não precisam da chave (ADR-0018). |
 | Correlação | `X-Request-ID` aceito e sempre devolvido. |
 
 ### Formato de erro
@@ -62,8 +62,13 @@ Exatamente os endpoints listados na seção 8 da especificação, mais:
 | GET | `/analyses/{id}/tasks` | Plano e status das tarefas. |
 | GET | `/analyses/{id}/visualizations` | Figuras da análise. |
 | POST | `/analyses/{id}/approve` | Body `{ approval_id, decision: "approved" \| "rejected" }`. |
-| GET | `/reports` | Relatórios de todos os projetos do usuário. |
-| GET | `/reports/{id}/download` | Arquivo exportado (PDF/CSV). |
+| GET | `/reports?project_id=&limit=&offset=` | Relatórios do usuário: as análises concluídas com relatório. O id do relatório é o id da análise (ADR-0018). |
+| GET | `/reports/{id}/download?format=pdf` | O relatório em PDF, gerado na hora. |
+| GET | `/reports/{id}/download?format=csv&task=&table=` | Uma tabela de resultado em CSV (fórmulas neutralizadas). |
+| GET | `/models?project_id=&limit=&offset=` | Modelos registrados, dos mais novos aos mais antigos. |
+| GET · DELETE | `/models/{id}` | Detalhe com métricas e `input_schema`; exclusão lógica que apaga o arquivo. |
+| POST | `/models/{id}/predict` | Body `{ values: { coluna: valor } }`; previsão, probabilidades (classificação) e avisos. `422` com `details.problems[]`; `409 model_unavailable` se o arquivo não confere com o hash. |
+| POST | `/models/{id}/predict/batch` | Upload `multipart` de um CSV (até `PREDICT_MAX_BYTES` e `PREDICT_MAX_ROWS`); devolve `{ rows, warnings, file_name, csv }`. |
 
 ## 3. Eventos SSE — `GET /analyses/{id}/events`
 
