@@ -92,6 +92,40 @@ jobs:
       - name: Build
         run: pnpm build
 
+  security:
+    name: Security (secrets, dependency audit)
+    runs-on: ubuntu-latest
+    env:
+      GITLEAKS_VERSION: "8.28.0"
+      GITLEAKS_SHA256: a65b5253807a68ac0cafa4414031fd740aeb55f54fb7e55f386acb52e6a840eb
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # o gitleaks examina todo o histórico, não só o último commit
+      - name: Secret scanning (gitleaks)
+        run: |
+          curl -sSfL -o gitleaks.tgz "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          echo "${GITLEAKS_SHA256}  gitleaks.tgz" | sha256sum --check
+          tar xzf gitleaks.tgz gitleaks
+          ./gitleaks git --no-banner --redact .
+      - uses: astral-sh/setup-uv@v7
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Python dependency audit (pip-audit)
+        working-directory: backend
+        run: |
+          uv export --no-dev --no-emit-project --no-hashes -q > requirements-audit.txt
+          uvx pip-audit --strict --disable-pip --no-deps -r requirements-audit.txt
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: frontend/package.json
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - name: JavaScript dependency audit (pnpm audit)
+        working-directory: frontend
+        run: pnpm audit --prod --audit-level high
+
   api-contract:
     name: API types match the backend
     runs-on: ubuntu-latest

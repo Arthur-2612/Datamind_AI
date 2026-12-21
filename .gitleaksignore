@@ -1,0 +1,3 @@
+# Falsos positivos do gitleaks, um por linha (fingerprint).
+# Senha fictícia usada só no teste de troca de senha.
+19b220a83bf11583ebc72dad2b288c54925ea2c0:backend/tests/integration/test_auth_api.py:generic-api-key:259
