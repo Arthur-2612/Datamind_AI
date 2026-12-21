@@ -12,6 +12,7 @@ Os capítulos de cada fase ficam nesta pasta:
 - [Fase 4: especialistas (estatística, anomalias, machine learning, gráficos e relatório)](fase-4.md)
 - [Fase 5: execução ao vivo, workspace, plano, linha do tempo, monitoramento e histórico](fase-5.md)
 - [Fase 6: relatórios em PDF e CSV, registro de modelos, previsões e comparação](fase-6.md)
+- [Fase 7: segurança, limites, custo do LLM, retenção, avaliação dos agentes e desempenho](fase-7.md)
 
 ---
 
