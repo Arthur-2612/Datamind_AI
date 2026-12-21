@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
 import { ConfirmationDialog } from "@/components/states/confirmation-dialog";
+import { EmptyState } from "@/components/states/empty-state";
 import { ErrorState } from "@/components/states/error-state";
 import { LoadingState } from "@/components/states/loading-state";
 import { ApiError } from "@/services/api-client";
@@ -24,6 +25,18 @@ describe("ErrorState", () => {
     render(<ErrorState error={new TypeError("Failed to fetch")} />);
     expect(screen.getByRole("alert")).toHaveTextContent("The server could not be reached");
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
+  });
+});
+
+describe("EmptyState", () => {
+  it("uses a section heading by default", () => {
+    render(<EmptyState title="No datasets yet" />);
+    expect(screen.getByRole("heading", { level: 2, name: "No datasets yet" })).toBeVisible();
+  });
+
+  it("can be the main heading of a page that has nothing else", () => {
+    render(<EmptyState title="Project not found" headingLevel={1} />);
+    expect(screen.getByRole("heading", { level: 1, name: "Project not found" })).toBeVisible();
   });
 });
 

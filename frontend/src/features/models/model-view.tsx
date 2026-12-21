@@ -112,6 +112,7 @@ export function ModelView({ modelId }: { modelId: string }) {
     return missing ? (
       <EmptyState
         icon={Boxes}
+        headingLevel={1}
         title="Model not found"
         description="It may have been deleted, or the link is wrong."
         action={
