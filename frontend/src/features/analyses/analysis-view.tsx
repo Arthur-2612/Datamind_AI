@@ -217,11 +217,16 @@ function ResultTabs({
   analysis,
   tasks,
   events,
+  eventsLoaded = false,
 }: {
   analysis: AnalysisDetail;
   tasks: AnalysisTask[];
   events: AnalysisEvent[];
+  eventsLoaded?: boolean;
 }) {
+  // A retenção apaga os eventos de análises antigas (ADR-0019). A linha do
+  // tempo continua, montada com os horários gravados em cada passo.
+  const eventsExpired = eventsLoaded && events.length === 0 && !isActive(analysis);
   // Enquanto a pessoa não escolhe uma aba, mostramos a primeira disponível:
   // quando o relatório fica pronto, ele passa a ser a aba inicial.
   const [chosen, setChosen] = useState<ResultTab | null>(null);
@@ -292,6 +297,12 @@ function ResultTabs({
             <h2 id="timeline-heading" className="text-md font-semibold text-fg">
               Timeline
             </h2>
+            {eventsExpired ? (
+              <p className="text-sm text-fg-muted">
+                The detailed event log of this analysis was removed after the retention period. Step
+                times come from the saved results.
+              </p>
+            ) : null}
             <ExecutionTimeline tasks={tasks} events={events} />
           </section>
         </TabsContent>
@@ -386,7 +397,12 @@ export function AnalysisView({ analysisId }: { analysisId: string }) {
           <p className="text-fg">Preparing the plan. This page updates by itself.</p>
         </div>
       ) : (
-        <ResultTabs analysis={data} tasks={tasks} events={stream.events} />
+        <ResultTabs
+          analysis={data}
+          tasks={tasks}
+          events={stream.events}
+          eventsLoaded={stream.state === "closed"}
+        />
       )}
     </div>
   );

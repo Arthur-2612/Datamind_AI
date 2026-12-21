@@ -190,6 +190,17 @@ describe("result tabs", () => {
     expect(tabs.map((tab) => tab.textContent)).toEqual(["Steps", "Plan & timeline"]);
   });
 
+  it("explains a timeline whose event log was removed by retention", async () => {
+    const user = userEvent.setup();
+    // O mock de useAnalysisEvents devolve a conexão fechada e nenhum evento.
+    show({ tasks: [task("t1")] });
+    await user.click(screen.getByRole("tab", { name: "Plan & timeline" }));
+    expect(
+      screen.getByText(/event log of this analysis was removed after the retention period/),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("list", { name: "Timeline" })).toBeInTheDocument();
+  });
+
   it("opens on the report and gathers every chart in one tab", async () => {
     const user = userEvent.setup();
     const chart = { kind: "bar", title: "Rows per region", x_label: "", y_label: "", series: [] };

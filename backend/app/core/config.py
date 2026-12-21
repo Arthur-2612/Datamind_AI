@@ -56,6 +56,17 @@ class Settings(BaseSettings):
     # pelo git); o Docker usa /data/storage, num volume próprio.
     storage_root: str = "storage"
 
+    # --- Retenção (ADR-0019) -------------------------------------------------
+    # Dias até apagar de vez o que foi excluído e os registros temporários.
+    retention_days_deleted: int = Field(default=30, ge=1)
+    retention_days_events: int = Field(default=90, ge=1)
+    retention_days_sessions: int = Field(default=30, ge=1)
+    retention_days_reset_tokens: int = Field(default=7, ge=1)
+    retention_days_audit: int = Field(default=365, ge=1)
+    # De quantas em quantas horas a API roda a retenção; 0 desliga (use então
+    # o comando "python -m app.retention" num agendador externo).
+    retention_interval_hours: float = Field(default=24, ge=0)
+
     # --- Observabilidade (opcional, ADR-0019) ---------------------------------
     # Endereço do coletor OpenTelemetry (ex.: http://otel-collector:4318).
     # Vazio = telemetria desligada.
