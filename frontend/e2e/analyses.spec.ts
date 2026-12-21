@@ -67,7 +67,15 @@ test("run an exploratory analysis and read numbers computed by the server", asyn
   const accessibility = await new AxeBuilder({ page }).analyze();
   expect(accessibility.violations).toEqual([]);
 
-  // 7. A análise aparece na lista geral
+  // 7. Os eventos passam pelo servidor do Next.js sem compressão: com gzip,
+  //    o stream inteiro seria acumulado e nada chegaria ao vivo.
+  const analysisId = page.url().split("/").at(-1)!;
+  const stream = await page.request.get(`/api/v1/analyses/${analysisId}/events`);
+  expect(stream.headers()["content-type"]).toContain("text/event-stream");
+  expect(stream.headers()["content-encoding"]).toBeUndefined();
+  expect(await stream.text()).toContain("event: analysis.completed");
+
+  // 8. A análise aparece na lista geral
   await page
     .getByRole("navigation", { name: "Main" })
     .getByRole("link", { name: "Analyses" })

@@ -116,5 +116,7 @@ async def stream_events(
         stream,
         media_type="text/event-stream",
         # Sem cache e sem acumular no proxy: cada evento sai na hora.
-        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+        # "no-transform" também impede o gzip do servidor do Next.js, que
+        # acumularia o stream inteiro antes de enviar.
+        headers={"Cache-Control": "no-cache, no-transform", "X-Accel-Buffering": "no"},
     )

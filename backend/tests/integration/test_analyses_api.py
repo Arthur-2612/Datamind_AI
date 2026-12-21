@@ -460,7 +460,7 @@ async def test_event_stream_replays_and_closes_when_finished(
     response = await api.get(f"/api/v1/analyses/{analysis_id}/events")
     assert response.status_code == 200
     assert response.headers["content-type"].startswith("text/event-stream")
-    assert response.headers["cache-control"] == "no-cache"
+    assert response.headers["cache-control"] == "no-cache, no-transform"
     assert response.text.startswith("retry: 3000")
     assert sse_ids(response.text) == list(range(1, total + 1))
     assert "event: analysis.completed" in response.text
