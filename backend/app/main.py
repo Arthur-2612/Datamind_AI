@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.routing import APIRoute
 from sqlalchemy.exc import SQLAlchemyError
@@ -13,6 +13,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from app.analysis import engine as analysis_engine
 from app.analysis.agents import AdkAnalysisLlm, resolve_model
 from app.api import health
+from app.api.deps import api_rate_limit
 from app.api.health import HealthCheck
 from app.api.v1.router import api_router
 from app.core.config import Settings, get_settings
@@ -92,6 +93,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         generate_unique_id_function=_operation_id,
         responses={
             422: {"model": ErrorResponse, "description": "Validation error"},
+            429: {"model": ErrorResponse, "description": "Rate limit reached"},
             500: {"model": ErrorResponse, "description": "Unexpected error"},
         },
     )
@@ -124,5 +126,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.add_middleware(RequestContextMiddleware)
 
     app.include_router(health.router)
-    app.include_router(api_router, prefix=settings.api_prefix)
+    app.include_router(
+        api_router, prefix=settings.api_prefix, dependencies=[Depends(api_rate_limit)]
+    )
     return app
