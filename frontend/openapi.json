@@ -507,6 +507,33 @@
         "title": "AuthCapabilities",
         "type": "object"
       },
+      "BatchPredictionResult": {
+        "description": "O lote previsto: o CSV pronto para baixar e os avisos para mostrar na tela.",
+        "properties": {
+          "csv": {
+            "title": "Csv",
+            "type": "string"
+          },
+          "file_name": {
+            "title": "File Name",
+            "type": "string"
+          },
+          "rows": {
+            "title": "Rows",
+            "type": "integer"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": ["rows", "warnings", "file_name", "csv"],
+        "title": "BatchPredictionResult",
+        "type": "object"
+      },
       "Body_datasets_upload_dataset": {
         "properties": {
           "file": {
@@ -519,6 +546,20 @@
         },
         "required": ["file"],
         "title": "Body_datasets_upload_dataset",
+        "type": "object"
+      },
+      "Body_models_predict_batch": {
+        "properties": {
+          "file": {
+            "contentMediaType": "application/octet-stream",
+            "description": "CSV with the model's columns",
+            "format": "binary",
+            "title": "File",
+            "type": "string"
+          }
+        },
+        "required": ["file"],
+        "title": "Body_models_predict_batch",
         "type": "object"
       },
       "Capabilities": {
@@ -588,6 +629,21 @@
         },
         "required": ["kind", "title", "series"],
         "title": "Chart",
+        "type": "object"
+      },
+      "ClassProbability": {
+        "properties": {
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "probability": {
+            "title": "Probability",
+            "type": "number"
+          }
+        },
+        "required": ["label", "probability"],
+        "title": "ClassProbability",
         "type": "object"
       },
       "ColumnKind": {
@@ -1175,6 +1231,11 @@
       "InputColumn": {
         "description": "Uma coluna que o modelo espera receber para prever.",
         "properties": {
+          "all_categories_listed": {
+            "default": true,
+            "title": "All Categories Listed",
+            "type": "boolean"
+          },
           "categories": {
             "items": {
               "type": "string"
@@ -1542,6 +1603,79 @@
         },
         "required": ["project_count", "dataset_count", "ready_dataset_count", "recent_datasets"],
         "title": "OverviewStats",
+        "type": "object"
+      },
+      "PredictionRequest": {
+        "description": "Um registro do formul\u00e1rio: ``{\"values\": {\"coluna\": valor}}``.",
+        "properties": {
+          "values": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "maxProperties": 500,
+            "title": "Values",
+            "type": "object"
+          }
+        },
+        "required": ["values"],
+        "title": "PredictionRequest",
+        "type": "object"
+      },
+      "PredictionResult": {
+        "properties": {
+          "prediction": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prediction"
+          },
+          "probabilities": {
+            "items": {
+              "$ref": "#/components/schemas/ClassProbability"
+            },
+            "title": "Probabilities",
+            "type": "array"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": ["prediction", "probabilities", "warnings"],
+        "title": "PredictionResult",
         "type": "object"
       },
       "ProjectCreate": {
@@ -4300,6 +4434,200 @@
           }
         },
         "summary": "Get Model",
+        "tags": ["models"]
+      }
+    },
+    "/api/v1/models/{model_id}/predict": {
+      "post": {
+        "description": "Previs\u00e3o de um registro. Nada \u00e9 gravado: repetir d\u00e1 o mesmo resultado.",
+        "operationId": "models_predict",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "model_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Model Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PredictionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PredictionResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unexpected error"
+          }
+        },
+        "summary": "Predict",
+        "tags": ["models"]
+      }
+    },
+    "/api/v1/models/{model_id}/predict/batch": {
+      "post": {
+        "description": "Previs\u00f5es para cada linha de um CSV (UTF-8, com cabe\u00e7alho).",
+        "operationId": "models_predict_batch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "model_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Model Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_models_predict_batch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BatchPredictionResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unexpected error"
+          }
+        },
+        "summary": "Predict Batch",
         "tags": ["models"]
       }
     },

@@ -30,6 +30,9 @@ class InputColumn(BaseModel):
     minimum: float | None = None
     maximum: float | None = None
     categories: list[str] = Field(default_factory=list)
+    # Falso quando havia mais categorias do que as listadas: aí não dá para
+    # saber se um valor novo era desconhecido do modelo.
+    all_categories_listed: bool = True
 
 
 class Metric(BaseModel):

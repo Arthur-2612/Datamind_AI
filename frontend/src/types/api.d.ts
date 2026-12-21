@@ -387,6 +387,46 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/models/{model_id}/predict": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Predict
+     * @description Previsão de um registro. Nada é gravado: repetir dá o mesmo resultado.
+     */
+    post: operations["models_predict"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/models/{model_id}/predict/batch": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Predict Batch
+     * @description Previsões para cada linha de um CSV (UTF-8, com cabeçalho).
+     */
+    post: operations["models_predict_batch"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/overview": {
     parameters: {
       query?: never;
@@ -774,12 +814,35 @@ export interface components {
       /** Password Recovery Available */
       password_recovery_available: boolean;
     };
+    /**
+     * BatchPredictionResult
+     * @description O lote previsto: o CSV pronto para baixar e os avisos para mostrar na tela.
+     */
+    BatchPredictionResult: {
+      /** Csv */
+      csv: string;
+      /** File Name */
+      file_name: string;
+      /** Rows */
+      rows: number;
+      /** Warnings */
+      warnings: string[];
+    };
     /** Body_datasets_upload_dataset */
     Body_datasets_upload_dataset: {
       /**
        * File
        * Format: binary
        * @description Arquivo CSV, XLSX, Parquet ou JSON
+       */
+      file: string;
+    };
+    /** Body_models_predict_batch */
+    Body_models_predict_batch: {
+      /**
+       * File
+       * Format: binary
+       * @description CSV with the model's columns
        */
       file: string;
     };
@@ -818,6 +881,13 @@ export interface components {
        * @default
        */
       y_label: string;
+    };
+    /** ClassProbability */
+    ClassProbability: {
+      /** Label */
+      label: string;
+      /** Probability */
+      probability: number;
     };
     /**
      * ColumnKind
@@ -1088,6 +1158,11 @@ export interface components {
      * @description Uma coluna que o modelo espera receber para prever.
      */
     InputColumn: {
+      /**
+       * All Categories Listed
+       * @default true
+       */
+      all_categories_listed: boolean;
       /** Categories */
       categories?: string[];
       /** Maximum */
@@ -1251,6 +1326,25 @@ export interface components {
       ready_dataset_count: number;
       /** Recent Datasets */
       recent_datasets: components["schemas"]["DatasetRead"][];
+    };
+    /**
+     * PredictionRequest
+     * @description Um registro do formulário: ``{"values": {"coluna": valor}}``.
+     */
+    PredictionRequest: {
+      /** Values */
+      values: {
+        [key: string]: string | number | boolean | null;
+      };
+    };
+    /** PredictionResult */
+    PredictionResult: {
+      /** Prediction */
+      prediction: string | number | boolean | null;
+      /** Probabilities */
+      probabilities: components["schemas"]["ClassProbability"][];
+      /** Warnings */
+      warnings: string[];
     };
     /**
      * ProjectCreate
@@ -3147,6 +3241,157 @@ export interface operations {
         };
       };
       /** @description Validation error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unexpected error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  models_predict: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        model_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PredictionRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PredictionResult"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unexpected error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  models_predict_batch: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        model_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "multipart/form-data": components["schemas"]["Body_models_predict_batch"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["BatchPredictionResult"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Request Entity Too Large */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
       422: {
         headers: {
           [name: string]: unknown;

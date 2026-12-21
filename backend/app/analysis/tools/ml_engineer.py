@@ -438,8 +438,15 @@ def input_schema(x_train: pd.DataFrame, features: Features) -> list[InputColumn]
         if pd.api.types.is_bool_dtype(column):
             columns.append(InputColumn(name=name, type="boolean"))
         else:
-            common = column.dropna().astype(str).value_counts().head(FORM_CATEGORIES)
-            columns.append(InputColumn(name=name, type="category", categories=list(common.index)))
+            counts = column.dropna().astype(str).value_counts()
+            columns.append(
+                InputColumn(
+                    name=name,
+                    type="category",
+                    categories=list(counts.index[:FORM_CATEGORIES]),
+                    all_categories_listed=len(counts) <= FORM_CATEGORIES,
+                )
+            )
     return columns
 
 
