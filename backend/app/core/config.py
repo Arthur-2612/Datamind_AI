@@ -44,7 +44,9 @@ class Settings(BaseSettings):
     database_max_overflow: int = Field(default=10, ge=0)
     database_echo: bool = False
     redis_url: str = "redis://localhost:6379/0"
-    storage_root: str = "/data/storage"
+    # Pasta dos arquivos enviados. Fora do Docker fica em backend/storage (ignorada
+    # pelo git); o Docker usa /data/storage, num volume próprio.
+    storage_root: str = "storage"
 
     # --- Security ----------------------------------------------------------
     jwt_secret_key: SecretStr = SecretStr("")
@@ -73,6 +75,20 @@ class Settings(BaseSettings):
     upload_max_bytes: int = Field(default=200 * 1024 * 1024, ge=1024)
     dataset_max_rows: int = Field(default=5_000_000, ge=1)
     dataset_max_columns: int = Field(default=1_000, ge=1)
+
+    # --- Ferramentas pesadas (ADR-0016) ------------------------------------
+    # Memória extra que o processo filho pode usar, além das bibliotecas.
+    heavy_tool_memory_mb: int = Field(default=2_048, ge=64)
+    heavy_tool_timeout_seconds: float = Field(default=300, gt=0)
+    heavy_tool_max_rows: int = Field(default=100_000, ge=100)
+
+    # --- Eventos ao vivo (SSE, ADR-0017) -----------------------------------
+    # De quanto em quanto tempo o stream procura eventos novos no banco.
+    sse_poll_seconds: float = Field(default=1.0, gt=0)
+    # Comentário vazio que mantém proxies com a conexão aberta.
+    sse_heartbeat_seconds: float = Field(default=15.0, gt=0)
+    # Duração máxima de uma conexão; o navegador reconecta e continua.
+    sse_max_seconds: float = Field(default=1_800.0, gt=0)
 
     # --- LLM ---------------------------------------------------------------
     llm_default_model: str | None = None
@@ -112,7 +128,10 @@ class Settings(BaseSettings):
 
     @property
     def llm_configured(self) -> bool:
-        """True when a default model and a matching provider key are configured."""
+        """True quando há um modelo padrão e a chave do provedor dele.
+
+        Provedores suportados: Gemini (``gemini-*``) e Claude (``claude-*``).
+        """
         model = self.llm_default_model
         if model is None:
             return False
@@ -120,8 +139,7 @@ class Settings(BaseSettings):
             return self.gemini_api_key is not None
         if model.startswith("claude"):
             return self.anthropic_api_key is not None
-        # Other providers are resolved through LiteLLM, which reads its own keys.
-        return True
+        return False
 
 
 @lru_cache

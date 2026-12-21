@@ -60,3 +60,43 @@ export function describeUserAgent(userAgent: string | null | undefined): string 
   if (browser && os) return `${browser} on ${os}`;
   return browser ?? os ?? "Unknown device";
 }
+
+const twoDecimals = new Intl.NumberFormat("en", { maximumFractionDigits: 2 });
+const threeSignificant = new Intl.NumberFormat("en", { maximumSignificantDigits: 3 });
+
+/**
+ * Número de uma estatística, com casas decimais suficientes para ler sem
+ * esconder valores pequenos: 1234.5678 -> "1,234.57" e 0.000123 -> "0.000123".
+ */
+export function formatNumber(value: number): string {
+  // Números minúsculos (p-valores como 1e-58) em notação científica: com
+  // casas decimais normais viraria uma fila de zeros ilegível.
+  if (value !== 0 && Math.abs(value) < 0.0001) return value.toExponential(2);
+  if (value !== 0 && Math.abs(value) < 1) return threeSignificant.format(value);
+  return twoDecimals.format(value);
+}
+
+/** Porcentagem já calculada (0 a 100), ex.: 12.345 -> "12.3%". */
+export function formatPercent(value: number): string {
+  return `${new Intl.NumberFormat("en", { maximumFractionDigits: 1 }).format(value)}%`;
+}
+
+/** Data e hora curtas, ex.: "Jan 5, 2026". */
+export function formatDate(iso: string): string {
+  return new Intl.DateTimeFormat("en", { dateStyle: "medium" }).format(new Date(iso));
+}
+
+/** Hora com segundos, ex.: "6:21:35 PM". */
+export function formatClockTime(iso: string): string {
+  return new Intl.DateTimeFormat("en", { timeStyle: "medium" }).format(new Date(iso));
+}
+
+/** Duração legível: "850 ms", "4.2 s", "2 min 5 s". */
+export function formatDuration(ms: number): string {
+  if (ms < 1000) return `${Math.round(ms)} ms`;
+  const seconds = ms / 1000;
+  if (seconds < 60) return `${seconds < 10 ? seconds.toFixed(1) : Math.round(seconds)} s`;
+  const minutes = Math.floor(seconds / 60);
+  const rest = Math.round(seconds - minutes * 60);
+  return rest > 0 ? `${minutes} min ${rest} s` : `${minutes} min`;
+}

@@ -15,6 +15,11 @@
 | [0011](0011-tool-execution-isolation.md) | Isolamento da execução computacional | Aceita |
 | [0012](0012-frontend-architecture.md) | Arquitetura do frontend | Aceita |
 | [0013](0013-reports-and-grounding.md) | Relatórios fundamentados e exportação | Aceita |
+| [0014](0014-simple-background-ingest.md) | Processamento de datasets com tarefas em segundo plano do FastAPI | Aceita (substitui a 0004 na ingestão) |
+| [0015](0015-simple-analysis-engine.md) | Motor de análises simplificado para a Fase 3 | Aceita |
+| [0016](0016-phase-4-specialists.md) | Especialistas da Fase 4 com o motor simples | Aceita |
+| [0017](0017-phase-5-execution-experience.md) | Experiência de execução da Fase 5: eventos, conversas e workspace | Aceita |
+| [0018](0018-phase-6-reports-and-models.md) | Relatórios e modelos da Fase 6: PDF/CSV, registro de modelos e previsões | Proposta |
 
 Novas decisões usam [0000-template.md](0000-template.md). Uma ADR aceita não é
 editada para mudar a decisão: cria-se outra que a substitui.

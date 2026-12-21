@@ -30,7 +30,10 @@ def get_app_settings(request: Request) -> Settings:
 
 
 SettingsDep = Annotated[Settings, Depends(get_app_settings)]
-DbSession = Annotated[AsyncSession, Depends(get_session)]
+# scope="function": a sessão fecha assim que a função da rota termina, antes
+# de a resposta ser enviada. Assim a conexão volta para o pool e não fica presa
+# enquanto uma tarefa em segundo plano (ex.: processar um dataset) roda.
+DbSession = Annotated[AsyncSession, Depends(get_session, scope="function")]
 
 
 def get_client_info(request: Request) -> ClientInfo:

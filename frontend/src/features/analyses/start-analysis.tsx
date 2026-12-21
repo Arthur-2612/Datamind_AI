@@ -1,0 +1,157 @@
+"use client";
+
+/**
+ * Formulário para iniciar uma análise de um dataset pronto.
+ *
+ * A pergunta em texto livre só aparece quando o servidor tem um modelo de
+ * linguagem configurado: sem ele, o plano é sempre um modelo fixo (template)
+ * e uma pergunta não teria quem a lesse.
+ *
+ * Em "Machine learning", a pessoa escolhe a coluna a prever (alvo). Sem alvo,
+ * o ML Engineer procura grupos de linhas parecidas.
+ */
+import { Play } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+
+import { describeError } from "@/components/states/error-state";
+import { Button } from "@/components/ui/button";
+import { FormField } from "@/components/ui/form-field";
+import { Select } from "@/components/ui/select";
+import { Spinner } from "@/components/ui/spinner";
+import { Textarea } from "@/components/ui/textarea";
+import type { ColumnProfile } from "@/features/datasets/api";
+import { useCapabilities } from "@/features/system/capabilities";
+import { cn } from "@/lib/cn";
+
+import { useStartAnalysis, type AnalysisType } from "./api";
+import { TYPE_DESCRIPTION, TYPE_LABEL } from "./labels";
+
+export const QUESTION_MAX_LENGTH = 1000;
+export const ANALYSIS_TYPES: readonly AnalysisType[] = [
+  "exploratory",
+  "data_quality",
+  "statistical",
+  "anomaly_detection",
+  "machine_learning",
+];
+// Os mesmos tipos de coluna que o backend aceita como alvo.
+export const TARGET_KINDS: readonly ColumnProfile["kind"][] = ["numeric", "categorical", "boolean"];
+
+export function StartAnalysis({
+  datasetId,
+  columns,
+}: {
+  datasetId: string;
+  columns: ColumnProfile[];
+}) {
+  const router = useRouter();
+  const capabilities = useCapabilities();
+  const start = useStartAnalysis(datasetId);
+  const [type, setType] = useState<AnalysisType>("exploratory");
+  const [question, setQuestion] = useState("");
+  const [target, setTarget] = useState("");
+  const targets = columns.filter((column) => TARGET_KINDS.includes(column.kind));
+
+  const llmConfigured = capabilities.data?.llm_configured ?? false;
+  const tooLong = question.length > QUESTION_MAX_LENGTH;
+
+  async function submit(event: React.FormEvent) {
+    event.preventDefault();
+    try {
+      const analysis = await start.mutateAsync({
+        analysis_type: type,
+        question: llmConfigured && question.trim() ? question.trim() : null,
+        target_column: type === "machine_learning" && target ? target : null,
+      });
+      router.push(`/analyses/${analysis.id}`);
+    } catch {
+      // O erro fica em start.error e aparece abaixo do botão.
+    }
+  }
+
+  return (
+    <form onSubmit={submit} className="grid gap-5 rounded-lg border border-border p-5">
+      <fieldset className="grid gap-2">
+        <legend className="mb-2 font-medium text-fg">What should DataMind look at?</legend>
+        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          {ANALYSIS_TYPES.map((value) => (
+            <label
+              key={value}
+              className={cn(
+                "flex cursor-pointer items-start gap-3 rounded-md border px-4 py-3",
+                type === value ? "border-primary bg-primary-subtle" : "border-border",
+              )}
+            >
+              <input
+                type="radio"
+                name="analysis-type"
+                value={value}
+                checked={type === value}
+                onChange={() => setType(value)}
+                className="mt-1 accent-primary"
+              />
+              <span className="grid gap-0.5">
+                <span className="font-medium text-fg">{TYPE_LABEL[value]}</span>
+                <span className="text-sm text-fg-muted">{TYPE_DESCRIPTION[value]}</span>
+              </span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+
+      {type === "machine_learning" ? (
+        <FormField
+          label="Column to predict"
+          hint="Choose none to find groups of similar rows instead."
+        >
+          {(control) => (
+            <Select {...control} value={target} onChange={(event) => setTarget(event.target.value)}>
+              <option value="">None: find groups</option>
+              {targets.map((column) => (
+                <option key={column.name} value={column.name}>
+                  {column.name}
+                </option>
+              ))}
+            </Select>
+          )}
+        </FormField>
+      ) : null}
+
+      {llmConfigured ? (
+        <FormField
+          label="Question (optional)"
+          hint="The AI planner picks the steps that answer it. All numbers are still computed by Python."
+          error={tooLong ? `Keep the question under ${QUESTION_MAX_LENGTH} characters.` : undefined}
+        >
+          {(control) => (
+            <Textarea
+              {...control}
+              rows={3}
+              value={question}
+              onChange={(event) => setQuestion(event.target.value)}
+              placeholder="Which region has the highest average price?"
+            />
+          )}
+        </FormField>
+      ) : capabilities.isSuccess ? (
+        <p className="text-sm text-fg-muted">
+          No language model is configured, so the analysis follows a fixed plan and has no written
+          interpretation.
+        </p>
+      ) : null}
+
+      <div className="flex flex-wrap items-center gap-3">
+        <Button type="submit" disabled={start.isPending || tooLong}>
+          {start.isPending ? <Spinner /> : <Play aria-hidden />}
+          Run analysis
+        </Button>
+        {start.isError ? (
+          <p role="alert" className="text-sm text-danger">
+            {describeError(start.error)}
+          </p>
+        ) : null}
+      </div>
+    </form>
+  );
+}

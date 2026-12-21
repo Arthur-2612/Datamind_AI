@@ -1,0 +1,105 @@
+"use client";
+
+/**
+ * A "resposta" a uma mensagem: o cartão da análise que ela iniciou.
+ *
+ * Não há texto livre do modelo aqui: o cartão mostra o status, quantas etapas
+ * terminaram e o relatório (resumo conferido ou os números calculados).
+ */
+import { ListTree } from "lucide-react";
+import Link from "next/link";
+
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { isActive, useAnalysis } from "@/features/analyses/api";
+import { AnalysisStatusBadge, TYPE_LABEL } from "@/features/analyses/labels";
+import { valueText } from "@/features/analyses/result-table";
+import { cn } from "@/lib/cn";
+
+const MAX_FACTS = 4;
+
+export function AnalysisReply({
+  analysisId,
+  selected,
+  onShowSteps,
+}: {
+  analysisId: string;
+  selected: boolean;
+  onShowSteps: () => void;
+}) {
+  const analysis = useAnalysis(analysisId);
+
+  if (analysis.isPending) return <Skeleton className="h-24" />;
+  if (analysis.isError) {
+    return (
+      <p className="rounded-lg border border-border px-4 py-3 text-sm text-fg-muted">
+        The analysis for this message could not be loaded.
+      </p>
+    );
+  }
+
+  const data = analysis.data;
+  const finished = data.tasks.filter((t) => t.status !== "pending" && t.status !== "running");
+  // Os primeiros números dos destaques: são fatos calculados pelo Python.
+  // Etapas diferentes podem repetir um rótulo (ex.: "Rows"); mostramos só o primeiro.
+  const seen = new Set<string>();
+  const facts = (data.report?.highlights ?? [])
+    .flatMap((h) => h.facts)
+    .filter((fact) => !seen.has(fact.label) && seen.add(fact.label))
+    .slice(0, MAX_FACTS);
+
+  return (
+    <article
+      aria-label={`${TYPE_LABEL[data.analysis_type]} of ${data.dataset_name}`}
+      className={cn(
+        "grid gap-3 rounded-lg border bg-surface px-4 py-4",
+        selected ? "border-primary" : "border-border",
+      )}
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="font-medium text-fg">
+          {TYPE_LABEL[data.analysis_type]}
+          <span className="font-normal text-fg-muted"> of {data.dataset_name}</span>
+        </p>
+        <AnalysisStatusBadge status={data.status} />
+      </div>
+
+      {data.tasks.length > 0 ? (
+        <p className="text-sm text-fg-muted tabular">
+          {finished.length} of {data.tasks.length} steps finished
+        </p>
+      ) : isActive(data) ? (
+        <p className="text-sm text-fg-muted">Preparing the plan…</p>
+      ) : null}
+
+      {data.status === "failed" && data.error_message ? (
+        <p className="text-sm text-danger">{data.error_message}</p>
+      ) : null}
+
+      {data.report?.summary ? (
+        <p className="line-clamp-4 max-w-[65ch] whitespace-pre-line text-fg">
+          {data.report.summary}
+        </p>
+      ) : facts.length > 0 ? (
+        <dl className="flex flex-wrap gap-x-6 gap-y-2">
+          {facts.map((fact, index) => (
+            <div key={`${fact.label}-${index}`} className="grid gap-0.5">
+              <dt className="text-sm text-fg-muted">{fact.label}</dt>
+              <dd className="font-semibold text-fg tabular">{valueText(fact.value)}</dd>
+            </div>
+          ))}
+        </dl>
+      ) : null}
+
+      <div className="flex flex-wrap gap-2">
+        <Button size="sm" variant="secondary" onClick={onShowSteps} aria-pressed={selected}>
+          <ListTree aria-hidden />
+          Show steps
+        </Button>
+        <Button size="sm" variant="ghost" asChild>
+          <Link href={`/analyses/${data.id}`}>Open full analysis</Link>
+        </Button>
+      </div>
+    </article>
+  );
+}

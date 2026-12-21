@@ -38,11 +38,11 @@ export function AccountMenu({ user }: { user: User }) {
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger
-        aria-label={`Account menu for ${user.name}`}
-        className="ml-1 flex size-8 items-center justify-center rounded-full border border-border-strong bg-surface-raised text-sm font-medium text-fg transition-colors hover:border-fg-faint"
-      >
-        {initials(user.name)}
+      <DropdownMenuTrigger className="ml-1 flex size-8 items-center justify-center rounded-full border border-border-strong bg-surface-raised text-sm font-medium text-fg transition-colors hover:border-fg-faint">
+        {/* As iniciais são só visuais; o leitor de tela ouve o texto escondido.
+            Assim o nome acessível e o texto visível não se contradizem. */}
+        <span aria-hidden>{initials(user.name)}</span>
+        <span className="sr-only">Account menu for {user.name}</span>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-60">
         <DropdownMenuLabel className="grid gap-0.5">

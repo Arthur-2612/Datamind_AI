@@ -1,3 +1,6 @@
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
 import { defineConfig, devices } from "@playwright/test";
 
 /**
@@ -9,6 +12,8 @@ const E2E_DATABASE_URL =
   process.env.E2E_DATABASE_URL ??
   "postgresql+asyncpg://datamind:datamind@localhost:5432/datamind_e2e";
 const E2E_REDIS_URL = process.env.E2E_REDIS_URL ?? "redis://localhost:6379/14";
+// Arquivos enviados nos testes ficam numa pasta temporária, fora do projeto.
+const E2E_STORAGE_ROOT = join(tmpdir(), "datamind-e2e-storage");
 
 export default defineConfig({
   testDir: "./e2e",
@@ -37,9 +42,12 @@ export default defineConfig({
         ENVIRONMENT: "development",
         DATABASE_URL: E2E_DATABASE_URL,
         REDIS_URL: E2E_REDIS_URL,
+        STORAGE_ROOT: E2E_STORAGE_ROOT,
         // Every test registers and signs in; the production limit would throttle the suite.
         RATE_LIMIT_AUTH_PER_MINUTE: "1000",
         LOG_LEVEL: "WARNING",
+        // Sem modelo de linguagem: o teste não depende de rede nem de chave de API.
+        LLM_DEFAULT_MODEL: "",
       },
     },
     {

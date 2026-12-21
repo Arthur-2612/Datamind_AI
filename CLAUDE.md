@@ -36,6 +36,13 @@ aprovação do dono antes da próxima fase. Atualize
   em `docs/decisions/` e peça aprovação antes de implementar.
 - Google Cloud está fora do escopo; o alvo de implantação é Docker (ADR-0002).
 
+## Simplicidade e didática
+
+O dono do projeto está aprendendo. Prefira a solução mais simples que seja
+correta e segura; evite abstrações sem necessidade. Escreva comentários em
+português explicando o *porquê*; nomes de código continuam em inglês. A cada
+fase, atualize o guia em `docs/aprendizado/` com os conceitos novos.
+
 ## Skills do projeto
 
 Use as skills em `.claude/skills/` conforme a tarefa: `python-expert`,

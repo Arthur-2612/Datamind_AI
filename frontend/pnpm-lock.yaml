@@ -50,6 +50,9 @@ importers:
       openapi-fetch:
         specifier: ^0.17.0
         version: 0.17.0
+      plotly.js-cartesian-dist-min:
+        specifier: ^4.3.1
+        version: 4.3.1
       react:
         specifier: 19.3.1
         version: 19.3.1
@@ -93,6 +96,9 @@ importers:
       '@types/node':
         specifier: ^20
         version: 20.19.43
+      '@types/plotly.js':
+        specifier: ^3.0.16
+        version: 3.0.16
       '@types/react':
         specifier: ^19
         version: 19.3.4
@@ -1299,6 +1305,9 @@ packages:
 
   '@types/node@20.19.43':
     resolution: {integrity: sha512-6oYBAi5ikg4Pl+kGsoYtawUMBT2zZMCvPNF7pVLnHZfd1zf38DRiWn/gT01RYCdUqkv7Fhr+C9ot4/tb+2sVvA==}
+
+  '@types/plotly.js@3.0.16':
+    resolution: {integrity: sha512-j8O1bHUtA8or5CtWrO2dDWQBRLHG5QY7fDSVaTlIUmJstnBDsILgqr3M3nd6BIxWjoycidkvNCWZvLu487hnsw==}
 
   '@types/react-dom@19.3.0':
     resolution: {integrity: sha512-ZI7bU42mZXXKHn/qNLEw2IrbiINU7X5+vfgdixBHkCNpYWXjKgfQ/P+uyGb5CjOLB9UcnTeg3rylQtV2hym44Q==}
@@ -2701,6 +2710,9 @@ packages:
     resolution: {integrity: sha512-dc9JMi1mUPTn0lNKkxLZQBFbFV3pU2xJjjCKx6mNi20ipII36WjWGsf+Yh/J7HrL5dxl4QtR3G892K/FLabMPw==}
     engines: {node: '>=20'}
     hasBin: true
+
+  plotly.js-cartesian-dist-min@4.3.1:
+    resolution: {integrity: sha512-kEdPxy6lBJfuFN6h8y3hrkLIom0zNG+Xi4DFWBKK/xU8z10d5MNcA4I98JkOQxKNr0NyrWgb6k+ScASfRPIvcA==}
 
   pluralize@8.0.0:
     resolution: {integrity: sha512-Nc3IT5yHzflTfbjgqWcCPpo7DaKy4FnpB0l/zCAW0Tc7jxAiuqSxHasntB3D7887LSrA93kDJ9IXovxJYxyLCA==}
@@ -4315,6 +4327,8 @@ snapshots:
     dependencies:
       undici-types: 6.21.0
 
+  '@types/plotly.js@3.0.16': {}
+
   '@types/react-dom@19.3.0(@types/react@19.3.4)':
     dependencies:
       '@types/react': 19.3.4
@@ -5828,6 +5842,8 @@ snapshots:
   playwright@1.66.1:
     dependencies:
       playwright-core: 1.66.1
+
+  plotly.js-cartesian-dist-min@4.3.1: {}
 
   pluralize@8.0.0: {}
 

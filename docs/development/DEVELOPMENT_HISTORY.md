@@ -32,7 +32,7 @@ fase. Nada é registrado aqui antes de ser verificado.
   `feature/authentication`, `feature/frontend-foundation`,
   `feature/design-system`, `feature/auth-ui`, `feature/docker-compose`,
   `ci/github-actions`, `fix/ci-stack-startup`, `docs/phase-1-closeout` → `develop`
-- **Status:** concluída, aguardando aprovação do dono do projeto.
+- **Status:** concluída e aprovada pelo dono do projeto.
 
 ### Entregas
 - **Backend:** FastAPI com fábrica de app, configuração validada (segredos
@@ -92,3 +92,288 @@ fase. Nada é registrado aqui antes de ser verificado.
   aplicação.
 - A pasta vazia `frontend/public` não era versionada e quebrava o build
   Docker e o servidor standalone num clone limpo (detectado pelo CI).
+
+## Fase 2 — Projetos e datasets
+
+- **Branches:** `docs/*` (guia e ADR-0014), `feature/projects`, `feature/datasets`,
+  `fix/english-api-messages`, `feature/projects-ui` → `develop`
+- **Status:** concluída e aprovada pelo dono do projeto.
+
+### Entregas
+- **Didática:** guia para iniciantes em `docs/aprendizado/` (visão geral da
+  Fase 1 e capítulo da Fase 2); comentários em português explicando o porquê.
+- **Projetos:** CRUD com isolamento por dono (404 para projeto alheio), soft
+  delete e nome único entre projetos ativos (índice único parcial).
+- **Datasets (ADR-0014):** upload multipart com limite de tamanho verificado
+  durante a cópia, checksum SHA-256, conferência de assinatura (xlsx sem
+  macros, Parquet `PAR1`, texto sem bytes nulos) e chave de armazenamento
+  gerada pelo servidor. Processamento com `BackgroundTasks` +
+  `asyncio.to_thread`: leitura de CSV (codificação e separador detectados,
+  vírgula decimal com `;`), XLSX, Parquet e JSON/JSON Lines, normalização de
+  nomes de colunas, gravação em Parquet em blocos de 10.000 linhas e perfil.
+  Datasets interrompidos por desligamento viram `failed` ao iniciar a API.
+- **Perfil:** tipo de cada coluna, vazios, valores distintos, estatísticas
+  numéricas (média, desvio padrão amostral, quartis, mín./máx.), histograma,
+  valores mais frequentes, intervalo de datas e alertas de qualidade
+  (vazios, constante, linhas repetidas, identificador).
+- **API:** listas por projeto e geral, detalhe com perfil, preview paginado
+  lendo só os blocos necessários do Parquet, exclusão e `/overview` com
+  contagens reais.
+- **Frontend:** páginas de projetos (criar, editar, apagar), página do
+  projeto com upload por arrastar e soltar e barra de progresso, lista de
+  datasets com acompanhamento automático do status, explorador do dataset
+  (resumo, colunas com histogramas, linhas paginadas, qualidade) e visão
+  geral com números reais. Projects e Datasets habilitados na navegação.
+
+### Verificação
+- Backend: `ruff check`, `ruff format` e `mypy app` limpos; `pytest` com 117
+  testes passando (PostgreSQL e Redis reais).
+- Migrations: `upgrade → downgrade 0002 → upgrade` e `alembic check` sem
+  diferenças.
+- Frontend: `lint`, `format:check` e `typecheck` limpos; Vitest com 124
+  testes passando; `pnpm build` gerando as rotas novas (`/projects/[id]` e
+  `/datasets/[id]` com prerender parcial).
+- E2E: 10 testes Playwright passando contra a stack real, incluindo o fluxo
+  projeto → upload de CSV → perfil (média 25 e desvio padrão 12,91 conferidos
+  à mão) → linhas → exclusão, com verificação axe sem violações.
+- Telas revisadas por capturas de tela (projeto, explorador, linhas,
+  qualidade e visão geral).
+
+### Problemas encontrados e corrigidos
+- A sessão do banco do pedido de upload ficava aberta durante a tarefa em
+  segundo plano; agora fecha ao fim da função da rota (`scope="function"`).
+- A API não subia com o banco sem migrations (limpeza de datasets
+  interrompidos no início); agora registra um aviso e segue.
+- Mensagens novas da API estavam em português enquanto o restante da
+  interface está em inglês; padronizadas em inglês.
+- `STORAGE_ROOT` padrão (`/data/storage`) só existia no Docker; fora dele o
+  padrão passou a ser `backend/storage` (ignorada pelo git).
+- Colunas de números inteiros com valores todos diferentes (ex.: `cliente_id`)
+  não eram apontadas como identificador.
+- O botão do menu da conta tinha nome acessível diferente do texto visível
+  (detectado pelo axe na nova página).
+
+
+## Fase 3 — Análises com agentes
+
+- **Branches:** `docs/*` (ADR-0015), `feature/analysis-tools`,
+  `feature/analysis-engine`, `feature/llm-agents`, `feature/analysis-ui`,
+  `fix/e2e-format`, `docs/phase-3` → `develop`
+- **Status:** concluída e aprovada pelo dono do projeto.
+
+### Entregas
+- **ADR-0015:** motor de análise simples, com duas tabelas, `BackgroundTasks`,
+  tarefas sequenciais em ordem topológica, registro imutável de ferramentas,
+  templates e agentes do Google ADK opcionais.
+- **Ferramentas (pandas):** Data engineer (visão das colunas, vazios, linhas
+  repetidas, tipos misturados) e Data analyst (estatísticas descritivas,
+  correlação Pearson/Spearman, valores mais comuns, resumo por grupo,
+  tendência no tempo). Resultado padronizado em fatos, tabelas e notas.
+- **Plano:** validação de ferramenta, parâmetros (`extra="forbid"`), colunas,
+  limite de 12 tarefas e dependências, com detecção de ciclos. Templates para
+  `exploratory` e `data_quality`.
+- **Motor:** tarefa com falha leva as dependentes a `skipped` sem descartar o
+  resto; cancelamento verificado entre tarefas; análises interrompidas por
+  reinício viram `failed` ao subir a API.
+- **Agentes (Google ADK 2.17):** Orchestrator com `output_schema` gera o plano,
+  que passa pelo validador; uma nova tentativa com o retorno dos problemas e,
+  depois, o template com aviso. Data engineer e Data analyst só interpretam
+  números já calculados. Modelos Gemini ou Claude escolhidos pelo nome em
+  `LLM_DEFAULT_MODEL` com a chave correspondente; sem chave, nenhum modelo é
+  usado. `llm_configured` passou a ser verdadeiro só para esses dois
+  provedores.
+- **API:** iniciar (202), listar por dataset e geral, detalhe com tarefas e
+  cancelar; isolamento por dono (404), dataset não pronto (409), pergunta sem
+  LLM (422) e uma análise ativa por dataset (409).
+- **Frontend:** formulário de análise na página do dataset (pergunta só com
+  LLM configurado), página da análise com acompanhamento automático, passos
+  numerados, resultados, interpretação ou aviso de ausência, cancelamento, e
+  seção Analyses habilitada na navegação.
+- **Didática:** capítulo `docs/aprendizado/fase-3.md`.
+
+### Verificação
+- Backend: `ruff check`, `ruff format` e `mypy app` limpos; `pytest` com 159
+  testes passando (PostgreSQL e Redis reais), incluindo números das análises
+  comparados com o pandas e agentes do ADK executados com um modelo
+  roteirizado.
+- Migrations: `upgrade → downgrade 0003 → upgrade` e `alembic check` sem
+  diferenças.
+- Frontend: `lint`, `format:check` e `typecheck` limpos; Vitest com 136
+  testes passando; `pnpm build` gerando `/analyses` e `/analyses/[id]`.
+- E2E: 11 testes Playwright passando contra a stack real, incluindo envio de
+  CSV → análise exploratória → média 25 e desvio padrão 12,91 na tabela de
+  estatísticas, com verificação axe sem violações.
+- Telas revisadas por capturas de tela (página do dataset e da análise).
+- CI do GitHub Actions verde nos 5 jobs em `develop` (commit `6f92028`).
+- **Não verificado:** chamadas a Gemini ou Claude reais, por falta de chave
+  durante o desenvolvimento.
+
+### Problemas encontrados e corrigidos
+- Um merge foi enviado com o `pytest` mostrando erros, escondidos por um
+  `| tail` sem `pipefail`; a causa era o PostgreSQL parado, e a suíte passou
+  depois de reiniciá-lo. Os comandos passaram a usar `set -o pipefail`.
+- Ao voltar para a página do dataset, a lista de análises mostrava
+  "Running" para uma análise já concluída; as listas agora são recarregadas
+  quando a análise termina.
+- Um arquivo E2E fora do padrão do Prettier quebrou o job de frontend da CI;
+  corrigido em `fix/e2e-format`.
+
+## Fase 4 — Especialistas em ciência de dados
+
+- **Branches:** `docs/*` (ADR-0016), `feature/heavy-tools`,
+  `fix/heavy-tool-threads`, `feature/statistics-tools`,
+  `feature/anomaly-detection`, `feature/ml-engine`, `feature/charts`,
+  `feature/report-agent`, `feature/specialists-ui`, `docs/phase-4` → `develop`
+- **Status:** concluída e aprovada pelo dono do projeto.
+
+### Entregas
+- **ADR-0016:** ferramentas pesadas em processo filho com limites, SciPy e
+  scikit-learn, especificação própria de gráficos com Plotly só no
+  frontend, relatório com conferência de números; XGBoost, modelos salvos,
+  DBSCAN e anomalias em séries temporais adiados.
+- **Ferramentas pesadas:** processo `spawn` com limite de memória
+  (`RLIMIT_AS`), tempo limite com encerramento do processo, um processo por
+  vez e amostra com semente fixa acima de `HEAVY_TOOL_MAX_ROWS`; os três
+  limites configuráveis pelo `.env`.
+- **Statistician (SciPy):** normalidade (Shapiro-Wilk), comparação de grupos
+  com escolha do teste pelos pressupostos (Welch, Mann-Whitney, ANOVA,
+  Kruskal-Wallis; Levene), associação (qui-quadrado ou Fisher; V de Cramér)
+  e correlação com valor-p; tamanho de efeito em todos. Tipo `statistical`.
+- **Anomaly detector:** IQR, Z-score robusto (MAD), Isolation Forest e LOF,
+  com severidade e colunas que explicam cada linha. Tipo `anomaly_detection`.
+- **ML engineer (scikit-learn):** detecção de regressão ou classificação,
+  seleção de colunas, divisão estratificada ou temporal, baseline contra
+  modelo linear, Random Forest e Gradient Boosting com validação cruzada em
+  5 partes, regra de recomendação pelo desvio padrão, importância por
+  permutação e relatório por classe; agrupamento K-Means pelo silhouette sem
+  coluna-alvo. Tipo `machine_learning` com `target_column` validada (422
+  `invalid_target`).
+- **Gráficos:** `ToolResult.charts` com histograma, barras, linha,
+  dispersão, boxplot e mapa de calor, validados pelo Pydantic; renderização
+  com `plotly.js-cartesian-dist-min` carregado sob demanda, cores por tokens
+  e tabela com os mesmos dados.
+- **Report agent:** destaques determinísticos e etapas com problema em
+  `analyses.report`; resumo executivo do LLM aceito só quando todo número
+  confere com os resultados, com uma nova tentativa e, depois, relatório só
+  com dados.
+- **Frontend:** novos tipos no formulário, escolha da coluna a prever,
+  relatório no topo da análise, gráficos nos passos e números muito
+  pequenos em notação científica.
+- **Banco:** migrations 0005 a 0008 (novos tipos, `target_column`, `report`).
+- **Didática:** capítulo `docs/aprendizado/fase-4.md`.
+
+### Verificação
+- Backend: `ruff check`, `ruff format` e `mypy app` limpos; `pytest` com 220
+  testes passando (PostgreSQL e Redis reais), com valores conferidos à mão
+  nos testes estatísticos e de anomalias, relações plantadas nos testes de
+  ML e o resumo com número inventado recusado e pedido de novo.
+- Migrations: `upgrade → downgrade → upgrade` de cada nova revisão (0005 a
+  0008) e `alembic check` sem diferenças.
+- Frontend: `lint` e `typecheck` limpos; Vitest com 158 testes passando;
+  `pnpm build` concluído.
+- E2E: 12 testes Playwright passando contra a stack real, incluindo o
+  gráfico desenhado pelo Plotly com a tabela alternativa, verificação axe
+  sem violações e uma análise de machine learning com coluna escolhida.
+- Telas revisadas por capturas de tela (análises exploratória, estatística,
+  de anomalias e de machine learning).
+- CI do GitHub Actions verde nos 5 jobs em `develop` (commit `b41fb82`).
+- **Não verificado:** chamadas a Gemini ou Claude reais (resumo e
+  interpretações), por falta de chave durante o desenvolvimento.
+
+### Problemas encontrados e corrigidos
+- A CI falhou porque o limite de memória era aplicado antes da leitura do
+  Parquet e o PyArrow não conseguia criar suas threads. Reproduzido com 32
+  MB, corrigido em `fix/heavy-tool-threads` (ler, limitar e calcular com uma
+  thread) e coberto por teste de regressão.
+- Uma Random Forest com 80 mil linhas levou cerca de 31 s por treino com uma
+  thread; cada árvore passou a usar no máximo 10 mil linhas.
+- A barra de botões do Plotly tinha botões focáveis dentro de uma área
+  `aria-hidden` (violação do axe) e um botão que envia o gráfico para um
+  serviço externo; ela foi removida.
+- Valores-p minúsculos apareciam como uma fila de zeros; números abaixo de
+  0,0001 passaram a usar notação científica.
+
+
+## Fase 5 — A experiência de execução
+
+- **Branches:** `docs/*` (ADR-0017), `feature/analysis-events`,
+  `feature/event-stream`, `feature/conversations`, `feature/workspace`,
+  `fix/event-stream-session`, `feature/execution-views`,
+  `feature/agent-monitoring`, `feature/history`, `docs/phase-5` → `develop`
+- **Status:** concluída e aprovada pelo dono do projeto.
+
+### Entregas
+- **ADR-0017:** eventos gravados no banco, SSE com consulta ao banco a cada
+  1 s (sem Redis pub/sub), conversas cuja resposta é sempre uma análise
+  calculada, workspace, plano em grafo e linha do tempo, abas só para
+  conteúdo existente, monitoramento e histórico; aprovação de tarefas (5.6)
+  adiada e 5.8 já entregue na Fase 4.
+- **Eventos da análise:** tabela `analysis_events` com `sequence` única por
+  análise, gravada na mesma transação de cada mudança de estado (plano,
+  início, fim, falha e pulo de cada passo, fim da análise, interrupção por
+  reinício), com `duration_ms` medido no servidor.
+- **SSE:** `GET /analyses/{id}/events` com replay por `Last-Event-ID`,
+  `retry` de 3 s, heartbeat a cada 15 s, limite de 30 min e fechamento
+  quando a análise termina; dono verificado antes de abrir o stream;
+  intervalos configuráveis pelo `.env`.
+- **Cliente de eventos:** `useAnalysisEvents` com `EventSource`, indicador
+  "Live updates" e volta ao polling de 2 s quando o stream falha.
+- **Conversas:** tabelas `conversations` e `messages`; enviar uma mensagem
+  inicia uma análise do dataset escolhido (do mesmo projeto); o título vem
+  da primeira mensagem.
+- **Workspace** (`/projects/{id}/workspace`): chat com cartões das análises
+  (status, resumo conferido ou fatos calculados), contexto do dataset
+  (linhas, colunas e tipos do perfil) e execução ao vivo; abas abaixo de
+  `lg`.
+- **Plano e linha do tempo:** grafo em colunas por profundidade de
+  dependência com linhas SVG e texto equivalente para leitores de tela;
+  linha do tempo por passo com horário, agente, duração e resultado, a
+  partir dos eventos ou, sem eles, das datas gravadas.
+- **Resultados em abas:** Report, Steps, Charts e Plan & timeline, só
+  quando há conteúdo.
+- **Monitoramento** (`GET /agents`, página `/agents`): passos concluídos,
+  com falha e pulados, taxa de sucesso, média e mediana de duração
+  (`percentile_cont`), última execução e ferramentas do registro; agente
+  sem execução aparece sem números.
+- **Histórico** (`/history`): `GET /analyses` com filtros de projeto,
+  dataset, tipo e status, `limit` (até 200) e `offset`; comparação de duas
+  análises pelos fatos do relatório, alinhados por passo e rótulo.
+- **Banco:** migrations 0009 (`analysis_events`) e 0010 (`conversations`,
+  `messages`).
+- **Didática:** capítulo `docs/aprendizado/fase-5.md`.
+
+### Verificação
+- Backend: `ruff check`, `ruff format` e `mypy app` limpos; `pytest` com 239
+  testes passando (PostgreSQL e Redis reais), incluindo a ordem exata dos
+  eventos, replay e heartbeat do SSE, privacidade de eventos, conversas,
+  monitoramento e histórico, e média e mediana conferidas com durações
+  conhecidas.
+- Migrations: `upgrade → downgrade → upgrade` de 0009 e 0010 e
+  `alembic check` sem diferenças.
+- Frontend: `lint` e `typecheck` limpos; Vitest com 193 testes passando;
+  `pnpm build` concluído.
+- E2E: 15 testes Playwright passando contra a stack real (workspace também
+  em tamanho de celular, plano e linha do tempo, monitoramento, histórico
+  com comparação), com verificação axe; a suíte inteira passou em execuções
+  repetidas sem novas tentativas.
+- Eventos chegando um a um pelo servidor do Next.js conferidos com um
+  script manual e cobertos por teste E2E (resposta sem compressão).
+- Telas revisadas por capturas de tela (workspace largo e de celular, plano
+  e linha do tempo, histórico com comparação).
+- CI do GitHub Actions verde nos 5 jobs em `develop` (commit `7a0230e`).
+- **Não verificado:** chamadas a Gemini ou Claude reais (pergunta do chat
+  lida pelo planejador), por falta de chave durante o desenvolvimento.
+
+### Problemas encontrados e corrigidos
+- Os eventos chegavam todos no fim da análise: o servidor do Next.js
+  comprimia o stream. Corrigido com `Cache-Control: no-cache, no-transform`.
+- Recarregar a página com o stream aberto podia deslogar a pessoa: o erro
+  do `EventSource` disparava uma renovação de sessão, o servidor trocava o
+  token e a página, já fechando, descartava o cookie novo. Achado pela
+  sessão trocada no mesmo segundo do recarregamento; corrigido em
+  `fix/event-stream-session` (consulta comum, que só renova com token
+  expirado).
+- A verificação axe falhava às vezes ao medir um aviso (toast) no meio da
+  animação de saída; avisos saindo da tela ficam fora da verificação.
+- Duas regiões chamadas "Plan" na mesma página (violação do axe); o grafo
+  passou a se chamar "Plan diagram".

@@ -1,0 +1,389 @@
+"""Motor de análises (ADR-0015): monta o plano e executa as tarefas em ordem.
+
+Passo a passo de ``run_analysis``:
+
+1. carrega a análise e o perfil do dataset;
+2. **planeja**: com pergunta e LLM, pede o plano ao LLM; senão, usa o template;
+3. **valida** o plano (``validate_plan``) e grava uma linha por tarefa;
+4. lê o Parquet **uma vez** e executa cada tarefa na ordem das dependências;
+5. entre uma tarefa e outra, confere se alguém pediu para cancelar;
+6. com LLM, pede uma explicação curta de cada resultado.
+
+Roda depois da resposta HTTP (``BackgroundTasks``), com sua própria sessão do
+banco. O pandas roda numa thread para não travar a API.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import uuid
+from dataclasses import dataclass
+from pathlib import Path
+
+import pandas as pd
+from sqlalchemy import select, update
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
+
+from app.analysis.events import EventType, emit
+from app.analysis.heavy import HeavyLimits, run_heavy
+from app.analysis.llm import AnalysisLlm
+from app.analysis.plan import (
+    AnalysisType,
+    PlanError,
+    ValidTask,
+    template_plan,
+    validate_plan,
+)
+from app.analysis.report import (
+    MAX_SUMMARY_CHARS,
+    Report,
+    build_report,
+    known_numbers,
+    unsupported_numbers,
+)
+from app.analysis.results import ToolResult
+from app.analysis.tools import ToolError
+from app.core.config import get_settings
+from app.core.logging import get_logger
+from app.database.base import utcnow
+from app.infrastructure.storage import LocalStorage
+from app.models import Analysis, AnalysisTask, DatasetVersion
+from app.schemas.analysis import ACTIVE_STATUSES, AnalysisStatus, TaskStatus
+from app.schemas.dataset import DatasetProfile
+
+logger = get_logger(__name__)
+
+INTERRUPTED = "The analysis stopped because the server restarted. Run it again."
+UNEXPECTED_TASK = "The task failed because of an unexpected error."
+UNEXPECTED = "The analysis failed because of an unexpected error."
+NO_LLM_SUMMARY = "No language model is configured, so there is no written summary."
+FAILED_SUMMARY = "The written summary could not be generated."
+UNGROUNDED_SUMMARY = (
+    "The written summary was left out because it used numbers that are not in the results."
+)
+AI_PLAN_FAILED = "The AI plan could not be used, so the standard plan for this type was run."
+
+
+async def run_analysis(
+    session_factory: async_sessionmaker[AsyncSession],
+    storage: LocalStorage,
+    llm: AnalysisLlm | None,
+    analysis_id: uuid.UUID,
+) -> None:
+    async with session_factory() as db:
+        analysis = await db.get(Analysis, analysis_id)
+        if analysis is None or analysis.status != AnalysisStatus.QUEUED:
+            return  # já cancelada (ou rodando em outro lugar)
+        try:
+            await _run(db, storage, llm, analysis)
+        except Exception:
+            # Qualquer erro inesperado precisa virar "failed"; senão a análise
+            # ficaria "running" para sempre.
+            logger.exception("analysis_failed", analysis_id=str(analysis_id))
+            # Depois de um rollback os objetos em memória ficam "vencidos";
+            # por isso gravamos a falha com um UPDATE direto pelo id.
+            await db.rollback()
+            await emit(db, analysis_id, EventType.FAILED, payload={"message": UNEXPECTED})
+            await db.execute(
+                update(Analysis)
+                .where(Analysis.id == analysis_id)
+                .values(
+                    status=AnalysisStatus.FAILED, error_message=UNEXPECTED, finished_at=utcnow()
+                )
+            )
+            await db.execute(
+                update(AnalysisTask)
+                .where(
+                    AnalysisTask.analysis_id == analysis_id,
+                    AnalysisTask.status.in_([TaskStatus.PENDING, TaskStatus.RUNNING]),
+                )
+                .values(status=TaskStatus.CANCELLED)
+            )
+            await db.commit()
+
+
+async def _run(
+    db: AsyncSession, storage: LocalStorage, llm: AnalysisLlm | None, analysis: Analysis
+) -> None:
+    profile = DatasetProfile.model_validate(analysis.dataset.profile)
+    analysis.status = AnalysisStatus.PLANNING
+    analysis.started_at = utcnow()
+    await emit(db, analysis.id, EventType.PLANNING)
+    await db.commit()
+
+    # 1. Planejar e validar
+    try:
+        planned = await _make_plan(analysis, profile, llm)
+    except PlanError as exc:
+        await _finish(db, analysis, AnalysisStatus.FAILED, f"Invalid plan: {exc}"[:500])
+        return
+
+    tasks = [
+        AnalysisTask(
+            analysis_id=analysis.id,
+            key=item.task.id,
+            position=position,
+            title=item.task.title,
+            agent=item.spec.agent.value,
+            tool=item.spec.name,
+            params=item.params.model_dump(mode="json"),
+            depends_on=item.task.depends_on,
+            status=TaskStatus.PENDING,
+        )
+        for position, item in enumerate(planned)
+    ]
+    db.add_all(tasks)
+    analysis.status = AnalysisStatus.RUNNING
+    await emit(
+        db,
+        analysis.id,
+        EventType.PLANNED,
+        payload={
+            "planner": analysis.planner,
+            "tasks": [
+                {"key": t.key, "title": t.title, "agent": t.agent, "depends_on": t.depends_on}
+                for t in tasks
+            ],
+        },
+    )
+    await db.commit()
+
+    # 2. Ler os dados uma vez só (a versão gravada na análise)
+    version = await db.get(DatasetVersion, analysis.dataset_version_id)
+    if version is None:
+        await _finish(db, analysis, AnalysisStatus.FAILED, "The dataset version is missing.")
+        return
+    path = storage.path(version.storage_key)
+    frame = await asyncio.to_thread(pd.read_parquet, path)
+    settings = get_settings()
+    limits = HeavyLimits(
+        memory_mb=settings.heavy_tool_memory_mb,
+        timeout_seconds=settings.heavy_tool_timeout_seconds,
+        max_rows=settings.heavy_tool_max_rows,
+    )
+    data = _TaskData(frame=frame, path=path, limits=limits)
+
+    # 3. Executar em ordem
+    status_by_key: dict[str, TaskStatus] = {}
+    for item, task in zip(planned, tasks, strict=True):
+        if await _cancel_requested(db, analysis):
+            await _cancel_remaining(db, analysis, tasks)
+            return
+        status = await _run_task(db, llm, analysis, item, task, data, status_by_key)
+        status_by_key[task.key] = status
+
+    # Terminou com pelo menos um resultado? Então está "completed", mesmo que
+    # algumas tarefas tenham falhado (resultado parcial, visível tarefa a tarefa).
+    if TaskStatus.COMPLETED in status_by_key.values():
+        analysis.report = (await _report(llm, analysis, tasks)).model_dump(mode="json")
+        await _finish(db, analysis, AnalysisStatus.COMPLETED)
+    else:
+        await _finish(db, analysis, AnalysisStatus.FAILED, "No task could be completed.")
+
+
+async def _make_plan(
+    analysis: Analysis, profile: DatasetProfile, llm: AnalysisLlm | None
+) -> list[ValidTask]:
+    analysis_type = AnalysisType(analysis.analysis_type)
+    if analysis.question and llm is not None:
+        analysis.llm_model = llm.model
+        feedback: list[str] | None = None
+        for _ in range(2):  # uma tentativa e, se o plano vier inválido, mais uma
+            try:
+                plan = await llm.plan(
+                    analysis.question, analysis_type, profile, feedback, analysis.target_column
+                )
+                planned = validate_plan(plan, profile)
+            except PlanError as exc:
+                feedback = exc.problems
+                continue
+            except Exception:
+                logger.warning("llm_plan_failed", analysis_id=str(analysis.id), exc_info=True)
+                break
+            analysis.planner = "ai"
+            analysis.plan = plan.model_dump(mode="json")
+            return planned
+        analysis.plan_note = AI_PLAN_FAILED
+
+    plan = template_plan(analysis_type, profile, analysis.target_column)
+    analysis.planner = "template"
+    analysis.plan = plan.model_dump(mode="json")
+    return validate_plan(plan, profile)
+
+
+@dataclass(frozen=True)
+class _TaskData:
+    """O que uma tarefa precisa para rodar: a tabela já lida (ferramentas
+    leves) ou o caminho do arquivo e os limites (ferramentas pesadas)."""
+
+    frame: pd.DataFrame
+    path: Path
+    limits: HeavyLimits
+
+
+async def _run_task(
+    db: AsyncSession,
+    llm: AnalysisLlm | None,
+    analysis: Analysis,
+    item: ValidTask,
+    task: AnalysisTask,
+    data: _TaskData,
+    status_by_key: dict[str, TaskStatus],
+) -> TaskStatus:
+    unfinished = [key for key in task.depends_on if status_by_key.get(key) != TaskStatus.COMPLETED]
+    if unfinished:
+        task.status = TaskStatus.SKIPPED
+        task.error_message = f"Skipped because {', '.join(unfinished)} did not complete."
+        await emit(
+            db, analysis.id, EventType.TASK_SKIPPED, task.key, {"message": task.error_message}
+        )
+        await db.commit()
+        return TaskStatus.SKIPPED
+
+    task.status = TaskStatus.RUNNING
+    task.started_at = utcnow()
+    await emit(
+        db,
+        analysis.id,
+        EventType.TASK_STARTED,
+        task.key,
+        {"agent": task.agent, "title": task.title},
+    )
+    await db.commit()
+
+    try:
+        result: ToolResult
+        if item.spec.heavy:
+            # Processo separado: pode ser encerrado se passar dos limites.
+            result = await asyncio.to_thread(
+                run_heavy, item.spec.run, item.params, data.path, data.limits
+            )
+        else:
+            result = await asyncio.to_thread(item.spec.run, data.frame, item.params)
+    except ToolError as exc:
+        task.status, task.error_message = TaskStatus.FAILED, str(exc)[:500]
+    except Exception:
+        logger.exception("analysis_task_failed", analysis_id=str(analysis.id), tool=task.tool)
+        task.status, task.error_message = TaskStatus.FAILED, UNEXPECTED_TASK
+    else:
+        task.status = TaskStatus.COMPLETED
+        task.result = result.model_dump(mode="json")
+        if llm is not None:
+            task.interpretation = await _interpret(llm, analysis, task, result)
+    task.finished_at = utcnow()
+    duration_ms = round((task.finished_at - task.started_at).total_seconds() * 1000)
+    if task.status == TaskStatus.COMPLETED:
+        await emit(
+            db, analysis.id, EventType.TASK_COMPLETED, task.key, {"duration_ms": duration_ms}
+        )
+    else:
+        await emit(
+            db,
+            analysis.id,
+            EventType.TASK_FAILED,
+            task.key,
+            {"duration_ms": duration_ms, "message": task.error_message},
+        )
+    await db.commit()
+    return TaskStatus(task.status)
+
+
+async def _interpret(
+    llm: AnalysisLlm, analysis: Analysis, task: AnalysisTask, result: ToolResult
+) -> str | None:
+    # A explicação é um extra: se o LLM falhar, o resultado calculado continua valendo.
+    try:
+        analysis.llm_model = llm.model
+        text = await llm.interpret(task.agent, task.title, result, analysis.question)
+        return text.strip() or None
+    except Exception:
+        logger.warning("llm_interpret_failed", analysis_id=str(analysis.id), exc_info=True)
+        return None
+
+
+async def _report(llm: AnalysisLlm | None, analysis: Analysis, tasks: list[AnalysisTask]) -> Report:
+    """Destaques sempre; resumo do LLM só se todos os números dele forem conferidos."""
+    report = build_report(tasks)
+    if llm is None:
+        report.summary_note = NO_LLM_SUMMARY
+        return report
+    results = [ToolResult.model_validate(task.result) for task in tasks if task.result]
+    known = known_numbers(results)
+    feedback: list[str] | None = None
+    for _attempt in range(2):  # uma tentativa e, se preciso, uma correção
+        try:
+            text = (await llm.summarize(analysis.question, report, feedback)).strip()
+        except Exception:
+            logger.warning("llm_summary_failed", analysis_id=str(analysis.id), exc_info=True)
+            report.summary_note = FAILED_SUMMARY
+            return report
+        bad = unsupported_numbers(text, known)
+        if text and not bad:
+            report.summary = text[:MAX_SUMMARY_CHARS]
+            return report
+        logger.info("llm_summary_rejected", analysis_id=str(analysis.id), numbers=bad)
+        feedback = [
+            f"These numbers are not in the highlights: {', '.join(bad)}. "
+            "Use only numbers that appear in the highlights."
+        ]
+    report.summary_note = UNGROUNDED_SUMMARY
+    return report
+
+
+async def _cancel_requested(db: AsyncSession, analysis: Analysis) -> bool:
+    # O pedido de cancelamento é gravado por outro pedido HTTP; relemos do banco.
+    requested = await db.scalar(
+        select(Analysis.cancel_requested_at).where(Analysis.id == analysis.id)
+    )
+    return requested is not None
+
+
+async def _cancel_remaining(
+    db: AsyncSession, analysis: Analysis, tasks: list[AnalysisTask]
+) -> None:
+    for task in tasks:
+        if task.status == TaskStatus.PENDING:
+            task.status = TaskStatus.CANCELLED
+    await _finish(db, analysis, AnalysisStatus.CANCELLED)
+
+
+_FINAL_EVENT = {
+    AnalysisStatus.COMPLETED: EventType.COMPLETED,
+    AnalysisStatus.FAILED: EventType.FAILED,
+    AnalysisStatus.CANCELLED: EventType.CANCELLED,
+}
+
+
+async def _finish(
+    db: AsyncSession, analysis: Analysis, status: AnalysisStatus, error: str | None = None
+) -> None:
+    analysis.status = status
+    analysis.error_message = error
+    analysis.finished_at = utcnow()
+    await emit(db, analysis.id, _FINAL_EVENT[status], payload={"message": error} if error else {})
+    await db.commit()
+    logger.info("analysis_finished", analysis_id=str(analysis.id), status=status.value)
+
+
+async def fail_interrupted(session_factory: async_sessionmaker[AsyncSession]) -> int:
+    """Ao ligar a API: análises que estavam rodando num desligamento viram "failed"."""
+    async with session_factory() as db:
+        interrupted = (
+            await db.scalars(
+                update(Analysis)
+                .where(Analysis.status.in_(ACTIVE_STATUSES))
+                .values(
+                    status=AnalysisStatus.FAILED, error_message=INTERRUPTED, finished_at=utcnow()
+                )
+                .returning(Analysis.id)
+            )
+        ).all()
+        for analysis_id in interrupted:
+            await emit(db, analysis_id, EventType.FAILED, payload={"message": INTERRUPTED})
+        await db.execute(
+            update(AnalysisTask)
+            .where(AnalysisTask.status.in_([TaskStatus.PENDING, TaskStatus.RUNNING]))
+            .values(status=TaskStatus.CANCELLED)
+        )
+        await db.commit()
+        return len(interrupted)
