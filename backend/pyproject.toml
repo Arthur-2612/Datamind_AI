@@ -74,7 +74,7 @@ packages = ["app"]
 
 # Estas bibliotecas não publicam tipos para o MyPy; seus objetos viram "Any".
 [[tool.mypy.overrides]]
-module = ["pyarrow", "pyarrow.*", "sklearn", "sklearn.*", "threadpoolctl", "weasyprint", "weasyprint.*"]
+module = ["pyarrow", "pyarrow.*", "sklearn", "sklearn.*", "threadpoolctl", "weasyprint", "weasyprint.*", "joblib"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]

@@ -20,8 +20,9 @@ Usa K-Means e escolhe o número de grupos pela **silhueta** (de -1 a 1: quanto
 mais alto, mais separados os grupos).
 
 As duas ferramentas são pesadas: rodam em processo separado, com limite de
-memória e tempo (``analysis/heavy.py``). Nenhum modelo é salvo nesta fase
-(ADR-0016).
+memória e tempo (``analysis/heavy.py``). Desde a ADR-0018, o modelo
+recomendado pelo treino é entregue ao executor, que o grava no registro de
+modelos para fazer previsões depois.
 """
 
 from __future__ import annotations
@@ -45,6 +46,7 @@ from app.analysis.tools.base import (
     numeric_columns,
     require_column,
 )
+from app.ml.artifacts import InputColumn, Metric, ModelInfo, ModelToSave
 from app.schemas.dataset import ColumnKind, DatasetProfile
 
 MIN_ROWS = 30
@@ -58,6 +60,20 @@ FOLDS = 5
 TREE_ROWS = 10_000  # cada árvore da Random Forest aprende com até 10 mil linhas
 TOP_FEATURES = 10
 MAX_COLUMNS = 20
+FORM_CATEGORIES = 50  # categorias mostradas como dica no formulário de previsão
+
+# Métricas guardadas com o modelo e o sentido de cada uma (maior é melhor?).
+# O desvio da validação cruzada e o tempo de treino não entram: não são qualidade.
+METRIC_DIRECTION = {
+    "CV F1 (macro)": True,
+    "Test F1 (macro)": True,
+    "Test accuracy": True,
+    "Test balanced accuracy": True,
+    "CV RMSE": False,
+    "Test RMSE": False,
+    "Test MAE": False,
+    "Test R²": True,
+}
 
 TARGET_KINDS = {ColumnKind.NUMERIC, ColumnKind.CATEGORICAL, ColumnKind.BOOLEAN}
 NUMERIC = {ColumnKind.NUMERIC}
@@ -337,6 +353,7 @@ def train_models(frame: pd.DataFrame, params: TrainParams) -> ToolResult:
         Fact(label="Recommended model", value=recommended),
     ]
 
+    model_to_save: ModelToSave | None = None  # só existe se algum modelo vencer o baseline
     if recommended is None:
         notes.append("No model beat the baseline: the other columns do not predict the target.")
     else:
@@ -380,8 +397,50 @@ def train_models(frame: pd.DataFrame, params: TrainParams) -> ToolResult:
         )
         if kind == "classification":
             tables.append(_class_report(y_test, model.predict(x_test)))
+        model_to_save = ModelToSave(
+            model,
+            ModelInfo(
+                algorithm=recommended,
+                problem_type="classification" if kind == "classification" else "regression",
+                target_column=params.target,
+                features=features.all,
+                input_schema=input_schema(x_train, features),
+                metrics=[
+                    Metric(name=name, value=float(best[name]), higher_is_better=higher)
+                    for name, higher in METRIC_DIRECTION.items()
+                    if name in best
+                ],
+                training_rows=len(x_train),
+                classes=sorted(map(str, y_train.unique())) if kind == "classification" else [],
+            ),
+        )
     notes.append(f"Random forest trees each learn from up to {TREE_ROWS:,} sampled rows.")
-    return ToolResult(facts=facts, tables=tables, charts=plots, notes=notes)
+    result = ToolResult(facts=facts, tables=tables, charts=plots, notes=notes)
+    result._model_to_save = model_to_save
+    return result
+
+
+def input_schema(x_train: pd.DataFrame, features: Features) -> list[InputColumn]:
+    """As colunas que o modelo espera, com dicas tiradas dos dados de treino."""
+    columns = []
+    for name in features.numeric:
+        values = x_train[name].dropna()
+        columns.append(
+            InputColumn(
+                name=name,
+                type="number",
+                minimum=float(values.min()) if len(values) else None,
+                maximum=float(values.max()) if len(values) else None,
+            )
+        )
+    for name in features.categorical:
+        column = x_train[name]
+        if pd.api.types.is_bool_dtype(column):
+            columns.append(InputColumn(name=name, type="boolean"))
+        else:
+            common = column.dropna().astype(str).value_counts().head(FORM_CATEGORIES)
+            columns.append(InputColumn(name=name, type="category", categories=list(common.index)))
+    return columns
 
 
 def _headline(kind: str) -> list[str]:
