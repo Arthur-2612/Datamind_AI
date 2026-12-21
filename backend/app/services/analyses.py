@@ -6,10 +6,12 @@ A execução em si fica em ``app/analysis/engine.py``.
 from __future__ import annotations
 
 import uuid
+from dataclasses import dataclass
 
 from sqlalchemy import Select, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.analysis.plan import AnalysisType
 from app.analysis.tools.ml_engineer import TARGET_KINDS
 from app.core.errors import AppError, ConflictError, NotFoundError
 from app.database.base import utcnow
@@ -51,10 +53,38 @@ def _visible_analyses(user: User) -> Select[Analysis]:
 async def list_analyses(
     db: AsyncSession, user: User, dataset_id: uuid.UUID | None = None
 ) -> list[Analysis]:
-    query = _visible_analyses(user).limit(RECENT_LIMIT)
+    """Análises recentes de um dataset (404 se ele não for do usuário) ou de todos."""
     if dataset_id is not None:
-        await datasets.get_dataset(db, user, dataset_id)  # 404 se o dataset não for do usuário
-        query = query.where(Analysis.dataset_id == dataset_id)
+        await datasets.get_dataset(db, user, dataset_id)
+    return await search_analyses(db, user, AnalysisFilters(dataset_id=dataset_id))
+
+
+@dataclass(frozen=True)
+class AnalysisFilters:
+    """Filtros do histórico. ``None`` = sem filtro naquele campo."""
+
+    project_id: uuid.UUID | None = None
+    dataset_id: uuid.UUID | None = None
+    analysis_type: AnalysisType | None = None
+    status: AnalysisStatus | None = None
+    limit: int = RECENT_LIMIT
+    offset: int = 0
+
+
+async def search_analyses(db: AsyncSession, user: User, filters: AnalysisFilters) -> list[Analysis]:
+    # Os filtros só estreitam _visible_analyses: um id de projeto ou dataset de
+    # outra pessoa simplesmente não encontra nada.
+    query = _visible_analyses(user)
+    if filters.project_id is not None:
+        query = query.where(Dataset.project_id == filters.project_id)
+    if filters.dataset_id is not None:
+        query = query.where(Analysis.dataset_id == filters.dataset_id)
+    if filters.analysis_type is not None:
+        query = query.where(Analysis.analysis_type == filters.analysis_type)
+    if filters.status is not None:
+        query = query.where(Analysis.status == filters.status)
+    # Desempate pelo id: com datas iguais, a ordem continua estável entre páginas.
+    query = query.order_by(Analysis.id.desc()).limit(filters.limit).offset(filters.offset)
     return list(await db.scalars(query))
 
 

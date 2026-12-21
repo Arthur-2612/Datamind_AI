@@ -7,20 +7,24 @@ plano. A interface consulta a análise até o status sair de queued/planning/run
 from __future__ import annotations
 
 import uuid
+from typing import Annotated
 
-from fastapi import APIRouter, BackgroundTasks, Depends, Header, Request, status
+from fastapi import APIRouter, BackgroundTasks, Depends, Header, Query, Request, status
 from fastapi.responses import StreamingResponse
 
 from app.analysis import engine
+from app.analysis.plan import AnalysisType
 from app.analysis.stream import StreamLimits, event_stream, parse_last_event_id
 from app.api.deps import CurrentUser, DbSession, verify_csrf
 from app.api.v1.datasets import StorageDep
 from app.core.config import get_settings
 from app.core.errors import ErrorResponse
-from app.schemas.analysis import AnalysisCreate, AnalysisDetail, AnalysisRead
+from app.schemas.analysis import AnalysisCreate, AnalysisDetail, AnalysisRead, AnalysisStatus
 from app.services import analyses as service
 
 router = APIRouter(tags=["analyses"])
+
+MAX_PAGE = 200  # maior página do histórico
 
 _ERRORS: dict[int | str, dict[str, object]] = {
     401: {"model": ErrorResponse},
@@ -62,8 +66,27 @@ async def list_dataset_analyses(
 
 
 @router.get("/analyses", response_model=list[AnalysisRead], responses=_ERRORS)
-async def list_analyses(user: CurrentUser, db: DbSession) -> list[AnalysisRead]:
-    items = await service.list_analyses(db, user)
+async def list_analyses(
+    user: CurrentUser,
+    db: DbSession,
+    project_id: uuid.UUID | None = None,
+    dataset_id: uuid.UUID | None = None,
+    analysis_type: AnalysisType | None = None,
+    # "status" já é o módulo de códigos HTTP do FastAPI; o nome na URL continua "status".
+    status_filter: Annotated[AnalysisStatus | None, Query(alias="status")] = None,
+    limit: Annotated[int, Query(ge=1, le=MAX_PAGE)] = service.RECENT_LIMIT,
+    offset: Annotated[int, Query(ge=0)] = 0,
+) -> list[AnalysisRead]:
+    """Análises do usuário, das mais novas para as mais antigas, com filtros opcionais."""
+    filters = service.AnalysisFilters(
+        project_id=project_id,
+        dataset_id=dataset_id,
+        analysis_type=analysis_type,
+        status=status_filter,
+        limit=limit,
+        offset=offset,
+    )
+    items = await service.search_analyses(db, user, filters)
     return [AnalysisRead.model_validate(a) for a in items]
 
 

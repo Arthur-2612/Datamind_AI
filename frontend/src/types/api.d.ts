@@ -28,7 +28,10 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** List Analyses */
+    /**
+     * List Analyses
+     * @description Análises do usuário, das mais novas para as mais antigas, com filtros opcionais.
+     */
     get: operations["analyses_list_analyses"];
     put?: never;
     post?: never;
@@ -1381,7 +1384,14 @@ export interface operations {
   };
   analyses_list_analyses: {
     parameters: {
-      query?: never;
+      query?: {
+        project_id?: string | null;
+        dataset_id?: string | null;
+        analysis_type?: components["schemas"]["AnalysisType"] | null;
+        status?: components["schemas"]["AnalysisStatus"] | null;
+        limit?: number;
+        offset?: number;
+      };
       header?: never;
       path?: never;
       cookie?: never;
