@@ -67,6 +67,8 @@ class AnalysisFilters:
     dataset_id: uuid.UUID | None = None
     analysis_type: AnalysisType | None = None
     status: AnalysisStatus | None = None
+    # Só análises com relatório (a página de relatórios usa este filtro).
+    with_report: bool = False
     limit: int = RECENT_LIMIT
     offset: int = 0
 
@@ -83,6 +85,8 @@ async def search_analyses(db: AsyncSession, user: User, filters: AnalysisFilters
         query = query.where(Analysis.analysis_type == filters.analysis_type)
     if filters.status is not None:
         query = query.where(Analysis.status == filters.status)
+    if filters.with_report:
+        query = query.where(Analysis.report.is_not(None))
     # Desempate pelo id: com datas iguais, a ordem continua estável entre páginas.
     query = query.order_by(Analysis.id.desc()).limit(filters.limit).offset(filters.offset)
     return list(await db.scalars(query))
