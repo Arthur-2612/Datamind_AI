@@ -85,3 +85,18 @@ export function formatPercent(value: number): string {
 export function formatDate(iso: string): string {
   return new Intl.DateTimeFormat("en", { dateStyle: "medium" }).format(new Date(iso));
 }
+
+/** Hora com segundos, ex.: "6:21:35 PM". */
+export function formatClockTime(iso: string): string {
+  return new Intl.DateTimeFormat("en", { timeStyle: "medium" }).format(new Date(iso));
+}
+
+/** Duração legível: "850 ms", "4.2 s", "2 min 5 s". */
+export function formatDuration(ms: number): string {
+  if (ms < 1000) return `${Math.round(ms)} ms`;
+  const seconds = ms / 1000;
+  if (seconds < 60) return `${seconds < 10 ? seconds.toFixed(1) : Math.round(seconds)} s`;
+  const minutes = Math.floor(seconds / 60);
+  const rest = Math.round(seconds - minutes * 60);
+  return rest > 0 ? `${minutes} min ${rest} s` : `${minutes} min`;
+}

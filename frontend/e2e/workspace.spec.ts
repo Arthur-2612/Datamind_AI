@@ -49,8 +49,10 @@ test("ask about a dataset in the workspace and follow the analysis", async ({ pa
 
   // 4. A área de execução lista as etapas da mesma análise
   const execution = page.getByRole("region", { name: "Execution" });
-  await expect(execution.getByText("Summary statistics")).toBeVisible();
-  await expect(execution.getByText("Done").first()).toBeVisible();
+  const timeline = execution.getByRole("list", { name: "Timeline" });
+  await expect(timeline.getByText("Summary statistics")).toBeVisible();
+  await expect(timeline.getByText("Done").first()).toBeVisible();
+  await expect(execution.getByRole("region", { name: "Plan diagram" })).toBeVisible();
 
   // 5. A conversa ganhou o título da primeira mensagem e continua após recarregar
   await page.reload();
@@ -75,6 +77,7 @@ test("ask about a dataset in the workspace and follow the analysis", async ({ pa
 
   // 7. O cartão leva aos resultados completos, com os números do servidor
   await page.getByRole("link", { name: "Open full analysis" }).click();
+  await page.getByRole("tab", { name: "Steps" }).click();
   const stats = page.locator("figure").filter({ hasText: "Summary statistics" });
   await expect(stats.getByRole("row", { name: /preco/ }).getByRole("cell").nth(2)).toHaveText("25");
 });

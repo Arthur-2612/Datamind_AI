@@ -8,6 +8,7 @@
  */
 import { ArrowLeft, CircleAlert, Info, Sparkles, Square } from "lucide-react";
 import Link from "next/link";
+import { useState } from "react";
 
 import { PageHeader } from "@/components/layout/page-header";
 import { EmptyState } from "@/components/states/empty-state";
@@ -15,6 +16,7 @@ import { describeError, ErrorState } from "@/components/states/error-state";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "@/components/ui/toaster";
 import { formatRelativeTime } from "@/lib/format";
 import { ApiError } from "@/services/api-client";
@@ -26,7 +28,10 @@ import {
   type AnalysisDetail,
   type AnalysisTask,
 } from "./api";
-import { useAnalysisEvents, type StreamState } from "./events";
+import { AnalysisPlan } from "./analysis-plan";
+import { ChartView } from "./chart-view";
+import { useAnalysisEvents, type AnalysisEvent, type StreamState } from "./events";
+import { ExecutionTimeline } from "./execution-timeline";
 import { AGENT_LABEL, AnalysisStatusBadge, TaskStatusBadge, TYPE_LABEL } from "./labels";
 import { ReportView } from "./report-view";
 import { ToolResultView } from "./tool-result";
@@ -186,6 +191,106 @@ export function LiveIndicator({ state }: { state: StreamState }) {
   return null;
 }
 
+type ResultTab = "report" | "steps" | "charts" | "plan";
+
+const TAB_LABEL: Record<ResultTab, string> = {
+  report: "Report",
+  steps: "Steps",
+  charts: "Charts",
+  plan: "Plan & timeline",
+};
+
+/**
+ * Os resultados em abas. Só aparece a aba que tem conteúdo: sem relatório
+ * (análise ainda rodando) ou sem gráficos, a aba correspondente não existe.
+ */
+function ResultTabs({
+  analysis,
+  tasks,
+  events,
+}: {
+  analysis: AnalysisDetail;
+  tasks: AnalysisTask[];
+  events: AnalysisEvent[];
+}) {
+  // Enquanto a pessoa não escolhe uma aba, mostramos a primeira disponível:
+  // quando o relatório fica pronto, ele passa a ser a aba inicial.
+  const [chosen, setChosen] = useState<ResultTab | null>(null);
+  const withCharts = tasks.filter((task) => (task.result?.charts ?? []).length > 0);
+  const hasSteps = tasks.length > 0;
+  const tabs: ResultTab[] = [
+    ...(analysis.report ? (["report"] as const) : []),
+    ...(hasSteps ? (["steps"] as const) : []),
+    ...(withCharts.length > 0 ? (["charts"] as const) : []),
+    ...(hasSteps ? (["plan"] as const) : []),
+  ];
+  if (tabs.length === 0) return null;
+  const current = chosen && tabs.includes(chosen) ? chosen : tabs[0];
+
+  return (
+    <Tabs value={current} onValueChange={(value) => setChosen(value as ResultTab)}>
+      <TabsList aria-label="Results">
+        {tabs.map((tab) => (
+          <TabsTrigger key={tab} value={tab}>
+            {TAB_LABEL[tab]}
+          </TabsTrigger>
+        ))}
+      </TabsList>
+
+      {analysis.report ? (
+        <TabsContent value="report" className="pt-6">
+          <ReportView report={analysis.report} model={analysis.llm_model} />
+        </TabsContent>
+      ) : null}
+
+      {hasSteps ? (
+        <TabsContent value="steps">
+          <h2 className="sr-only">Steps</h2>
+          <ol>
+            {tasks.map((task, index) => (
+              <TaskItem key={task.id} task={task} index={index} model={analysis.llm_model} />
+            ))}
+          </ol>
+        </TabsContent>
+      ) : null}
+
+      {withCharts.length > 0 ? (
+        <TabsContent value="charts" className="grid gap-10 pt-6">
+          {withCharts.map((task) => (
+            <section key={task.id} aria-label={task.title} className="grid gap-4">
+              <h2 className="text-md font-semibold text-fg">{task.title}</h2>
+              {(task.result?.charts ?? []).map((chart, index) => (
+                <ChartView key={`${chart.title}-${index}`} chart={chart} />
+              ))}
+            </section>
+          ))}
+        </TabsContent>
+      ) : null}
+
+      {hasSteps ? (
+        <TabsContent value="plan" className="grid gap-8 pt-6">
+          <section aria-labelledby="plan-heading" className="grid gap-3">
+            <h2 id="plan-heading" className="text-md font-semibold text-fg">
+              Plan
+            </h2>
+            <p className="text-sm text-fg-muted">
+              Lines connect each step to the steps it depends on. A step runs only after they
+              succeed.
+            </p>
+            <AnalysisPlan tasks={tasks} />
+          </section>
+          <section aria-labelledby="timeline-heading" className="grid gap-3">
+            <h2 id="timeline-heading" className="text-md font-semibold text-fg">
+              Timeline
+            </h2>
+            <ExecutionTimeline tasks={tasks} events={events} />
+          </section>
+        </TabsContent>
+      ) : null}
+    </Tabs>
+  );
+}
+
 export function AnalysisView({ analysisId }: { analysisId: string }) {
   const stream = useAnalysisEvents(analysisId);
   // Com os eventos ao vivo funcionando, não precisa consultar a cada 2 s.
@@ -252,29 +357,16 @@ export function AnalysisView({ analysisId }: { analysisId: string }) {
 
       <AnalysisSummary analysis={data} />
 
-      {data.report ? <ReportView report={data.report} model={data.llm_model} /> : null}
-
-      {tasks.length === 0 ? (
-        active ? (
-          <div
-            role="status"
-            className="flex items-center gap-3 rounded-lg border border-border px-5 py-4"
-          >
-            <Spinner />
-            <p className="text-fg">Preparing the plan. This page updates by itself.</p>
-          </div>
-        ) : null
+      {tasks.length === 0 && active ? (
+        <div
+          role="status"
+          className="flex items-center gap-3 rounded-lg border border-border px-5 py-4"
+        >
+          <Spinner />
+          <p className="text-fg">Preparing the plan. This page updates by itself.</p>
+        </div>
       ) : (
-        <section aria-labelledby="steps-heading" className="grid gap-2">
-          <h2 id="steps-heading" className="text-lg font-semibold text-fg">
-            Steps
-          </h2>
-          <ol>
-            {tasks.map((task, index) => (
-              <TaskItem key={task.id} task={task} index={index} model={data.llm_model} />
-            ))}
-          </ol>
-        </section>
+        <ResultTabs analysis={data} tasks={tasks} events={stream.events} />
       )}
     </div>
   );

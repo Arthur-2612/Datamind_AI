@@ -48,7 +48,8 @@ test("run an exploratory analysis and read numbers computed by the server", asyn
   const report = page.getByRole("region", { name: "Report" });
   await expect(report.getByText("Column overview")).toBeVisible();
 
-  // 5. Os números vêm do pandas no servidor
+  // 5. Os números vêm do pandas no servidor (aba "Steps")
+  await page.getByRole("tab", { name: "Steps" }).click();
   const stats = page.locator("figure").filter({ hasText: "Summary statistics" });
   const preco = stats.getByRole("row", { name: /preco/ });
   await expect(preco.getByRole("cell").nth(2)).toHaveText("25");
@@ -65,7 +66,19 @@ test("run an exploratory analysis and read numbers computed by the server", asyn
 
   expect(await accessibilityViolations(page)).toEqual([]);
 
-  // 7. Os eventos passam pelo servidor do Next.js sem compressão: com gzip,
+  // 7. O plano e a linha do tempo mostram os mesmos passos, com duração
+  await page.getByRole("tab", { name: "Plan & timeline" }).click();
+  await expect(
+    page.getByRole("region", { name: "Plan diagram" }).getByText("Summary statistics"),
+  ).toBeVisible();
+  const timeline = page.getByRole("list", { name: "Timeline" });
+  const statsRow = timeline.getByRole("listitem").filter({ hasText: "Summary statistics" });
+  await expect(statsRow.getByText("Done")).toBeVisible();
+  await expect(statsRow).toContainText(/Data analyst, .*\d+(\.\d)? (ms|s)/);
+  await expect(page.getByText(/Started at .*ended at .* after /)).toBeVisible();
+  expect(await accessibilityViolations(page)).toEqual([]);
+
+  // 8. Os eventos passam pelo servidor do Next.js sem compressão: com gzip,
   //    o stream inteiro seria acumulado e nada chegaria ao vivo.
   const analysisId = page.url().split("/").at(-1)!;
   const stream = await page.request.get(`/api/v1/analyses/${analysisId}/events`);
@@ -73,7 +86,7 @@ test("run an exploratory analysis and read numbers computed by the server", asyn
   expect(stream.headers()["content-encoding"]).toBeUndefined();
   expect(await stream.text()).toContain("event: analysis.completed");
 
-  // 8. A análise aparece na lista geral
+  // 9. A análise aparece na lista geral
   await page
     .getByRole("navigation", { name: "Main" })
     .getByRole("link", { name: "Analyses" })
@@ -115,6 +128,7 @@ test("train models for a chosen column", async ({ page }) => {
   await page.getByRole("button", { name: "Run analysis" }).click();
 
   await expect(page.getByText("Completed", { exact: true })).toBeVisible({ timeout: 60_000 });
+  await page.getByRole("tab", { name: "Steps" }).click();
   const step = page.getByRole("listitem").filter({ hasText: "Models that predict preco" });
   await expect(step.getByText("ML engineer")).toBeVisible();
   await expect(step.getByText("regression", { exact: true })).toBeVisible();
