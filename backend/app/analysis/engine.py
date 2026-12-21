@@ -24,6 +24,7 @@ import pandas as pd
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from app.analysis.events import EventType, emit
 from app.analysis.heavy import HeavyLimits, run_heavy
 from app.analysis.llm import AnalysisLlm
 from app.analysis.plan import (
@@ -82,6 +83,7 @@ async def run_analysis(
             # Depois de um rollback os objetos em memória ficam "vencidos";
             # por isso gravamos a falha com um UPDATE direto pelo id.
             await db.rollback()
+            await emit(db, analysis_id, EventType.FAILED, payload={"message": UNEXPECTED})
             await db.execute(
                 update(Analysis)
                 .where(Analysis.id == analysis_id)
@@ -106,6 +108,7 @@ async def _run(
     profile = DatasetProfile.model_validate(analysis.dataset.profile)
     analysis.status = AnalysisStatus.PLANNING
     analysis.started_at = utcnow()
+    await emit(db, analysis.id, EventType.PLANNING)
     await db.commit()
 
     # 1. Planejar e validar
@@ -131,6 +134,18 @@ async def _run(
     ]
     db.add_all(tasks)
     analysis.status = AnalysisStatus.RUNNING
+    await emit(
+        db,
+        analysis.id,
+        EventType.PLANNED,
+        payload={
+            "planner": analysis.planner,
+            "tasks": [
+                {"key": t.key, "title": t.title, "agent": t.agent, "depends_on": t.depends_on}
+                for t in tasks
+            ],
+        },
+    )
     await db.commit()
 
     # 2. Ler os dados uma vez só (a versão gravada na análise)
@@ -219,11 +234,21 @@ async def _run_task(
     if unfinished:
         task.status = TaskStatus.SKIPPED
         task.error_message = f"Skipped because {', '.join(unfinished)} did not complete."
+        await emit(
+            db, analysis.id, EventType.TASK_SKIPPED, task.key, {"message": task.error_message}
+        )
         await db.commit()
         return TaskStatus.SKIPPED
 
     task.status = TaskStatus.RUNNING
     task.started_at = utcnow()
+    await emit(
+        db,
+        analysis.id,
+        EventType.TASK_STARTED,
+        task.key,
+        {"agent": task.agent, "title": task.title},
+    )
     await db.commit()
 
     try:
@@ -246,6 +271,19 @@ async def _run_task(
         if llm is not None:
             task.interpretation = await _interpret(llm, analysis, task, result)
     task.finished_at = utcnow()
+    duration_ms = round((task.finished_at - task.started_at).total_seconds() * 1000)
+    if task.status == TaskStatus.COMPLETED:
+        await emit(
+            db, analysis.id, EventType.TASK_COMPLETED, task.key, {"duration_ms": duration_ms}
+        )
+    else:
+        await emit(
+            db,
+            analysis.id,
+            EventType.TASK_FAILED,
+            task.key,
+            {"duration_ms": duration_ms, "message": task.error_message},
+        )
     await db.commit()
     return TaskStatus(task.status)
 
@@ -309,12 +347,20 @@ async def _cancel_remaining(
     await _finish(db, analysis, AnalysisStatus.CANCELLED)
 
 
+_FINAL_EVENT = {
+    AnalysisStatus.COMPLETED: EventType.COMPLETED,
+    AnalysisStatus.FAILED: EventType.FAILED,
+    AnalysisStatus.CANCELLED: EventType.CANCELLED,
+}
+
+
 async def _finish(
     db: AsyncSession, analysis: Analysis, status: AnalysisStatus, error: str | None = None
 ) -> None:
     analysis.status = status
     analysis.error_message = error
     analysis.finished_at = utcnow()
+    await emit(db, analysis.id, _FINAL_EVENT[status], payload={"message": error} if error else {})
     await db.commit()
     logger.info("analysis_finished", analysis_id=str(analysis.id), status=status.value)
 
@@ -322,15 +368,22 @@ async def _finish(
 async def fail_interrupted(session_factory: async_sessionmaker[AsyncSession]) -> int:
     """Ao ligar a API: análises que estavam rodando num desligamento viram "failed"."""
     async with session_factory() as db:
-        result = await db.execute(
-            update(Analysis)
-            .where(Analysis.status.in_(ACTIVE_STATUSES))
-            .values(status=AnalysisStatus.FAILED, error_message=INTERRUPTED, finished_at=utcnow())
-        )
+        interrupted = (
+            await db.scalars(
+                update(Analysis)
+                .where(Analysis.status.in_(ACTIVE_STATUSES))
+                .values(
+                    status=AnalysisStatus.FAILED, error_message=INTERRUPTED, finished_at=utcnow()
+                )
+                .returning(Analysis.id)
+            )
+        ).all()
+        for analysis_id in interrupted:
+            await emit(db, analysis_id, EventType.FAILED, payload={"message": INTERRUPTED})
         await db.execute(
             update(AnalysisTask)
             .where(AnalysisTask.status.in_([TaskStatus.PENDING, TaskStatus.RUNNING]))
             .values(status=TaskStatus.CANCELLED)
         )
         await db.commit()
-        return int(getattr(result, "rowcount", 0) or 0)
+        return len(interrupted)
