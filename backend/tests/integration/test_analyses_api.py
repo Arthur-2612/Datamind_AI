@@ -7,17 +7,18 @@ devolver a resposta; ao consultar a análise logo depois, ela já rodou.
 from __future__ import annotations
 
 import io
+import uuid
 from typing import Any
 
 import httpx
 import pandas as pd
 import pytest
 from fastapi import FastAPI
-from sqlalchemy import update
+from sqlalchemy import select, update
 
 from app.analysis import engine
 from app.analysis.plan import ExecutionPlan, PlannedTask
-from app.models import Analysis
+from app.models import Analysis, AnalysisEvent
 from tests.fake_llm import FakeLlm
 from tests.integration.helpers import csrf_headers, register
 
@@ -61,6 +62,17 @@ async def detail(api: httpx.AsyncClient, analysis_id: str) -> dict[str, Any]:
 
 def task(analysis: dict[str, Any], tool: str) -> dict[str, Any]:
     return next(t for t in analysis["tasks"] if t["tool"] == tool)
+
+
+async def events(app: FastAPI, analysis_id: str) -> list[tuple[int, str, str | None]]:
+    """(sequence, tipo, tarefa) de cada evento gravado, em ordem."""
+    async with app.state.session_factory() as db:
+        rows = await db.execute(
+            select(AnalysisEvent.sequence, AnalysisEvent.event_type, AnalysisEvent.task_key)
+            .where(AnalysisEvent.analysis_id == uuid.UUID(analysis_id))
+            .order_by(AnalysisEvent.sequence)
+        )
+        return [(row[0], row[1], row[2]) for row in rows]
 
 
 def table_rows(result: dict[str, Any], index: int = 0) -> list[dict[str, Any]]:
@@ -267,6 +279,18 @@ async def test_failed_task_skips_its_dependents_and_keeps_the_rest(
     assert stats["status"] == "skipped"
     assert stats["error_message"] == "Skipped because corr did not complete."
 
+    # Os eventos contam a mesma história, em ordem, numerados de 1 em diante.
+    assert await events(app, analysis["id"]) == [
+        (1, "analysis.planning", None),
+        (2, "analysis.planned", None),
+        (3, "task.started", "missing"),
+        (4, "task.completed", "missing"),
+        (5, "task.started", "corr"),
+        (6, "task.failed", "corr"),
+        (7, "task.skipped", "stats"),
+        (8, "analysis.completed", None),
+    ]
+
 
 def _group_plan() -> ExecutionPlan:
     return ExecutionPlan(
@@ -403,6 +427,7 @@ async def test_cancel_between_tasks(api: httpx.AsyncClient, app: FastAPI) -> Non
 
     assert analysis["status"] == "cancelled"
     assert [t["status"] for t in analysis["tasks"]] == ["completed", "cancelled"]
+    assert (await events(app, analysis["id"]))[-1][1] == "analysis.cancelled"
 
 
 async def test_interrupted_analyses_are_marked_failed(api: httpx.AsyncClient, app: FastAPI) -> None:
@@ -417,6 +442,7 @@ async def test_interrupted_analyses_are_marked_failed(api: httpx.AsyncClient, ap
     analysis = await detail(api, analysis_id)
     assert analysis["status"] == "failed"
     assert analysis["error_message"] == engine.INTERRUPTED
+    assert (await events(app, analysis_id))[-1][1] == "analysis.failed"
 
 
 async def test_one_running_analysis_per_dataset(api: httpx.AsyncClient, app: FastAPI) -> None:

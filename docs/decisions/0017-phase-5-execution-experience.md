@@ -1,6 +1,6 @@
 # ADR-0017 — Experiência de execução da Fase 5 (eventos, conversas e workspace)
 
-- **Status:** Proposta
+- **Status:** Aceita (aprovada pelo dono do projeto em 2026-12-21)
 - **Data:** 2026-12-21
 
 ## Contexto

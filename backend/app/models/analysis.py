@@ -4,6 +4,8 @@
   plano gerado e o status geral.
 - ``analysis_tasks``: uma linha por tarefa do plano, com o resultado calculado
   pela ferramenta e, quando há LLM, a interpretação em texto.
+- ``analysis_events``: o que aconteceu, em ordem (ADR-0017). A tela ao vivo e
+  a linha do tempo são montadas a partir desses eventos.
 """
 
 from __future__ import annotations
@@ -12,11 +14,19 @@ import uuid
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import CheckConstraint, ForeignKey, Index, String, Text, UniqueConstraint
+from sqlalchemy import (
+    BigInteger,
+    CheckConstraint,
+    ForeignKey,
+    Index,
+    String,
+    Text,
+    UniqueConstraint,
+)
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.database.base import Base, TimestampMixin, UUIDPrimaryKeyMixin
+from app.database.base import Base, CreatedAtMixin, TimestampMixin, UUIDPrimaryKeyMixin
 from app.models.dataset import Dataset
 
 ANALYSIS_STATUSES = ("queued", "planning", "running", "completed", "failed", "cancelled")
@@ -120,3 +130,22 @@ class AnalysisTask(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         CheckConstraint(_in("status", TASK_STATUSES), name="status_valid"),
         UniqueConstraint("analysis_id", "key"),
     )
+
+
+class AnalysisEvent(CreatedAtMixin, Base):
+    """Um acontecimento da análise. ``sequence`` conta 1, 2, 3... por análise."""
+
+    __tablename__ = "analysis_events"
+
+    # Número inteiro crescente: eventos são muitos e só existem dentro da análise.
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    analysis_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("analyses.id", ondelete="CASCADE"), nullable=False
+    )
+    sequence: Mapped[int] = mapped_column(nullable=False)
+    event_type: Mapped[str] = mapped_column(String(40), nullable=False)
+    task_key: Mapped[str | None] = mapped_column(String(32))
+    payload: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
+
+    # O índice único também serve para buscar "eventos depois do número N".
+    __table_args__ = (UniqueConstraint("analysis_id", "sequence"),)
