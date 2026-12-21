@@ -1,6 +1,126 @@
 {
   "components": {
     "schemas": {
+      "Agent": {
+        "description": "Os especialistas. Cada ferramenta pertence a um deles.",
+        "enum": [
+          "data_engineer",
+          "data_analyst",
+          "statistician",
+          "anomaly_detector",
+          "ml_engineer"
+        ],
+        "title": "Agent",
+        "type": "string"
+      },
+      "AgentStats": {
+        "description": "N\u00fameros das tarefas da pessoa para um agente. Nada estimado: s\u00f3 contagens\ne dura\u00e7\u00f5es calculadas das datas gravadas em cada tarefa.",
+        "properties": {
+          "agent": {
+            "$ref": "#/components/schemas/Agent"
+          },
+          "last_run_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Run At"
+          },
+          "mean_duration_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mean Duration Ms"
+          },
+          "median_duration_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Median Duration Ms"
+          },
+          "success_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Success Rate"
+          },
+          "tasks_completed": {
+            "title": "Tasks Completed",
+            "type": "integer"
+          },
+          "tasks_failed": {
+            "title": "Tasks Failed",
+            "type": "integer"
+          },
+          "tasks_skipped": {
+            "title": "Tasks Skipped",
+            "type": "integer"
+          },
+          "tools": {
+            "items": {
+              "$ref": "#/components/schemas/AgentTool"
+            },
+            "title": "Tools",
+            "type": "array"
+          }
+        },
+        "required": [
+          "agent",
+          "tools",
+          "tasks_completed",
+          "tasks_failed",
+          "tasks_skipped",
+          "success_rate",
+          "mean_duration_ms",
+          "median_duration_ms",
+          "last_run_at"
+        ],
+        "title": "AgentStats",
+        "type": "object"
+      },
+      "AgentTool": {
+        "properties": {
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "heavy": {
+            "title": "Heavy",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": ["name", "title", "description", "heavy"],
+        "title": "AgentTool",
+        "type": "object"
+      },
       "AlertKind": {
         "enum": ["missing_values", "constant", "duplicate_rows", "identifier"],
         "title": "AlertKind",
@@ -1918,6 +2038,59 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/v1/agents": {
+      "get": {
+        "operationId": "agents_list_agent_stats",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AgentStats"
+                  },
+                  "title": "Response Agents List Agent Stats",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unexpected error"
+          }
+        },
+        "summary": "List Agent Stats",
+        "tags": ["agents"]
+      }
+    },
     "/api/v1/analyses": {
       "get": {
         "operationId": "analyses_list_analyses",

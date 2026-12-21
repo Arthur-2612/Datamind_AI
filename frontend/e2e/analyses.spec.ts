@@ -94,6 +94,18 @@ test("run an exploratory analysis and read numbers computed by the server", asyn
   const listed = page.getByRole("row", { name: /Exploratory analysis/ });
   await expect(listed.getByText("vendas.csv")).toBeVisible();
   await expect(listed.getByText("Completed")).toBeVisible();
+
+  // 10. O monitoramento conta os passos que rodaram: o modelo fixo da análise
+  //     exploratória tem 3 passos do Data engineer, todos concluídos.
+  await page
+    .getByRole("navigation", { name: "Main" })
+    .getByRole("link", { name: "AI agents" })
+    .click();
+  const engineer = page.getByLabel("Data engineer metrics");
+  await expect(engineer.getByRole("definition").first()).toHaveText("3");
+  await expect(engineer.getByText("100%")).toBeVisible();
+  await expect(page.getByLabel("Statistician metrics")).toHaveCount(0);
+  expect(await accessibilityViolations(page)).toEqual([]);
 });
 
 test("train models for a chosen column", async ({ page }) => {
