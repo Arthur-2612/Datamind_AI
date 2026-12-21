@@ -72,6 +72,23 @@ async def create_analysis(
     data: AnalysisCreate,
     llm_available: bool,
 ) -> Analysis:
+    analysis = await prepare_analysis(db, user, dataset_id, data, llm_available)
+    await db.commit()
+    return await get_analysis(db, user, analysis.id)
+
+
+async def prepare_analysis(
+    db: AsyncSession,
+    user: User,
+    dataset_id: uuid.UUID,
+    data: AnalysisCreate,
+    llm_available: bool,
+) -> Analysis:
+    """Confere as regras e acrescenta a análise à transação, sem gravar.
+
+    Separado de ``create_analysis`` para o chat gravar a análise e a mensagem
+    juntas: ou as duas existem, ou nenhuma.
+    """
     dataset = await datasets.get_dataset(db, user, dataset_id)
     if dataset.status != DatasetStatus.READY:
         raise ConflictError("The dataset is not ready yet.", code="dataset_not_ready")
@@ -110,8 +127,8 @@ async def create_analysis(
         status=AnalysisStatus.QUEUED,
     )
     db.add(analysis)
-    await db.commit()
-    return await get_analysis(db, user, analysis.id)
+    await db.flush()  # gera o id sem terminar a transação
+    return analysis
 
 
 def _check_target(dataset: Dataset, target: str) -> None:
