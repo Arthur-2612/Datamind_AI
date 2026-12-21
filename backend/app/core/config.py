@@ -61,6 +61,13 @@ class Settings(BaseSettings):
     argon2_memory_cost_kib: int = Field(default=64 * 1024, ge=8 * 1024)
     argon2_parallelism: int = Field(default=2, ge=1)
     rate_limit_auth_per_minute: int = Field(default=10, ge=1)
+    # Limites por usuário nas ações que gastam CPU, disco ou LLM (ADR-0019).
+    rate_limit_uploads_per_hour: int = Field(default=30, ge=1)
+    rate_limit_analyses_per_hour: int = Field(default=30, ge=1)
+    rate_limit_predictions_per_minute: int = Field(default=60, ge=1)
+    rate_limit_exports_per_minute: int = Field(default=30, ge=1)
+    # Limite geral de toda a API, por usuário (ou por IP antes do login).
+    rate_limit_api_per_minute: int = Field(default=600, ge=1)
     frontend_base_url: str = "http://localhost:3000"
 
     # --- Mail (optional) ---------------------------------------------------
