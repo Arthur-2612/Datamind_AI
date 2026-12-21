@@ -293,3 +293,87 @@ fase. Nada é registrado aqui antes de ser verificado.
 - Valores-p minúsculos apareciam como uma fila de zeros; números abaixo de
   0,0001 passaram a usar notação científica.
 
+
+## Fase 5 — A experiência de execução
+
+- **Branches:** `docs/*` (ADR-0017), `feature/analysis-events`,
+  `feature/event-stream`, `feature/conversations`, `feature/workspace`,
+  `fix/event-stream-session`, `feature/execution-views`,
+  `feature/agent-monitoring`, `feature/history`, `docs/phase-5` → `develop`
+- **Status:** concluída e aguardando aprovação do dono do projeto.
+
+### Entregas
+- **ADR-0017:** eventos gravados no banco, SSE com consulta ao banco a cada
+  1 s (sem Redis pub/sub), conversas cuja resposta é sempre uma análise
+  calculada, workspace, plano em grafo e linha do tempo, abas só para
+  conteúdo existente, monitoramento e histórico; aprovação de tarefas (5.6)
+  adiada e 5.8 já entregue na Fase 4.
+- **Eventos da análise:** tabela `analysis_events` com `sequence` única por
+  análise, gravada na mesma transação de cada mudança de estado (plano,
+  início, fim, falha e pulo de cada passo, fim da análise, interrupção por
+  reinício), com `duration_ms` medido no servidor.
+- **SSE:** `GET /analyses/{id}/events` com replay por `Last-Event-ID`,
+  `retry` de 3 s, heartbeat a cada 15 s, limite de 30 min e fechamento
+  quando a análise termina; dono verificado antes de abrir o stream;
+  intervalos configuráveis pelo `.env`.
+- **Cliente de eventos:** `useAnalysisEvents` com `EventSource`, indicador
+  "Live updates" e volta ao polling de 2 s quando o stream falha.
+- **Conversas:** tabelas `conversations` e `messages`; enviar uma mensagem
+  inicia uma análise do dataset escolhido (do mesmo projeto); o título vem
+  da primeira mensagem.
+- **Workspace** (`/projects/{id}/workspace`): chat com cartões das análises
+  (status, resumo conferido ou fatos calculados), contexto do dataset
+  (linhas, colunas e tipos do perfil) e execução ao vivo; abas abaixo de
+  `lg`.
+- **Plano e linha do tempo:** grafo em colunas por profundidade de
+  dependência com linhas SVG e texto equivalente para leitores de tela;
+  linha do tempo por passo com horário, agente, duração e resultado, a
+  partir dos eventos ou, sem eles, das datas gravadas.
+- **Resultados em abas:** Report, Steps, Charts e Plan & timeline, só
+  quando há conteúdo.
+- **Monitoramento** (`GET /agents`, página `/agents`): passos concluídos,
+  com falha e pulados, taxa de sucesso, média e mediana de duração
+  (`percentile_cont`), última execução e ferramentas do registro; agente
+  sem execução aparece sem números.
+- **Histórico** (`/history`): `GET /analyses` com filtros de projeto,
+  dataset, tipo e status, `limit` (até 200) e `offset`; comparação de duas
+  análises pelos fatos do relatório, alinhados por passo e rótulo.
+- **Banco:** migrations 0009 (`analysis_events`) e 0010 (`conversations`,
+  `messages`).
+- **Didática:** capítulo `docs/aprendizado/fase-5.md`.
+
+### Verificação
+- Backend: `ruff check`, `ruff format` e `mypy app` limpos; `pytest` com 239
+  testes passando (PostgreSQL e Redis reais), incluindo a ordem exata dos
+  eventos, replay e heartbeat do SSE, privacidade de eventos, conversas,
+  monitoramento e histórico, e média e mediana conferidas com durações
+  conhecidas.
+- Migrations: `upgrade → downgrade → upgrade` de 0009 e 0010 e
+  `alembic check` sem diferenças.
+- Frontend: `lint` e `typecheck` limpos; Vitest com 193 testes passando;
+  `pnpm build` concluído.
+- E2E: 15 testes Playwright passando contra a stack real (workspace também
+  em tamanho de celular, plano e linha do tempo, monitoramento, histórico
+  com comparação), com verificação axe; a suíte inteira passou em execuções
+  repetidas sem novas tentativas.
+- Eventos chegando um a um pelo servidor do Next.js conferidos com um
+  script manual e cobertos por teste E2E (resposta sem compressão).
+- Telas revisadas por capturas de tela (workspace largo e de celular, plano
+  e linha do tempo, histórico com comparação).
+- CI do GitHub Actions verde nos 5 jobs em `develop` (commit `7a0230e`).
+- **Não verificado:** chamadas a Gemini ou Claude reais (pergunta do chat
+  lida pelo planejador), por falta de chave durante o desenvolvimento.
+
+### Problemas encontrados e corrigidos
+- Os eventos chegavam todos no fim da análise: o servidor do Next.js
+  comprimia o stream. Corrigido com `Cache-Control: no-cache, no-transform`.
+- Recarregar a página com o stream aberto podia deslogar a pessoa: o erro
+  do `EventSource` disparava uma renovação de sessão, o servidor trocava o
+  token e a página, já fechando, descartava o cookie novo. Achado pela
+  sessão trocada no mesmo segundo do recarregamento; corrigido em
+  `fix/event-stream-session` (consulta comum, que só renova com token
+  expirado).
+- A verificação axe falhava às vezes ao medir um aviso (toast) no meio da
+  animação de saída; avisos saindo da tela ficam fora da verificação.
+- Duas regiões chamadas "Plan" na mesma página (violação do axe); o grafo
+  passou a se chamar "Plan diagram".
