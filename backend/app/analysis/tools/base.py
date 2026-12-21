@@ -5,9 +5,13 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass
 from enum import StrEnum
+from pathlib import Path
 from typing import Any
 
+import numpy as np
 import pandas as pd
+import pyarrow as pa
+import pyarrow.parquet as pq
 from pydantic import BaseModel, ConfigDict
 
 from app.analysis.results import ToolResult
@@ -52,12 +56,31 @@ class ToolSpec:
 SAMPLE_SEED = 42  # semente fixa: a mesma análise sorteia sempre as mesmas linhas
 
 
-def sample_rows(frame: pd.DataFrame, max_rows: int) -> tuple[pd.DataFrame, str | None]:
-    """Amostra aleatória de até ``max_rows`` linhas, com uma nota quando corta."""
-    if len(frame) <= max_rows:
-        return frame, None
-    sample = frame.sample(n=max_rows, random_state=SAMPLE_SEED).sort_index()
-    note = f"Used a random sample of {max_rows:,} of {len(frame):,} rows."
+def read_sample(path: Path, max_rows: int) -> tuple[pd.DataFrame, str | None]:
+    """Lê do Parquet uma amostra aleatória de até ``max_rows`` linhas.
+
+    Lemos um grupo de linhas (row group) por vez e guardamos só as sorteadas,
+    em vez de carregar a tabela inteira e depois sortear: com 5 milhões de
+    linhas, o pico caiu de 2.057 MB para 192 MB no mesmo tempo
+    (docs/development/performance.md). O índice da amostra é a posição
+    original da linha, para que "linha 42" continue sendo a linha 42 do dataset.
+    """
+    parquet = pq.ParquetFile(path)
+    total = parquet.metadata.num_rows
+    if total <= max_rows:
+        return parquet.read().to_pandas(), None
+    # Semente fixa e posições em ordem: sempre as mesmas linhas, na ordem original.
+    wanted = np.sort(np.random.default_rng(SAMPLE_SEED).choice(total, max_rows, replace=False))
+    parts, start = [], 0
+    for group in range(parquet.num_row_groups):
+        size = parquet.metadata.row_group(group).num_rows
+        low, high = np.searchsorted(wanted, [start, start + size])
+        if high > low:
+            parts.append(parquet.read_row_group(group).take(wanted[low:high] - start))
+        start += size
+    sample = pa.concat_tables(parts).to_pandas()
+    sample.index = pd.Index(wanted)
+    note = f"Used a random sample of {max_rows:,} of {total:,} rows."
     return sample, note
 
 

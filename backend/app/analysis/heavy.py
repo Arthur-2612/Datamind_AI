@@ -41,7 +41,7 @@ import pandas as pd
 from threadpoolctl import threadpool_limits
 
 from app.analysis.results import ToolResult
-from app.analysis.tools.base import Params, ToolError, sample_rows
+from app.analysis.tools.base import Params, ToolError, read_sample
 from app.ml.artifacts import SavedModel, save_model
 
 try:  # ``resource`` só existe em Linux e macOS
@@ -102,7 +102,7 @@ def _child(
 ) -> None:
     """Roda dentro do processo filho e devolve o resultado pelo "cano" (pipe)."""
     try:
-        frame, note = sample_rows(pd.read_parquet(parquet_path), limits.max_rows)
+        frame, note = read_sample(Path(parquet_path), limits.max_rows)
         _limit_memory(limits.memory_mb)
         # Uma thread só nas bibliotecas numéricas (BLAS, OpenMP): nenhuma
         # thread nova precisa ser criada depois do limite.
