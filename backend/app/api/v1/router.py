@@ -7,6 +7,7 @@ from app.api.v1 import (
     conversations,
     datasets,
     projects,
+    reports,
     system,
     users,
 )
@@ -20,3 +21,4 @@ api_router.include_router(datasets.router)
 api_router.include_router(analyses.router)
 api_router.include_router(conversations.router)
 api_router.include_router(agents.router)
+api_router.include_router(reports.router)

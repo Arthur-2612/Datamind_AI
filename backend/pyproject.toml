@@ -26,6 +26,8 @@ dependencies = [
     "scipy>=1.14",
     "scikit-learn>=1.6",
     "threadpoolctl>=3.5",
+    "weasyprint>=66",
+    "jinja2>=3.1",
 ]
 
 [dependency-groups]
@@ -72,7 +74,7 @@ packages = ["app"]
 
 # Estas bibliotecas não publicam tipos para o MyPy; seus objetos viram "Any".
 [[tool.mypy.overrides]]
-module = ["pyarrow", "pyarrow.*", "sklearn", "sklearn.*", "threadpoolctl"]
+module = ["pyarrow", "pyarrow.*", "sklearn", "sklearn.*", "threadpoolctl", "weasyprint", "weasyprint.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]

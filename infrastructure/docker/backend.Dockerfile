@@ -32,6 +32,13 @@ ENV PATH=/opt/venv/bin:$PATH \
     PYTHONUNBUFFERED=1 \
     STORAGE_ROOT=/data/storage
 
+# Bibliotecas do sistema que o WeasyPrint usa para gerar PDFs (ADR-0018):
+# Pango desenha o texto e a DejaVu é a fonte embutida nos relatórios.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+        libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz-subset0 fonts-dejavu-core \
+    && rm -rf /var/lib/apt/lists/*
+
 RUN groupadd --system --gid 10001 datamind \
     && useradd --system --uid 10001 --gid datamind --home-dir /app datamind \
     && mkdir -p /data/storage \
