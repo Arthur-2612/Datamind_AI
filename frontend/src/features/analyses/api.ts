@@ -6,6 +6,8 @@
  * Uma análise roda em segundo plano no servidor, tarefa por tarefa. Enquanto
  * ela estiver "queued", "planning" ou "running", as consultas se repetem a cada
  * poucos segundos (polling) para a tela mostrar o progresso sem recarregar.
+ * Na página da análise, os eventos ao vivo (events.ts) substituem o polling
+ * enquanto a conexão funciona.
  */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
@@ -57,7 +59,8 @@ export function useAnalyses(datasetId?: string) {
   });
 }
 
-export function useAnalysis(analysisId: string) {
+/** ``poll: false`` desliga o polling (quando os eventos ao vivo já avisam). */
+export function useAnalysis(analysisId: string, { poll = true }: { poll?: boolean } = {}) {
   const queryClient = useQueryClient();
   return useQuery({
     queryKey: analysisKeys.detail(analysisId),
@@ -74,7 +77,8 @@ export function useAnalysis(analysisId: string) {
       }
       return analysis;
     },
-    refetchInterval: (query) => pollWhileActive(query.state.data ? [query.state.data] : []),
+    refetchInterval: (query) =>
+      poll ? pollWhileActive(query.state.data ? [query.state.data] : []) : false,
   });
 }
 
