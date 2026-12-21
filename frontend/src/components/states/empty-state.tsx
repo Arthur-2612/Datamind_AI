@@ -9,9 +9,22 @@ interface EmptyStateProps {
   /** The next step, usually a primary button. */
   action?: React.ReactNode;
   className?: string;
+  /**
+   * Nível do título. Use 1 quando o estado vazio é o conteúdo inteiro da
+   * página (ex.: "Project not found"), para a página ter um título principal.
+   */
+  headingLevel?: 1 | 2;
 }
 
-export function EmptyState({ icon: Icon, title, description, action, className }: EmptyStateProps) {
+export function EmptyState({
+  icon: Icon,
+  title,
+  description,
+  action,
+  className,
+  headingLevel = 2,
+}: EmptyStateProps) {
+  const Heading = headingLevel === 1 ? "h1" : "h2";
   return (
     <div
       className={cn(
@@ -21,7 +34,7 @@ export function EmptyState({ icon: Icon, title, description, action, className }
     >
       {Icon ? <Icon aria-hidden className="size-5 text-fg-muted" /> : null}
       <div className="grid max-w-md gap-1">
-        <h2 className="text-md font-semibold text-fg">{title}</h2>
+        <Heading className="text-md font-semibold text-fg">{title}</Heading>
         {description ? <p className="text-base text-fg-muted">{description}</p> : null}
       </div>
       {action ? <div className="mt-1">{action}</div> : null}

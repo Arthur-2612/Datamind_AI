@@ -167,6 +167,7 @@ export function DatasetView({ datasetId }: { datasetId: string }) {
     const missing = dataset.error instanceof ApiError && dataset.error.status === 404;
     return missing ? (
       <EmptyState
+        headingLevel={1}
         title="Dataset not found"
         description="It may have been deleted, or the link is wrong."
         action={

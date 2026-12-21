@@ -329,6 +329,7 @@ export function AnalysisView({ analysisId }: { analysisId: string }) {
     const missing = analysis.error instanceof ApiError && analysis.error.status === 404;
     return missing ? (
       <EmptyState
+        headingLevel={1}
         title="Analysis not found"
         description="It may belong to a deleted dataset, or the link is wrong."
         action={

@@ -352,6 +352,7 @@ export function WorkspaceView({ projectId }: { projectId: string }) {
     const missing = project.error instanceof ApiError && project.error.status === 404;
     return missing ? (
       <EmptyState
+        headingLevel={1}
         title="Project not found"
         description="It may have been deleted, or the link is wrong."
         action={
