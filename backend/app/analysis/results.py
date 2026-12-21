@@ -19,7 +19,9 @@ from typing import Any, Literal
 
 import numpy as np
 import pandas as pd
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, PrivateAttr, model_validator
+
+from app.ml.artifacts import ModelToSave, SavedModel
 
 JsonValue = str | int | float | bool | None
 
@@ -76,6 +78,12 @@ class ToolResult(BaseModel):
     charts: list[Chart] = Field(default_factory=list)
     # Avisos sobre o próprio cálculo (ex.: "usamos só 20 colunas").
     notes: list[str] = Field(default_factory=list)
+
+    # Campos privados: não vão para o JSON nem para a tela.
+    # O treino deixa aqui o modelo recomendado (ainda em memória)...
+    _model_to_save: ModelToSave | None = PrivateAttr(default=None)
+    # ...e o executor das ferramentas pesadas, depois de gravá-lo, a descrição e o hash.
+    _saved_model: SavedModel | None = PrivateAttr(default=None)
 
 
 def json_value(value: Any) -> JsonValue:

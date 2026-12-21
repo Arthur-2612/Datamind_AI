@@ -352,6 +352,81 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/models": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List Models */
+    get: operations["models_list_models"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/models/{model_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Get Model */
+    get: operations["models_get_model"];
+    put?: never;
+    post?: never;
+    /** Delete Model */
+    delete: operations["models_delete_model"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/models/{model_id}/predict": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Predict
+     * @description Previsão de um registro. Nada é gravado: repetir dá o mesmo resultado.
+     */
+    post: operations["models_predict"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/models/{model_id}/predict/batch": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Predict Batch
+     * @description Previsões para cada linha de um CSV (UTF-8, com cabeçalho).
+     */
+    post: operations["models_predict_batch"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/overview": {
     parameters: {
       query?: never;
@@ -436,6 +511,46 @@ export interface paths {
     put?: never;
     /** Upload Dataset */
     post: operations["datasets_upload_dataset"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/reports": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List Reports
+     * @description Relatórios do usuário. O id de cada relatório é o id da análise.
+     */
+    get: operations["reports_list_reports"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/reports/{analysis_id}/download": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Download Report
+     * @description O relatório em PDF, ou uma tabela de resultado em CSV (``task`` + ``table``).
+     */
+    get: operations["reports_download_report"];
+    put?: never;
+    post?: never;
     delete?: never;
     options?: never;
     head?: never;
@@ -699,12 +814,35 @@ export interface components {
       /** Password Recovery Available */
       password_recovery_available: boolean;
     };
+    /**
+     * BatchPredictionResult
+     * @description O lote previsto: o CSV pronto para baixar e os avisos para mostrar na tela.
+     */
+    BatchPredictionResult: {
+      /** Csv */
+      csv: string;
+      /** File Name */
+      file_name: string;
+      /** Rows */
+      rows: number;
+      /** Warnings */
+      warnings: string[];
+    };
     /** Body_datasets_upload_dataset */
     Body_datasets_upload_dataset: {
       /**
        * File
        * Format: binary
        * @description Arquivo CSV, XLSX, Parquet ou JSON
+       */
+      file: string;
+    };
+    /** Body_models_predict_batch */
+    Body_models_predict_batch: {
+      /**
+       * File
+       * Format: binary
+       * @description CSV with the model's columns
        */
       file: string;
     };
@@ -743,6 +881,13 @@ export interface components {
        * @default
        */
       y_label: string;
+    };
+    /** ClassProbability */
+    ClassProbability: {
+      /** Label */
+      label: string;
+      /** Probability */
+      probability: number;
     };
     /**
      * ColumnKind
@@ -967,6 +1112,11 @@ export interface components {
     ErrorResponse: {
       error: components["schemas"]["ErrorBody"];
     };
+    /**
+     * ExportFormat
+     * @enum {string}
+     */
+    ExportFormat: "pdf" | "csv";
     /** Fact */
     Fact: {
       /** Label */
@@ -1002,6 +1152,30 @@ export interface components {
       counts: number[];
       /** Edges */
       edges: number[];
+    };
+    /**
+     * InputColumn
+     * @description Uma coluna que o modelo espera receber para prever.
+     */
+    InputColumn: {
+      /**
+       * All Categories Listed
+       * @default true
+       */
+      all_categories_listed: boolean;
+      /** Categories */
+      categories?: string[];
+      /** Maximum */
+      maximum?: number | null;
+      /** Minimum */
+      minimum?: number | null;
+      /** Name */
+      name: string;
+      /**
+       * Type
+       * @enum {string}
+       */
+      type: "number" | "boolean" | "category";
     };
     /** LiveResponse */
     LiveResponse: {
@@ -1054,6 +1228,77 @@ export interface components {
        */
       id: string;
     };
+    /**
+     * Metric
+     * @description Uma métrica do modelo, já calculada no treino.
+     */
+    Metric: {
+      /** Higher Is Better */
+      higher_is_better: boolean;
+      /** Name */
+      name: string;
+      /** Value */
+      value: number;
+    };
+    /** ModelRead */
+    ModelRead: {
+      /** Algorithm */
+      algorithm: string;
+      /** Analysis Id */
+      analysis_id: string | null;
+      /** Classes */
+      classes: string[];
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /**
+       * Dataset Id
+       * Format: uuid
+       */
+      dataset_id: string;
+      /** Dataset Name */
+      dataset_name: string;
+      /**
+       * Dataset Version Id
+       * Format: uuid
+       */
+      dataset_version_id: string;
+      /** Dataset Version Number */
+      dataset_version_number: number;
+      /** Features */
+      features: string[];
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Input Schema */
+      input_schema: components["schemas"]["InputColumn"][];
+      /** Metrics */
+      metrics: components["schemas"]["Metric"][];
+      /** Model Version */
+      model_version: number;
+      /** Name */
+      name: string;
+      /**
+       * Problem Type
+       * @enum {string}
+       */
+      problem_type: "classification" | "regression";
+      /**
+       * Project Id
+       * Format: uuid
+       */
+      project_id: string;
+      /** Project Name */
+      project_name: string;
+      /** Target Column */
+      target_column: string;
+      /** Training Rows */
+      training_rows: number;
+    };
     /** NumericSummary */
     NumericSummary: {
       /** Max */
@@ -1081,6 +1326,25 @@ export interface components {
       ready_dataset_count: number;
       /** Recent Datasets */
       recent_datasets: components["schemas"]["DatasetRead"][];
+    };
+    /**
+     * PredictionRequest
+     * @description Um registro do formulário: ``{"values": {"coluna": valor}}``.
+     */
+    PredictionRequest: {
+      /** Values */
+      values: {
+        [key: string]: string | number | boolean | null;
+      };
+    };
+    /** PredictionResult */
+    PredictionResult: {
+      /** Prediction */
+      prediction: string | number | boolean | null;
+      /** Probabilities */
+      probabilities: components["schemas"]["ClassProbability"][];
+      /** Warnings */
+      warnings: string[];
     };
     /**
      * ProjectCreate
@@ -2822,6 +3086,331 @@ export interface operations {
       };
     };
   };
+  models_list_models: {
+    parameters: {
+      query?: {
+        project_id?: string | null;
+        limit?: number;
+        offset?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ModelRead"][];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Validation error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unexpected error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  models_get_model: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        model_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ModelRead"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Validation error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unexpected error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  models_delete_model: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        model_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Validation error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unexpected error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  models_predict: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        model_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PredictionRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PredictionResult"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unexpected error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  models_predict_batch: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        model_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "multipart/form-data": components["schemas"]["Body_models_predict_batch"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["BatchPredictionResult"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Request Entity Too Large */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unexpected error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
   datasets_overview: {
     parameters: {
       query?: never;
@@ -3423,6 +4012,129 @@ export interface operations {
         };
       };
       /** @description Validation error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unexpected error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  reports_list_reports: {
+    parameters: {
+      query?: {
+        project_id?: string | null;
+        limit?: number;
+        offset?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AnalysisRead"][];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Validation error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unexpected error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  reports_download_report: {
+    parameters: {
+      query?: {
+        format?: components["schemas"]["ExportFormat"];
+        task?: string | null;
+        table?: number | null;
+      };
+      header?: never;
+      path: {
+        analysis_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/pdf": unknown;
+          "text/csv": unknown;
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
       422: {
         headers: {
           [name: string]: unknown;

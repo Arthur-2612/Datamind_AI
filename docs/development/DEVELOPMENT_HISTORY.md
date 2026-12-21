@@ -377,3 +377,86 @@ fase. Nada é registrado aqui antes de ser verificado.
   animação de saída; avisos saindo da tela ficam fora da verificação.
 - Duas regiões chamadas "Plan" na mesma página (violação do axe); o grafo
   passou a se chamar "Plan diagram".
+
+## Fase 6 — Relatórios e modelos
+
+- **Branches:** `docs/*` (ADR-0018), `feature/report-export`,
+  `feature/reports-ui`, `fix/report-route-format`, `feature/model-registry`,
+  `feature/predictions`, `feature/models-ui`, `docs/phase-6` → `develop`
+- **Status:** concluída e aprovada pelo dono do projeto.
+
+### Entregas
+- **ADR-0018:** relatório = análise concluída (sem tabela `reports`), PDF
+  gerado a cada download, registro só do modelo recomendado com versões,
+  arquivo joblib aberto só com hash conferido, previsões validadas pelo
+  `input_schema` e não gravadas; XGBoost continua adiado.
+- **PDF:** Jinja2 (com autoescape) → HTML → WeasyPrint, com `url_fetcher` que
+  recusa qualquer recurso externo; resumo conferido, destaques, problemas e,
+  por passo, interpretação, fatos, notas e tabelas (até 50 linhas, com aviso
+  do restante) e títulos dos gráficos. Pango, HarfBuzz e DejaVu instalados
+  na imagem Docker do backend e nos jobs de backend e E2E da CI.
+- **CSV:** `GET /reports/{id}/download?format=csv&task=&table=` com textos
+  iniciados por `=`, `+`, `-`, `@`, tab ou retorno de carro neutralizados;
+  nome de arquivo restrito a letras, números e hífens; `Cache-Control:
+  private, no-store`.
+- **Relatórios na tela:** `GET /reports` (análises concluídas com
+  relatório), páginas `/reports` e `/reports/{id}` com download do PDF e de
+  cada tabela pelo cliente da API (sessão renovada, erro em aviso) e link
+  "Open report" na análise.
+- **Registro de modelos:** tabela `ml_models` (migration 0011) com
+  `artifact_sha256`, `classes` e `training_rows` e sem `status`; o processo
+  filho do treino grava o pipeline recomendado no caminho escolhido pelo
+  motor e devolve descrição e hash; a linha é criada na mesma transação que
+  conclui o passo; versão por projeto e alvo, sem reutilizar números;
+  `GET /models`, `GET /models/{id}` e `DELETE /models/{id}` (exclusão
+  lógica que apaga o arquivo) com escopo do dono.
+- **Previsões:** `POST /models/{id}/predict` (um registro) e
+  `POST /models/{id}/predict/batch` (CSV UTF-8 até `PREDICT_MAX_BYTES` e
+  `PREDICT_MAX_ROWS`); valores conferidos antes de abrir o modelo (colunas
+  ausentes, números, sim/não, vazios como ausentes, colunas extras e
+  categorias desconhecidas com aviso); hash conferido antes do `joblib.load`
+  (`409 model_unavailable` se não bater); uma previsão por vez numa thread.
+- **Modelos na tela:** `/models` com comparação de dois a quatro modelos do
+  mesmo tipo de problema (melhor valor pelo sentido de cada métrica, aviso
+  de dados diferentes) e `/models/{id}` com métricas, dados do treino,
+  colunas, formulário de previsão, previsão de arquivo com download e
+  exclusão. O menu agora liga todas as seções.
+- **Documentação:** `docs/database/data-model.md` com os desvios da fase,
+  `docs/api/api-overview.md` com as rotas novas, `.env.example` com os
+  limites do lote e o capítulo `docs/aprendizado/fase-6.md`.
+
+### Verificação
+- Backend: `ruff check`, `ruff format` e `mypy app` limpos; `pytest` com 297
+  testes passando (PostgreSQL e Redis reais), incluindo PDF sem buscas
+  externas mesmo com `<img>` injetado, fórmulas neutralizadas, modelo
+  gravado pelo processo filho com hash conferido, arquivo alterado recusado,
+  versões 1, 2 e 3 depois de excluir a 2, nenhum modelo quando nada vence o
+  baseline, previsão `quantidade = 3 → preco = 30` e privacidade de
+  relatórios, modelos e previsões.
+- Migration 0011: `upgrade → downgrade → upgrade` e `alembic check` sem
+  diferenças.
+- Frontend: `lint`, `typecheck` e Prettier limpos; Vitest com 209 testes
+  passando; `pnpm build` concluído.
+- E2E: 17 testes Playwright passando contra a stack real, incluindo baixar o
+  PDF (começa com `%PDF`) e um CSV com as colunas da tela, e treinar duas
+  versões, compará-las, prever uma linha e um arquivo e baixar o resultado,
+  com verificação axe.
+- PDF e telas revisados por imagem (PDF de exemplo, relatório, lista de
+  modelos com comparação, página do modelo).
+- CI do GitHub Actions verde nos 5 jobs em `develop` (commit `ecf5939`),
+  incluindo o build da imagem Docker com as bibliotecas do PDF.
+- **Não verificado:** o aumento de tamanho da imagem Docker (a ADR estimou
+  40 a 60 MB; o Docker não roda no ambiente de desenvolvimento usado, e a CI
+  só confirma que a imagem é construída e sobe).
+
+### Problemas encontrados e corrigidos
+- Tabelas de 50 linhas pulavam inteiras para a página seguinte do PDF,
+  deixando um espaço em branco (`break-inside: avoid`); agora só o título
+  fica junto da tabela e o cabeçalho se repete em cada página. Achado ao
+  converter o PDF em imagem.
+- O rodapé do PDF saía com fonte serifada; a fonte passou a ser definida
+  também nas margens da página.
+- Um arquivo de rota foi integrado fora do padrão do Prettier; corrigido em
+  `fix/report-route-format` (a CI pegaria o problema).
+- Num CSV com uma linha só, o erro não dizia o número da linha; agora todo
+  erro de arquivo diz a linha.

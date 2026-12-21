@@ -6,13 +6,22 @@
  * serve para qualquer tarefa. Os números vêm prontos do Python; aqui só
  * formatamos para leitura, nunca recalculamos.
  */
+import type { ReactNode } from "react";
+
 import type { ToolResult } from "./api";
 import { ChartView } from "./chart-view";
 import { ResultTable, valueText } from "./result-table";
 
 export { numericColumnIndexes, valueText } from "./result-table";
 
-export function ToolResultView({ result }: { result: ToolResult }) {
+export function ToolResultView({
+  result,
+  tableAction,
+}: {
+  result: ToolResult;
+  /** Algo ao lado do título de cada tabela (o relatório põe o download em CSV). */
+  tableAction?: (index: number, title: string) => ReactNode;
+}) {
   const facts = result.facts ?? [];
   const tables = result.tables ?? [];
   const charts = result.charts ?? [];
@@ -41,7 +50,10 @@ export function ToolResultView({ result }: { result: ToolResult }) {
 
       {tables.map((table, index) => (
         <figure key={`${table.title}-${index}`} className="grid gap-2">
-          <figcaption className="text-sm font-medium text-fg">{table.title}</figcaption>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <figcaption className="text-sm font-medium text-fg">{table.title}</figcaption>
+            {tableAction?.(index, table.title)}
+          </div>
           {table.rows.length === 0 ? (
             <p className="text-sm text-fg-muted">No rows.</p>
           ) : (

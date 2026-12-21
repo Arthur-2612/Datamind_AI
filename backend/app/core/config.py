@@ -82,6 +82,10 @@ class Settings(BaseSettings):
     heavy_tool_timeout_seconds: float = Field(default=300, gt=0)
     heavy_tool_max_rows: int = Field(default=100_000, ge=100)
 
+    # --- Previsões em lote (ADR-0018) ---------------------------------------
+    predict_max_bytes: int = Field(default=5 * 1024 * 1024, ge=1024)
+    predict_max_rows: int = Field(default=10_000, ge=1)
+
     # --- Eventos ao vivo (SSE, ADR-0017) -----------------------------------
     # De quanto em quanto tempo o stream procura eventos novos no banco.
     sse_poll_seconds: float = Field(default=1.0, gt=0)

@@ -7,7 +7,8 @@ Passo a passo de ``run_analysis``:
 3. **valida** o plano (``validate_plan``) e grava uma linha por tarefa;
 4. lê o Parquet **uma vez** e executa cada tarefa na ordem das dependências;
 5. entre uma tarefa e outra, confere se alguém pediu para cancelar;
-6. com LLM, pede uma explicação curta de cada resultado.
+6. com LLM, pede uma explicação curta de cada resultado;
+7. se um treino recomendou um modelo, registra-o em ``ml_models`` (ADR-0018).
 
 Roda depois da resposta HTTP (``BackgroundTasks``), com sua própria sessão do
 banco. O pandas roda numa thread para não travar a API.
@@ -21,7 +22,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import pandas as pd
-from sqlalchemy import select, update
+from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.analysis.events import EventType, emit
@@ -44,10 +45,12 @@ from app.analysis.report import (
 from app.analysis.results import ToolResult
 from app.analysis.tools import ToolError
 from app.core.config import get_settings
+from app.core.ids import uuid7
 from app.core.logging import get_logger
 from app.database.base import utcnow
 from app.infrastructure.storage import LocalStorage
-from app.models import Analysis, AnalysisTask, DatasetVersion
+from app.ml.artifacts import SavedModel, model_key
+from app.models import Analysis, AnalysisTask, DatasetVersion, MlModel
 from app.schemas.analysis import ACTIVE_STATUSES, AnalysisStatus, TaskStatus
 from app.schemas.dataset import DatasetProfile
 
@@ -161,7 +164,7 @@ async def _run(
         timeout_seconds=settings.heavy_tool_timeout_seconds,
         max_rows=settings.heavy_tool_max_rows,
     )
-    data = _TaskData(frame=frame, path=path, limits=limits)
+    data = _TaskData(frame=frame, path=path, limits=limits, storage=storage)
 
     # 3. Executar em ordem
     status_by_key: dict[str, TaskStatus] = {}
@@ -219,6 +222,7 @@ class _TaskData:
     frame: pd.DataFrame
     path: Path
     limits: HeavyLimits
+    storage: LocalStorage  # onde um modelo treinado é gravado
 
 
 async def _run_task(
@@ -251,12 +255,18 @@ async def _run_task(
     )
     await db.commit()
 
+    # Se a ferramenta treinar um modelo, ele é gravado neste arquivo. O id já
+    # nasce aqui para que o caminho no disco e a linha do registro combinem.
+    model_id = uuid7()
+    model_file: Path | None = None
+    registered = False
     try:
         result: ToolResult
         if item.spec.heavy:
+            model_file = data.storage.prepare(model_key(analysis.dataset.project_id, model_id))
             # Processo separado: pode ser encerrado se passar dos limites.
             result = await asyncio.to_thread(
-                run_heavy, item.spec.run, item.params, data.path, data.limits
+                run_heavy, item.spec.run, item.params, data.path, data.limits, model_file
             )
         else:
             result = await asyncio.to_thread(item.spec.run, data.frame, item.params)
@@ -267,6 +277,13 @@ async def _run_task(
         task.status, task.error_message = TaskStatus.FAILED, UNEXPECTED_TASK
     else:
         task.status = TaskStatus.COMPLETED
+        if result._saved_model is not None and model_file is not None:
+            version = await _register_model(db, analysis, model_id, model_file, result._saved_model)
+            result.notes.append(
+                f"Saved to the model registry as {result._saved_model.info.target_column} "
+                f"version {version}."
+            )
+            registered = True
         task.result = result.model_dump(mode="json")
         if llm is not None:
             task.interpretation = await _interpret(llm, analysis, task, result)
@@ -285,7 +302,55 @@ async def _run_task(
             {"duration_ms": duration_ms, "message": task.error_message},
         )
     await db.commit()
+    if model_file is not None and not registered:
+        model_file.unlink(missing_ok=True)  # treino sem modelo recomendado ou que falhou
     return TaskStatus(task.status)
+
+
+async def _register_model(
+    db: AsyncSession,
+    analysis: Analysis,
+    model_id: uuid.UUID,
+    model_file: Path,
+    saved: SavedModel,
+) -> int:
+    """Cria a linha do modelo no registro, na mesma transação que conclui a tarefa.
+
+    A versão é a próxima do mesmo alvo no projeto, contando também as
+    excluídas: um número de versão nunca é reutilizado.
+    """
+    project_id = analysis.dataset.project_id
+    name = saved.info.target_column
+    latest = await db.scalar(
+        select(func.max(MlModel.model_version)).where(
+            MlModel.project_id == project_id, MlModel.name == name
+        )
+    )
+    version = (latest or 0) + 1
+    info = saved.info
+    db.add(
+        MlModel(
+            id=model_id,
+            project_id=project_id,
+            dataset_id=analysis.dataset_id,
+            dataset_version_id=analysis.dataset_version_id,
+            analysis_id=analysis.id,
+            name=name,
+            model_version=version,
+            algorithm=info.algorithm,
+            problem_type=info.problem_type,
+            target_column=info.target_column,
+            features=info.features,
+            metrics=[m.model_dump(mode="json") for m in info.metrics],
+            input_schema=[c.model_dump(mode="json") for c in info.input_schema],
+            classes=info.classes,
+            training_rows=info.training_rows,
+            artifact_path=model_key(project_id, model_id),
+            artifact_sha256=saved.sha256,
+        )
+    )
+    logger.info("model_registered", model_id=str(model_id), file=model_file.name, version=version)
+    return version
 
 
 async def _interpret(

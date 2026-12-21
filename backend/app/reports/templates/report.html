@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>{{ doc.title }}</title>
+<style>
+  /* Estilo embutido: o PDF não busca nenhum arquivo externo. */
+  @page {
+    size: A4;
+    margin: 18mm 16mm 20mm;
+    @bottom-left { content: "DataMind AI report"; font-size: 8pt; color: #5b6472; font-family: "DejaVu Sans", sans-serif; }
+    @bottom-right { content: "Page " counter(page) " of " counter(pages); font-size: 8pt; color: #5b6472; font-family: "DejaVu Sans", sans-serif; }
+  }
+  body { font-family: "DejaVu Sans", "Liberation Sans", sans-serif; font-size: 9.5pt; color: #1c2430; line-height: 1.45; }
+  h1 { font-size: 18pt; margin: 0 0 2mm; }
+  h2 { font-size: 12.5pt; margin: 8mm 0 2mm; padding-bottom: 1mm; border-bottom: 1.5pt solid #2f5d8a; }
+  h3 { font-size: 10pt; margin: 4mm 0 1.5mm; }
+  .meta { color: #5b6472; margin: 0 0 4mm; }
+  .meta dt { display: inline; font-weight: bold; }
+  .meta dd { display: inline; margin: 0 4mm 0 1mm; }
+  .question { border-left: 2pt solid #2f5d8a; padding: 1mm 0 1mm 3mm; margin: 3mm 0; }
+  .muted { color: #5b6472; }
+  .agent { color: #5b6472; font-weight: normal; font-size: 9pt; }
+  table { border-collapse: collapse; width: 100%; margin: 1mm 0 2mm; font-size: 8.5pt; }
+  th, td { text-align: left; padding: 1mm 2mm; border-bottom: 0.5pt solid #d5dae1; vertical-align: top; }
+  th { background: #eef2f6; }
+  td.number { text-align: right; }
+  .facts { columns: 2; column-gap: 8mm; margin: 0; }
+  .facts div { break-inside: avoid; padding: 0.6mm 0; border-bottom: 0.5pt dotted #d5dae1; }
+  .facts dt { display: inline; color: #5b6472; }
+  .facts dd { display: inline; margin: 0 0 0 2mm; font-weight: bold; }
+  ul { margin: 1mm 0; padding-left: 5mm; }
+  .problems li { color: #8a2f2f; }
+  /* O título fica junto da tabela; tabelas longas continuam na página seguinte. */
+  h2, h3 { break-after: avoid; }
+  thead { display: table-header-group; }
+  tr { break-inside: avoid; }
+</style>
+</head>
+<body>
+<h1>{{ doc.title }}</h1>
+<dl class="meta">
+  <dt>Project</dt><dd>{{ doc.project }}</dd>
+  <dt>Dataset</dt><dd>{{ doc.dataset }} (version {{ doc.dataset_version }})</dd>
+  <dt>Started</dt><dd>{{ doc.created_at.strftime("%b %d, %Y %H:%M UTC") }}</dd>
+  {% if doc.finished_at %}<dt>Finished</dt><dd>{{ doc.finished_at.strftime("%b %d, %Y %H:%M UTC") }}</dd>{% endif %}
+</dl>
+{% if doc.question %}<p class="question">{{ doc.question }}</p>{% endif %}
+
+<h2>Summary</h2>
+{% if doc.report.summary %}
+  <p>{{ doc.report.summary }}</p>
+  <p class="muted">Every number in this summary was checked against the calculated results.</p>
+{% else %}
+  <p class="muted">{{ doc.report.summary_note or "No written summary for this analysis." }}</p>
+{% endif %}
+
+{% if doc.report.highlights %}
+<h2>Highlights</h2>
+{% for highlight in doc.report.highlights %}
+  <h3>{{ highlight.task }}</h3>
+  <dl class="facts">
+  {% for fact in highlight.facts %}<div><dt>{{ fact.label }}</dt><dd>{{ format_value(fact.value) }}</dd></div>{% endfor %}
+  </dl>
+{% endfor %}
+{% endif %}
+
+{% if doc.report.problems %}
+<h2>Problems</h2>
+<ul class="problems">{% for problem in doc.report.problems %}<li>{{ problem }}</li>{% endfor %}</ul>
+{% endif %}
+
+{% for step in doc.sections %}
+<section class="step">
+  <h2>{{ step.title }} <span class="agent">{{ step.agent }}</span></h2>
+  {% if step.interpretation %}<p>{{ step.interpretation }}</p>{% endif %}
+  {% if step.facts %}
+  <dl class="facts">{% for label, value in step.facts %}<div><dt>{{ label }}</dt><dd>{{ value }}</dd></div>{% endfor %}</dl>
+  {% endif %}
+  {% for table in step.tables %}
+  <div class="table-block">
+    <h3>{{ table.title }}</h3>
+    <table>
+      <thead><tr>{% for column in table.columns %}<th>{{ column }}</th>{% endfor %}</tr></thead>
+      <tbody>{% for row in table.rows %}<tr>{% for cell in row %}<td>{{ cell }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+    </table>
+    {% if table.hidden_rows %}<p class="muted">Showing the first {{ max_rows }} rows; {{ "{:,}".format(table.hidden_rows) }} more are in the CSV download.</p>{% endif %}
+  </div>
+  {% endfor %}
+  {% if step.chart_titles %}
+  <p class="muted">Charts are available in the web report: {{ step.chart_titles | join(", ") }}.</p>
+  {% endif %}
+  {% if step.notes %}<ul class="muted">{% for note in step.notes %}<li>{{ note }}</li>{% endfor %}</ul>{% endif %}
+</section>
+{% endfor %}
+</body>
+</html>

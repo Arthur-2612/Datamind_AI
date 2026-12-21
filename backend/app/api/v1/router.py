@@ -6,7 +6,9 @@ from app.api.v1 import (
     auth,
     conversations,
     datasets,
+    ml_models,
     projects,
+    reports,
     system,
     users,
 )
@@ -20,3 +22,5 @@ api_router.include_router(datasets.router)
 api_router.include_router(analyses.router)
 api_router.include_router(conversations.router)
 api_router.include_router(agents.router)
+api_router.include_router(reports.router)
+api_router.include_router(ml_models.router)

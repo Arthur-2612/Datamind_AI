@@ -23,7 +23,7 @@ describe("isActive", () => {
 });
 
 describe("AppShell", () => {
-  it("marks the current section and does not link unavailable ones", () => {
+  it("marks the current section and links every section", () => {
     render(<AppShell>content</AppShell>);
     const nav = screen.getByRole("navigation", { name: "Main" });
 
@@ -36,9 +36,8 @@ describe("AppShell", () => {
       "/projects",
     );
     expect(within(nav).getByRole("link", { name: "AI agents" })).toHaveAttribute("href", "/agents");
-    const models = within(nav).getByRole("link", { name: "Models, not available yet" });
-    expect(models).toHaveAttribute("aria-disabled", "true");
-    expect(models).not.toHaveAttribute("href");
+    expect(within(nav).getByRole("link", { name: "Models" })).toHaveAttribute("href", "/models");
+    expect(within(nav).getByRole("link", { name: "Reports" })).toHaveAttribute("href", "/reports");
   });
 
   it("collapses the sidebar and remembers the choice", async () => {
