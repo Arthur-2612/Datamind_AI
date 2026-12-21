@@ -15,7 +15,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 
-import { refreshSession } from "@/services/api-client";
+import { api } from "@/services/api-client";
 
 import { analysisKeys, isActive, type AnalysisDetail } from "./api";
 
@@ -54,6 +54,18 @@ export function mergeEvents(
   return [...bySequence.values()].sort((a, b) => a.sequence - b.sequence);
 }
 
+/** Confere, pelo caminho normal da API, se a análise ainda pode ser lida. */
+async function canReadAnalysis(analysisId: string): Promise<boolean> {
+  try {
+    const { response } = await api.GET("/api/v1/analyses/{analysis_id}", {
+      params: { path: { analysis_id: analysisId } },
+    });
+    return response.ok;
+  } catch {
+    return false;
+  }
+}
+
 export function useAnalysisEvents(analysisId: string): {
   events: AnalysisEvent[];
   state: StreamState;
@@ -74,7 +86,7 @@ export function useAnalysisEvents(analysisId: string): {
     if (typeof EventSource === "undefined") return; // navegador sem SSE: plano B
     let source: EventSource | null = null;
     let stopped = false;
-    let refreshed = false;
+    let retried = false;
     const setState = (state: StreamState) => setStream({ id: analysisId, state });
 
     const stop = (next: StreamState) => {
@@ -104,11 +116,16 @@ export function useAnalysisEvents(analysisId: string): {
 
       current.onerror = () => {
         if (current.readyState === EventSource.CLOSED) {
-          // O servidor recusou a conexão (ex.: sessão expirada). Renovamos a
-          // sessão uma vez e tentamos de novo; senão, fica o plano B.
-          if (refreshed) return stop("fallback");
-          refreshed = true;
-          void refreshSession().then((ok) => {
+          // O servidor recusou a conexão (ex.: sessão expirada) ou a página
+          // está sendo fechada/recarregada. Não renovamos a sessão às cegas:
+          // uma renovação interrompida pelo recarregamento troca o token no
+          // servidor sem o navegador guardar o novo, e a pessoa sai da conta.
+          // Fazemos uma consulta comum; o cliente da API só renova a sessão se
+          // o servidor responder que o token expirou. Se der certo, abrimos de
+          // novo (uma vez); senão, fica o plano B.
+          if (retried) return stop("fallback");
+          retried = true;
+          void canReadAnalysis(analysisId).then((ok) => {
             if (stopped) return;
             if (ok) open();
             else setState("fallback");

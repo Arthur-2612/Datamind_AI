@@ -2,14 +2,14 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { refreshSession } from "@/services/api-client";
+import { api } from "@/services/api-client";
 
 import { analysisKeys } from "./api";
 import { mergeEvents, useAnalysisEvents, type AnalysisEvent } from "./events";
 
 vi.mock("@/services/api-client", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/services/api-client")>()),
-  refreshSession: vi.fn(),
+  api: { GET: vi.fn() },
 }));
 
 /** Um EventSource de mentira: o teste decide quando abrir, enviar e falhar. */
@@ -108,15 +108,29 @@ describe("useAnalysisEvents", () => {
     expect(source.closed).toBe(true);
   });
 
-  it("renews the session once when refused, then falls back to polling", async () => {
-    vi.mocked(refreshSession).mockResolvedValue(true);
+  it("checks access once when refused, then falls back to polling", async () => {
+    // A consulta passa pelo cliente da API, que renova a sessão só se o
+    // servidor disser que o token expirou.
+    vi.mocked(api.GET).mockResolvedValue({
+      response: new Response(null, { status: 200 }),
+    } as never);
     const { hook, source } = setup();
     await act(async () => source.fail(FakeEventSource.CLOSED));
+    expect(api.GET).toHaveBeenCalledTimes(1);
     expect(FakeEventSource.instances).toHaveLength(2);
 
     const retry = FakeEventSource.instances[1]!;
     await act(async () => retry.fail(FakeEventSource.CLOSED));
     expect(hook.result.current.state).toBe("fallback");
     expect(FakeEventSource.instances).toHaveLength(2);
+  });
+
+  it("falls back without reconnecting when the check fails", async () => {
+    // Ex.: a página está recarregando e a consulta foi interrompida.
+    vi.mocked(api.GET).mockRejectedValue(new TypeError("Failed to fetch"));
+    const { hook, source } = setup();
+    await act(async () => source.fail(FakeEventSource.CLOSED));
+    expect(hook.result.current.state).toBe("fallback");
+    expect(FakeEventSource.instances).toHaveLength(1);
   });
 });

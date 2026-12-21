@@ -1,7 +1,6 @@
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
-import { registerViaUi, uniqueEmail } from "./helpers";
+import { accessibilityViolations, registerViaUi, uniqueEmail } from "./helpers";
 
 // Arquivo pequeno com valores conhecidos: dá para conferir o perfil de cabeça.
 // preco: 10, 20, 30, 40 -> média 25; quantidade tem um valor vazio.
@@ -77,8 +76,7 @@ test("create a project, upload a CSV and explore its profile", async ({ page }) 
   await expect(page.getByText("Rows 1–4 of 4")).toBeVisible();
   await expect(page.getByRole("cell", { name: "Leite" })).toBeVisible();
 
-  const accessibility = await new AxeBuilder({ page }).analyze();
-  expect(accessibility.violations).toEqual([]);
+  expect(await accessibilityViolations(page)).toEqual([]);
 
   // 5. A visão geral mostra os números reais
   await page
