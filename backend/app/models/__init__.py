@@ -1,6 +1,6 @@
 """ORM models. Importing this package registers every table on ``Base.metadata``."""
 
-from app.models.analysis import Analysis, AnalysisEvent, AnalysisTask
+from app.models.analysis import Analysis, AnalysisEvent, AnalysisTask, LlmCall
 from app.models.audit import AuditLog
 from app.models.conversation import Conversation, Message
 from app.models.dataset import Dataset, DatasetVersion
@@ -16,6 +16,7 @@ __all__ = [
     "Conversation",
     "Dataset",
     "DatasetVersion",
+    "LlmCall",
     "Message",
     "MlModel",
     "PasswordResetToken",

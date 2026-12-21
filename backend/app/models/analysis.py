@@ -6,6 +6,8 @@
   pela ferramenta e, quando há LLM, a interpretação em texto.
 - ``analysis_events``: o que aconteceu, em ordem (ADR-0017). A tela ao vivo e
   a linha do tempo são montadas a partir desses eventos.
+- ``llm_calls``: uma linha por chamada ao LLM, com os tokens que o provedor
+  informou (ADR-0019). O custo é calculado na leitura, nunca gravado.
 """
 
 from __future__ import annotations
@@ -38,6 +40,7 @@ ANALYSIS_TYPES = (
     "anomaly_detection",
     "machine_learning",
 )
+LLM_PURPOSES = ("plan", "interpret", "summarize")
 TASK_STATUSES = ("pending", "running", "completed", "failed", "skipped", "cancelled")
 
 
@@ -149,3 +152,30 @@ class AnalysisEvent(CreatedAtMixin, Base):
 
     # O índice único também serve para buscar "eventos depois do número N".
     __table_args__ = (UniqueConstraint("analysis_id", "sequence"),)
+
+
+class LlmCall(UUIDPrimaryKeyMixin, CreatedAtMixin, Base):
+    """Uma chamada ao LLM feita durante uma análise.
+
+    Os tokens ficam vazios (NULL) quando o provedor não os informa: gravar zero
+    seria inventar um número.
+    """
+
+    __tablename__ = "llm_calls"
+
+    analysis_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("analyses.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    task_key: Mapped[str | None] = mapped_column(String(32))  # vazio no plano e no resumo
+    agent: Mapped[str] = mapped_column(String(32), nullable=False)
+    purpose: Mapped[str] = mapped_column(String(16), nullable=False)
+    model: Mapped[str] = mapped_column(String(100), nullable=False)
+    input_tokens: Mapped[int | None] = mapped_column()
+    output_tokens: Mapped[int | None] = mapped_column()
+    duration_ms: Mapped[int] = mapped_column(nullable=False)
+
+    __table_args__ = (
+        CheckConstraint(_in("purpose", LLM_PURPOSES), name="purpose_valid"),
+        CheckConstraint("input_tokens IS NULL OR input_tokens >= 0", name="input_tokens_valid"),
+        CheckConstraint("output_tokens IS NULL OR output_tokens >= 0", name="output_tokens_valid"),
+    )
