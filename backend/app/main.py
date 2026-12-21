@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import asyncio
+import contextlib
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
@@ -32,6 +34,7 @@ from app.infrastructure.rate_limit import RateLimiter
 from app.infrastructure.redis import create_redis
 from app.infrastructure.storage import LocalStorage
 from app.services.datasets import fail_interrupted
+from app.services.retention import retention_loop
 
 logger = get_logger("app.main")
 
@@ -76,10 +79,20 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         else:
             if stopped:
                 logger.warning("analyses_marked_interrupted", count=stopped)
+        # Retenção periódica dentro da API (não há worker separado, ADR-0019).
+        retention: asyncio.Task[None] | None = None
+        if settings.retention_interval_hours > 0:
+            retention = asyncio.create_task(
+                retention_loop(app.state.session_factory, app.state.storage, settings)
+            )
         logger.info("app_started", environment=settings.environment.value)
         try:
             yield
         finally:
+            if retention is not None:
+                retention.cancel()
+                with contextlib.suppress(asyncio.CancelledError):
+                    await retention
             await redis.aclose()
             await engine.dispose()
             if app.state.tracer_provider is not None:

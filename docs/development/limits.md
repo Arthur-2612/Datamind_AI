@@ -66,6 +66,19 @@ falha do cache não pode impedir todo mundo de usar o sistema.
 | `SSE_HEARTBEAT_SECONDS` | 15     | Mantém a conexão viva em proxies.                              |
 | `SSE_MAX_SECONDS`       | 1 800  | Duração máxima de uma conexão (o navegador reconecta sozinho). |
 
+### Retenção
+
+Depois do prazo, os dados são apagados **de vez** (banco e arquivos).
+
+| Variável                      | Padrão | O que apaga                                                                 |
+| ----------------------------- | ------ | --------------------------------------------------------------------------- |
+| `RETENTION_DAYS_DELETED`      | 30     | Projetos, datasets e modelos excluídos, contados da exclusão.               |
+| `RETENTION_DAYS_EVENTS`       | 90     | Eventos da linha do tempo, contados do fim da análise. Os resultados ficam. |
+| `RETENTION_DAYS_SESSIONS`     | 30     | Sessões vencidas ou encerradas.                                             |
+| `RETENTION_DAYS_RESET_TOKENS` | 7      | Links de recuperação de senha vencidos.                                     |
+| `RETENTION_DAYS_AUDIT`        | 365    | Registros de auditoria.                                                     |
+| `RETENTION_INTERVAL_HOURS`    | 24     | Frequência da limpeza dentro da API; `0` desliga.                           |
+
 ## 2. Constantes do código
 
 | Constante                                        | Valor         | Onde                                 | Por quê                                                |
