@@ -26,6 +26,9 @@ SMALL_INTEGER = 10
 
 # Um número no texto: 12, -3.5, 1,234.56 ou 45%. O "olhar para trás" evita
 # pegar pedaços de palavras ("Q3") ou o "-" de datas como 2026-01-05.
+# Links no texto do LLM: os resultados nunca têm links, então um link só pode
+# ter vindo de uma instrução escondida nos dados (prompt injection).
+LINK = re.compile(r"https?://|www\.|\]\(", re.IGNORECASE)
 NUMBER = re.compile(r"(?<![\w.])-?\d+(?:,\d{3})*(?:\.\d+)?%?")
 
 
@@ -131,3 +134,8 @@ def unsupported_numbers(text: str, known: list[float]) -> list[str]:
         if not any(_matches(value, decimals, number) for number in known):
             bad.append(raw)
     return bad
+
+
+def has_link(text: str) -> bool:
+    """O texto traz um endereço web ou um link em Markdown?"""
+    return LINK.search(text) is not None

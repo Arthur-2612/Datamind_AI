@@ -73,6 +73,8 @@ class Settings(BaseSettings):
 
     # --- Datasets ----------------------------------------------------------
     upload_max_bytes: int = Field(default=200 * 1024 * 1024, ge=1024)
+    # Um .xlsx é um zip: limite do conteúdo depois de descompactado (bomba zip).
+    xlsx_max_unpacked_bytes: int = Field(default=1024 * 1024 * 1024, ge=1024)
     dataset_max_rows: int = Field(default=5_000_000, ge=1)
     dataset_max_columns: int = Field(default=1_000, ge=1)
 

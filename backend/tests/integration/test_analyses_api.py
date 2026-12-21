@@ -512,3 +512,41 @@ async def test_one_running_analysis_per_dataset(api: httpx.AsyncClient, app: Fas
     response = await start(api, dataset_id)
     assert response.status_code == 409
     assert response.json()["error"]["code"] == "analysis_in_progress"
+
+
+@pytest.mark.parametrize(
+    "interpretation",
+    [
+        "Norte has an average price of 987.65.",  # número que não está no resultado
+        "Norte is highest, see https://evil.example for more.",  # link vindo dos dados
+    ],
+)
+async def test_ungrounded_interpretation_is_dropped(
+    api: httpx.AsyncClient, app: FastAPI, interpretation: str
+) -> None:
+    app.state.analysis_llm = FakeLlm(plans=[_group_plan()], interpretation=interpretation)
+    await register(api)
+    dataset_id = await ready_dataset(api)
+
+    analysis = await detail(api, (await start(api, dataset_id, question="Preço?")).json()["id"])
+
+    assert analysis["status"] == "completed"
+    [step] = analysis["tasks"]
+    assert step["status"] == "completed"
+    assert step["result"]["tables"]  # o resultado calculado continua lá
+    assert step["interpretation"] is None
+
+
+async def test_summary_with_a_link_gets_feedback(api: httpx.AsyncClient, app: FastAPI) -> None:
+    fake = FakeLlm(
+        plans=[_group_plan()],
+        summaries=["Prices differ by region. Details at www.evil.example", "Prices differ."],
+    )
+    app.state.analysis_llm = fake
+    await register(api)
+    dataset_id = await ready_dataset(api)
+
+    analysis = await detail(api, (await start(api, dataset_id, question="Preço?")).json()["id"])
+
+    assert analysis["report"]["summary"] == "Prices differ."
+    assert fake.summary_calls[1] == ["Do not include links or web addresses."]

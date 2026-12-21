@@ -39,6 +39,7 @@ from app.analysis.report import (
     MAX_SUMMARY_CHARS,
     Report,
     build_report,
+    has_link,
     known_numbers,
     unsupported_numbers,
 )
@@ -359,11 +360,20 @@ async def _interpret(
     # A explicação é um extra: se o LLM falhar, o resultado calculado continua valendo.
     try:
         analysis.llm_model = llm.model
-        text = await llm.interpret(task.agent, task.title, result, analysis.question)
-        return text.strip() or None
+        text = (await llm.interpret(task.agent, task.title, result, analysis.question)).strip()
     except Exception:
         logger.warning("llm_interpret_failed", analysis_id=str(analysis.id), exc_info=True)
         return None
+    # A explicação passa pela mesma conferência do resumo: um número que não
+    # está no resultado (ou um link) indica invenção ou instrução vinda dos
+    # dados. Nesse caso a explicação é descartada e o resultado fica sozinho.
+    bad = unsupported_numbers(text, known_numbers([result]))
+    if bad or has_link(text):
+        logger.info(
+            "llm_interpretation_rejected", analysis_id=str(analysis.id), task=task.key, numbers=bad
+        )
+        return None
+    return text or None
 
 
 async def _report(llm: AnalysisLlm | None, analysis: Analysis, tasks: list[AnalysisTask]) -> Report:
@@ -383,14 +393,19 @@ async def _report(llm: AnalysisLlm | None, analysis: Analysis, tasks: list[Analy
             report.summary_note = FAILED_SUMMARY
             return report
         bad = unsupported_numbers(text, known)
-        if text and not bad:
+        link = has_link(text)
+        if text and not bad and not link:
             report.summary = text[:MAX_SUMMARY_CHARS]
             return report
         logger.info("llm_summary_rejected", analysis_id=str(analysis.id), numbers=bad)
-        feedback = [
-            f"These numbers are not in the highlights: {', '.join(bad)}. "
-            "Use only numbers that appear in the highlights."
-        ]
+        feedback = []
+        if bad:
+            feedback.append(
+                f"These numbers are not in the highlights: {', '.join(bad)}. "
+                "Use only numbers that appear in the highlights."
+            )
+        if link:
+            feedback.append("Do not include links or web addresses.")
     report.summary_note = UNGROUNDED_SUMMARY
     return report
 

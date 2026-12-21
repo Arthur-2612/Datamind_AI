@@ -226,7 +226,7 @@ class AdkAnalysisLlm:
             "user_question": question,
             "result": _shrink(result).model_dump(mode="json"),
         }
-        message = "```json\n" + json.dumps(payload, ensure_ascii=False) + "\n```"
+        message = _data_block(payload)
         text = await _run_once(explainer, message)
         return text.strip()[:MAX_INTERPRETATION_CHARS]
 
@@ -239,7 +239,7 @@ class AdkAnalysisLlm:
             "highlights": [item.model_dump(mode="json") for item in report.highlights],
             "problems": report.problems,
         }
-        message = "```json\n" + json.dumps(payload, ensure_ascii=False) + "\n```"
+        message = _data_block(payload)
         if feedback:
             message += "\nYour previous summary was rejected:\n- " + "\n- ".join(feedback)
         return (await _run_once(writer, message)).strip()
@@ -268,8 +268,8 @@ def _planning_message(
         f"User question: {question}",
         f"Analysis type chosen by the user: {analysis_type.value}",
         f"Target column chosen by the user: {target or 'none'}",
-        "Dataset description:\n```json\n" + json.dumps(dataset, ensure_ascii=False) + "\n```",
-        "Tool catalog:\n```json\n" + json.dumps(tool_catalog(), ensure_ascii=False) + "\n```",
+        "Dataset description:\n" + _data_block(dataset),
+        "Tool catalog:\n" + _data_block(tool_catalog()),
     ]
     if feedback:
         parts.append(
@@ -288,6 +288,17 @@ def _shrink(result: ToolResult) -> ToolResult:
             )
             table.rows = table.rows[:MAX_TABLE_ROWS]
     return shrunk
+
+
+def _data_block(data: object) -> str:
+    """Bloco ```json com dados não confiáveis (nomes e valores do dataset).
+
+    O crase (`) vira o escape JSON ``\\u0060``: o JSON continua igual depois de
+    lido, mas um nome de coluna como "```" não consegue fechar o bloco antes da
+    hora e escrever instruções fora dele.
+    """
+    text = json.dumps(data, ensure_ascii=False).replace("`", "\\u0060")
+    return "```json\n" + text + "\n```"
 
 
 def _strip_code_fence(text: str) -> str:

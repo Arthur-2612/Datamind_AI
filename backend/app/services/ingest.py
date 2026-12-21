@@ -215,10 +215,15 @@ def write_parquet(frame: pd.DataFrame, target: Path) -> None:
 # --- Validação do arquivo enviado -------------------------------------------
 
 
-def check_signature(path: Path, file_format: FileFormat) -> None:
+def check_signature(
+    path: Path, file_format: FileFormat, *, max_unpacked_bytes: int | None = None
+) -> None:
     """Confere se o conteúdo bate com a extensão (ex.: um .xlsx é mesmo um Excel).
 
-    Também recusa planilhas com macros, que podem conter código malicioso.
+    Também recusa planilhas com macros, que podem conter código malicioso, e
+    "bombas zip": um .xlsx é um zip, e um arquivo de poucos KB pode descompactar
+    para vários GB e esgotar a memória do servidor. O tamanho descompactado
+    declarado no zip é confiável para isso porque o Python nunca lê além dele.
     """
     head = path.read_bytes()[:8192]
     if file_format is FileFormat.XLSX:
@@ -228,6 +233,12 @@ def check_signature(path: Path, file_format: FileFormat) -> None:
             with zipfile.ZipFile(path) as archive:
                 if any(n.lower().endswith("vbaproject.bin") for n in archive.namelist()):
                     raise IngestError("Spreadsheets with macros are not accepted.")
+                unpacked = sum(info.file_size for info in archive.infolist())
+                if max_unpacked_bytes is not None and unpacked > max_unpacked_bytes:
+                    raise IngestError(
+                        "The spreadsheet is too large once unpacked "
+                        f"(limit {max_unpacked_bytes // (1024 * 1024)} MB)."
+                    )
         except zipfile.BadZipFile as exc:
             raise IngestError("The file is not a valid .xlsx spreadsheet.") from exc
     elif file_format is FileFormat.PARQUET:

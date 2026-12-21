@@ -57,7 +57,13 @@ async def upload_dataset(
     settings: SettingsDep,
 ) -> DatasetRead:
     dataset = await service.create_dataset(
-        db, storage, user, project_id, file, settings.upload_max_bytes
+        db,
+        storage,
+        user,
+        project_id,
+        file,
+        settings.upload_max_bytes,
+        max_unpacked_bytes=settings.xlsx_max_unpacked_bytes,
     )
     # Agenda o processamento para logo depois de a resposta ser enviada.
     limits = Limits(max_rows=settings.dataset_max_rows, max_columns=settings.dataset_max_columns)
