@@ -259,7 +259,9 @@ describe("workspace", () => {
     );
     // A última análise já aparece na área de execução, e o dataset no contexto.
     const execution = screen.getByRole("region", { name: "Execution" });
-    expect(within(execution).getByText("Summary statistics")).toBeInTheDocument();
+    const timeline = within(execution).getByRole("list", { name: "Timeline" });
+    expect(within(timeline).getByText("Summary statistics")).toBeInTheDocument();
+    expect(within(execution).getByRole("region", { name: "Plan diagram" })).toBeInTheDocument();
     const context = screen.getByRole("region", { name: "Dataset" });
     expect(within(context).getByText("120")).toBeInTheDocument();
     expect(within(context).getByText("3.3% empty")).toBeInTheDocument();

@@ -1,8 +1,9 @@
 "use client";
 
 /**
- * Área "Execution" do workspace: as etapas da análise escolhida no chat,
- * atualizadas ao vivo pelos eventos (SSE) e, se eles falharem, por polling.
+ * Área "Execution" do workspace: a linha do tempo e o plano da análise
+ * escolhida no chat, atualizados ao vivo pelos eventos (SSE) e, se eles
+ * falharem, por polling.
  */
 import { Workflow } from "lucide-react";
 import Link from "next/link";
@@ -13,12 +14,9 @@ import { LoadingState } from "@/components/states/loading-state";
 import { isActive, useAnalysis } from "@/features/analyses/api";
 import { LiveIndicator, plannerText } from "@/features/analyses/analysis-view";
 import { useAnalysisEvents } from "@/features/analyses/events";
-import {
-  AGENT_LABEL,
-  AnalysisStatusBadge,
-  TaskStatusBadge,
-  TYPE_LABEL,
-} from "@/features/analyses/labels";
+import { AnalysisPlan } from "@/features/analyses/analysis-plan";
+import { ExecutionTimeline } from "@/features/analyses/execution-timeline";
+import { AnalysisStatusBadge, TYPE_LABEL } from "@/features/analyses/labels";
 
 function Execution({ analysisId }: { analysisId: string }) {
   const stream = useAnalysisEvents(analysisId);
@@ -61,23 +59,13 @@ function Execution({ analysisId }: { analysisId: string }) {
           {isActive(data) ? "The plan is being prepared." : "This analysis has no steps."}
         </p>
       ) : (
-        <ol className="grid gap-px overflow-hidden rounded-lg border border-border bg-border">
-          {tasks.map((task, index) => (
-            <li key={task.id} className="grid gap-1 bg-surface px-3 py-2.5">
-              <div className="flex items-start justify-between gap-3">
-                <span className="text-fg">
-                  <span className="text-fg-muted tabular">{index + 1}. </span>
-                  {task.title}
-                </span>
-                <TaskStatusBadge status={task.status} />
-              </div>
-              <span className="text-sm text-fg-muted">{AGENT_LABEL[task.agent] ?? task.agent}</span>
-              {task.status === "failed" && task.error_message ? (
-                <span className="text-sm text-danger">{task.error_message}</span>
-              ) : null}
-            </li>
-          ))}
-        </ol>
+        <>
+          <ExecutionTimeline tasks={tasks} events={stream.events} />
+          <div className="grid gap-2">
+            <h3 className="text-sm font-medium text-fg">Plan</h3>
+            <AnalysisPlan tasks={tasks} />
+          </div>
+        </>
       )}
 
       <Link
