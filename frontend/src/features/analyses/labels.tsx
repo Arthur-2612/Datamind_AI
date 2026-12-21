@@ -25,6 +25,14 @@ export const TYPE_DESCRIPTION: Record<AnalysisType, string> = {
     "Models that predict a column you choose, or groups of similar rows when you choose none.",
 };
 
+export const AGENT_DESCRIPTION: Record<string, string> = {
+  data_engineer: "Checks the structure and quality of the data before anything else runs.",
+  data_analyst: "Describes the data: statistics, frequent values, relationships and trends.",
+  statistician: "Tests whether differences and relationships are real, with effect sizes.",
+  anomaly_detector: "Finds rows that look unlike the rest and explains which columns stand out.",
+  ml_engineer: "Trains and compares predictive models, or groups similar rows.",
+};
+
 export const AGENT_LABEL: Record<string, string> = {
   data_engineer: "Data engineer",
   data_analyst: "Data analyst",

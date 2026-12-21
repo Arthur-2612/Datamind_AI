@@ -4,6 +4,23 @@
  */
 
 export interface paths {
+  "/api/v1/agents": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List Agent Stats */
+    get: operations["agents_list_agent_stats"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/analyses": {
     parameters: {
       query?: never;
@@ -511,6 +528,47 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
   schemas: {
+    /**
+     * Agent
+     * @description Os especialistas. Cada ferramenta pertence a um deles.
+     * @enum {string}
+     */
+    Agent: "data_engineer" | "data_analyst" | "statistician" | "anomaly_detector" | "ml_engineer";
+    /**
+     * AgentStats
+     * @description Números das tarefas da pessoa para um agente. Nada estimado: só contagens
+     *     e durações calculadas das datas gravadas em cada tarefa.
+     */
+    AgentStats: {
+      agent: components["schemas"]["Agent"];
+      /** Last Run At */
+      last_run_at: string | null;
+      /** Mean Duration Ms */
+      mean_duration_ms: number | null;
+      /** Median Duration Ms */
+      median_duration_ms: number | null;
+      /** Success Rate */
+      success_rate: number | null;
+      /** Tasks Completed */
+      tasks_completed: number;
+      /** Tasks Failed */
+      tasks_failed: number;
+      /** Tasks Skipped */
+      tasks_skipped: number;
+      /** Tools */
+      tools: components["schemas"]["AgentTool"][];
+    };
+    /** AgentTool */
+    AgentTool: {
+      /** Description */
+      description: string;
+      /** Heavy */
+      heavy: boolean;
+      /** Name */
+      name: string;
+      /** Title */
+      title: string;
+    };
     /**
      * AlertKind
      * @enum {string}
@@ -1274,6 +1332,53 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+  agents_list_agent_stats: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AgentStats"][];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Validation error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unexpected error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
   analyses_list_analyses: {
     parameters: {
       query?: never;
