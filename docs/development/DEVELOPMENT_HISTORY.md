@@ -300,7 +300,7 @@ fase. Nada é registrado aqui antes de ser verificado.
   `feature/event-stream`, `feature/conversations`, `feature/workspace`,
   `fix/event-stream-session`, `feature/execution-views`,
   `feature/agent-monitoring`, `feature/history`, `docs/phase-5` → `develop`
-- **Status:** concluída e aguardando aprovação do dono do projeto.
+- **Status:** concluída e aprovada pelo dono do projeto.
 
 ### Entregas
 - **ADR-0017:** eventos gravados no banco, SSE com consulta ao banco a cada
