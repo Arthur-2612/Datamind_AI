@@ -129,3 +129,17 @@ def test_signature_check_rejects_renamed_and_macro_files(tmp_path: Path) -> None
     binary.write_bytes(b"\x00\x01\x02")
     with pytest.raises(IngestError, match="text CSV"):
         check_signature(binary, FileFormat.CSV)
+
+
+def test_signature_check_rejects_zip_bombs(tmp_path: Path) -> None:
+    # 5 MB de zeros comprimem para poucos KB: o arquivo enviado é pequeno,
+    # mas descompactado passa do limite.
+    bomb = tmp_path / "bomb.xlsx"
+    with zipfile.ZipFile(bomb, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+        archive.writestr("xl/workbook.xml", "<workbook/>")
+        archive.writestr("xl/worksheets/sheet1.xml", b"0" * 5 * 1024 * 1024)
+    assert bomb.stat().st_size < 100 * 1024
+
+    with pytest.raises(IngestError, match="too large once unpacked"):
+        check_signature(bomb, FileFormat.XLSX, max_unpacked_bytes=1024 * 1024)
+    check_signature(bomb, FileFormat.XLSX, max_unpacked_bytes=10 * 1024 * 1024)
