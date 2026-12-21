@@ -307,6 +307,18 @@ erDiagram
 | `ml_models.input_schema` | Validar entrada de previsões (tipos e colunas). |
 | `datasets.checksum_sha256`, `error_message` | Detectar reenvio do mesmo arquivo e explicar falhas de ingest. |
 | `messages.analysis_id` | Ligar uma mensagem do chat à análise que ela iniciou. |
+| `ml_models.artifact_sha256` | Conferir o arquivo do modelo antes de abri-lo: um *pickle* executa código (ADR-0018). |
+| `ml_models.classes`, `training_rows` | Mostrar as classes possíveis e o tamanho do treino sem abrir o arquivo. |
+
+### Desvios da Fase 6 (ADR-0018)
+
+- **Sem tabela `reports`:** o relatório é a própria análise concluída
+  (`analyses.report` + resultados das tarefas). O PDF e o CSV são gerados a
+  cada download, sem arquivo guardado.
+- **`ml_models` sem `status`:** o modelo só tem um estado (pronto); a
+  exclusão lógica (`deleted_at`) cobre o resto.
+- `ml_models.name` é a coluna prevista; a versão cresce por projeto e nome,
+  contando os excluídos, então um número de versão nunca é reutilizado.
 
 ## 4. Constraints principais
 
