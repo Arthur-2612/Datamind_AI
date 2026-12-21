@@ -25,6 +25,7 @@ from app.core.middleware import (
     SecurityHeadersMiddleware,
 )
 from app.core.security import PasswordHasher
+from app.core.telemetry import configure_telemetry
 from app.database.session import create_engine, create_session_factory, ping_database
 from app.infrastructure.mailer import create_mailer
 from app.infrastructure.rate_limit import RateLimiter
@@ -81,6 +82,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         finally:
             await redis.aclose()
             await engine.dispose()
+            if app.state.tracer_provider is not None:
+                # Envia os spans que ainda estão na fila antes de desligar.
+                app.state.tracer_provider.shutdown()
             logger.info("app_stopped")
 
     app = FastAPI(
@@ -124,6 +128,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     app.add_middleware(SecurityHeadersMiddleware, hsts=settings.is_production)
     app.add_middleware(RequestContextMiddleware)
+
+    app.state.tracer_provider = configure_telemetry(app, settings)
 
     app.include_router(health.router)
     app.include_router(

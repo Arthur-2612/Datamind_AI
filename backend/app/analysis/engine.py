@@ -22,6 +22,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import pandas as pd
+from opentelemetry import trace
 from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
@@ -58,6 +59,9 @@ from app.schemas.analysis import ACTIVE_STATUSES, AnalysisStatus, TaskStatus
 from app.schemas.dataset import DatasetProfile
 
 logger = get_logger(__name__)
+# Sem coletor configurado o tracer não faz nada (custo zero). Os atributos dos
+# spans são só ids, nomes e status: nunca dados do usuário (ADR-0019).
+tracer = trace.get_tracer("datamind.analysis")
 
 INTERRUPTED = "The analysis stopped because the server restarted. Run it again."
 UNEXPECTED_TASK = "The task failed because of an unexpected error."
@@ -161,8 +165,11 @@ async def run_analysis(
         analysis = await db.get(Analysis, analysis_id)
         if analysis is None or analysis.status != AnalysisStatus.QUEUED:
             return  # já cancelada (ou rodando em outro lugar)
+        span_attributes = {"analysis.id": str(analysis.id), "analysis.type": analysis.analysis_type}
         try:
-            await _run(db, storage, llm, analysis)
+            with tracer.start_as_current_span("analysis.run", attributes=span_attributes) as span:
+                await _run(db, storage, llm, analysis)
+                span.set_attribute("analysis.status", analysis.status)
         except Exception:
             # Qualquer erro inesperado precisa virar "failed"; senão a análise
             # ficaria "running" para sempre.
@@ -261,7 +268,12 @@ async def _run(
         if await _cancel_requested(db, analysis):
             await _cancel_remaining(db, analysis, tasks)
             return
-        status = await _run_task(db, meter, analysis, item, task, data, status_by_key)
+        with tracer.start_as_current_span(
+            "analysis.task",
+            attributes={"task.key": task.key, "task.tool": task.tool, "task.agent": task.agent},
+        ) as span:
+            status = await _run_task(db, meter, analysis, item, task, data, status_by_key)
+            span.set_attribute("task.status", status.value)
         status_by_key[task.key] = status
 
     # Terminou com pelo menos um resultado? Então está "completed", mesmo que
