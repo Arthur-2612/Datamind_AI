@@ -8,11 +8,14 @@ from __future__ import annotations
 
 import uuid
 
-from fastapi import APIRouter, BackgroundTasks, Depends, Request, status
+from fastapi import APIRouter, BackgroundTasks, Depends, Header, Request, status
+from fastapi.responses import StreamingResponse
 
 from app.analysis import engine
+from app.analysis.stream import StreamLimits, event_stream, parse_last_event_id
 from app.api.deps import CurrentUser, DbSession, verify_csrf
 from app.api.v1.datasets import StorageDep
+from app.core.config import get_settings
 from app.core.errors import ErrorResponse
 from app.schemas.analysis import AnalysisCreate, AnalysisDetail, AnalysisRead
 from app.services import analyses as service
@@ -79,3 +82,39 @@ async def get_analysis(analysis_id: uuid.UUID, user: CurrentUser, db: DbSession)
 async def cancel_analysis(analysis_id: uuid.UUID, user: CurrentUser, db: DbSession) -> AnalysisRead:
     analysis = await service.cancel_analysis(db, user, analysis_id)
     return AnalysisRead.model_validate(analysis)
+
+
+@router.get(
+    "/analyses/{analysis_id}/events",
+    response_class=StreamingResponse,
+    responses={**_ERRORS, 200: {"content": {"text/event-stream": {}}}},
+)
+async def stream_events(
+    analysis_id: uuid.UUID,
+    request: Request,
+    user: CurrentUser,
+    db: DbSession,
+    last_event_id: str | None = Header(default=None),
+) -> StreamingResponse:
+    """Eventos da análise em tempo real (SSE), continuando do ``Last-Event-ID``."""
+    # A permissão é conferida antes de abrir o stream: análise alheia dá 404.
+    analysis = await service.get_analysis(db, user, analysis_id)
+    settings = get_settings()
+    limits = StreamLimits(
+        poll_seconds=settings.sse_poll_seconds,
+        heartbeat_seconds=settings.sse_heartbeat_seconds,
+        max_seconds=settings.sse_max_seconds,
+    )
+    stream = event_stream(
+        request.app.state.session_factory,
+        analysis.id,
+        parse_last_event_id(last_event_id),
+        limits,
+        request.is_disconnected,
+    )
+    return StreamingResponse(
+        stream,
+        media_type="text/event-stream",
+        # Sem cache e sem acumular no proxy: cada evento sai na hora.
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+    )

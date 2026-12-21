@@ -82,6 +82,14 @@ class Settings(BaseSettings):
     heavy_tool_timeout_seconds: float = Field(default=300, gt=0)
     heavy_tool_max_rows: int = Field(default=100_000, ge=100)
 
+    # --- Eventos ao vivo (SSE, ADR-0017) -----------------------------------
+    # De quanto em quanto tempo o stream procura eventos novos no banco.
+    sse_poll_seconds: float = Field(default=1.0, gt=0)
+    # Comentário vazio que mantém proxies com a conexão aberta.
+    sse_heartbeat_seconds: float = Field(default=15.0, gt=0)
+    # Duração máxima de uma conexão; o navegador reconecta e continua.
+    sse_max_seconds: float = Field(default=1_800.0, gt=0)
+
     # --- LLM ---------------------------------------------------------------
     llm_default_model: str | None = None
     gemini_api_key: SecretStr | None = None

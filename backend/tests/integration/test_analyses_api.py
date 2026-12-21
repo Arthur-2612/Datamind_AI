@@ -18,6 +18,7 @@ from sqlalchemy import select, update
 
 from app.analysis import engine
 from app.analysis.plan import ExecutionPlan, PlannedTask
+from app.core.config import get_settings
 from app.models import Analysis, AnalysisEvent
 from tests.fake_llm import FakeLlm
 from tests.integration.helpers import csrf_headers, register
@@ -443,6 +444,61 @@ async def test_interrupted_analyses_are_marked_failed(api: httpx.AsyncClient, ap
     assert analysis["status"] == "failed"
     assert analysis["error_message"] == engine.INTERRUPTED
     assert (await events(app, analysis_id))[-1][1] == "analysis.failed"
+
+
+def sse_ids(body: str) -> list[int]:
+    return [int(line[4:]) for line in body.splitlines() if line.startswith("id: ")]
+
+
+async def test_event_stream_replays_and_closes_when_finished(
+    api: httpx.AsyncClient, app: FastAPI
+) -> None:
+    await register(api)
+    analysis_id = (await start(api, await ready_dataset(api))).json()["id"]
+    total = len(await events(app, analysis_id))
+
+    response = await api.get(f"/api/v1/analyses/{analysis_id}/events")
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith("text/event-stream")
+    assert response.headers["cache-control"] == "no-cache"
+    assert response.text.startswith("retry: 3000")
+    assert sse_ids(response.text) == list(range(1, total + 1))
+    assert "event: analysis.completed" in response.text
+
+    # Reconexão: só o que veio depois do último evento recebido.
+    resumed = await api.get(
+        f"/api/v1/analyses/{analysis_id}/events", headers={"Last-Event-ID": "3"}
+    )
+    assert sse_ids(resumed.text) == list(range(4, total + 1))
+
+
+async def test_event_stream_sends_heartbeats_and_stops_at_the_time_limit(
+    api: httpx.AsyncClient, app: FastAPI, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    await register(api)
+    analysis_id = (await start(api, await ready_dataset(api))).json()["id"]
+    async with app.state.session_factory() as db:
+        await db.execute(update(Analysis).values(status="running"))
+        await db.commit()
+    settings = get_settings()
+    monkeypatch.setattr(settings, "sse_poll_seconds", 0.01)
+    monkeypatch.setattr(settings, "sse_heartbeat_seconds", 0.02)
+    monkeypatch.setattr(settings, "sse_max_seconds", 0.2)
+
+    response = await api.get(
+        f"/api/v1/analyses/{analysis_id}/events", headers={"Last-Event-ID": "999"}
+    )
+    # Nenhum evento novo: só heartbeats, até o limite de tempo fechar o stream.
+    assert sse_ids(response.text) == []
+    assert ": heartbeat" in response.text
+
+
+async def test_event_stream_is_private(api: httpx.AsyncClient) -> None:
+    await register(api, email="ana@example.com")
+    analysis_id = (await start(api, await ready_dataset(api))).json()["id"]
+    api.cookies.clear()
+    await register(api, email="bruno@example.com", name="Bruno")
+    assert (await api.get(f"/api/v1/analyses/{analysis_id}/events")).status_code == 404
 
 
 async def test_one_running_analysis_per_dataset(api: httpx.AsyncClient, app: FastAPI) -> None:
