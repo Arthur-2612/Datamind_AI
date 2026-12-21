@@ -6,7 +6,7 @@
  * Enquanto a análise roda, os dados são buscados de novo a cada 2 segundos
  * (veja api.ts), então as tarefas mudam de "Waiting" para "Done" sozinhas.
  */
-import { ArrowLeft, CircleAlert, Info, Sparkles, Square } from "lucide-react";
+import { ArrowLeft, CircleAlert, FileText, Info, Sparkles, Square } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 
@@ -64,7 +64,7 @@ function Notice({ tone, children }: { tone: "info" | "danger"; children: React.R
   );
 }
 
-function Interpretation({ task, model }: { task: AnalysisTask; model: string | null }) {
+export function Interpretation({ task, model }: { task: AnalysisTask; model: string | null }) {
   if (task.interpretation) {
     return (
       <div className="grid gap-1 border-l-2 border-primary pl-4">
@@ -351,7 +351,18 @@ export function AnalysisView({ analysisId }: { analysisId: string }) {
               {active ? <LiveIndicator state={stream.state} /> : null}
             </span>
           }
-          actions={active ? <CancelButton analysisId={data.id} /> : null}
+          actions={
+            active ? (
+              <CancelButton analysisId={data.id} />
+            ) : data.status === "completed" && data.report ? (
+              <Button asChild variant="secondary" size="sm">
+                <Link href={`/reports/${data.id}`}>
+                  <FileText aria-hidden />
+                  Open report
+                </Link>
+              </Button>
+            ) : null
+          }
         />
       </div>
 
