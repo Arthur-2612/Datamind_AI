@@ -1,7 +1,6 @@
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
-import { registerViaUi, uniqueEmail } from "./helpers";
+import { accessibilityViolations, registerViaUi, uniqueEmail } from "./helpers";
 
 // Mesmo arquivo do teste de datasets: preco 10, 20, 30, 40 -> média 25,
 // desvio padrão amostral 12.91. Sem modelo de linguagem, o plano é o template.
@@ -64,8 +63,7 @@ test("run an exploratory analysis and read numbers computed by the server", asyn
   await histogram.getByText("Chart data as a table").click();
   await expect(histogram.getByRole("columnheader", { name: "preco (bin center)" })).toBeVisible();
 
-  const accessibility = await new AxeBuilder({ page }).analyze();
-  expect(accessibility.violations).toEqual([]);
+  expect(await accessibilityViolations(page)).toEqual([]);
 
   // 7. Os eventos passam pelo servidor do Next.js sem compressão: com gzip,
   //    o stream inteiro seria acumulado e nada chegaria ao vivo.

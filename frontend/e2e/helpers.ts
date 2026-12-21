@@ -1,3 +1,4 @@
+import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page } from "@playwright/test";
 
 export const PASSWORD = "a long and unusual passphrase";
@@ -19,4 +20,18 @@ export async function signOut(page: Page) {
   await page.getByRole("button", { name: /Account menu/ }).click();
   await page.getByRole("menuitem", { name: "Sign out" }).click();
   await expect(page).toHaveURL(/\/login$/);
+}
+
+/**
+ * Violações de acessibilidade da página (axe).
+ *
+ * Um aviso (toast) que está saindo da tela fica semitransparente durante a
+ * animação; se o axe medir nesse instante, acusa contraste baixo de um texto
+ * que já está indo embora. Por isso ele fica de fora da verificação.
+ */
+export async function accessibilityViolations(page: Page) {
+  const results = await new AxeBuilder({ page })
+    .exclude('[data-sonner-toast][data-removed="true"]')
+    .analyze();
+  return results.violations;
 }
