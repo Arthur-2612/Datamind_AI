@@ -17,7 +17,10 @@ pesada roda num **processo filho**:
   protege é o cálculo (treino de modelos), que é onde a memória pode
   explodir;
 - o pai espera até um tempo limite; passou disso, mata o filho (``kill``);
-- só um processo pesado roda por vez na API inteira (um semáforo).
+- só um processo pesado roda por vez na API inteira (um semáforo);
+- se a ferramenta treinou um modelo para guardar (ADR-0018), o **filho**
+  grava o arquivo no caminho escolhido pelo servidor e devolve só a
+  descrição e o hash. O modelo em si nunca atravessa o "cano".
 
 O pai chama ``run_heavy`` dentro de uma thread (``asyncio.to_thread``) para
 que a espera não trave o loop de eventos da API.
@@ -39,6 +42,7 @@ from threadpoolctl import threadpool_limits
 
 from app.analysis.results import ToolResult
 from app.analysis.tools.base import Params, ToolError, sample_rows
+from app.ml.artifacts import SavedModel, save_model
 
 try:  # ``resource`` só existe em Linux e macOS
     import resource
@@ -94,6 +98,7 @@ def _child(
     params: dict[str, Any],
     parquet_path: str,
     limits: HeavyLimits,
+    model_path: str | None,
 ) -> None:
     """Roda dentro do processo filho e devolve o resultado pelo "cano" (pipe)."""
     try:
@@ -105,7 +110,12 @@ def _child(
             result = run(frame, params_type.model_validate(params))
         if note:
             result.notes.append(note)
-        conn.send(("ok", result.model_dump(mode="json")))
+        saved = None
+        if model_path is not None and result._model_to_save is not None:
+            to_save = result._model_to_save
+            sha256 = save_model(to_save.pipeline, Path(model_path))
+            saved = SavedModel(info=to_save.info, sha256=sha256).model_dump(mode="json")
+        conn.send(("ok", {"result": result.model_dump(mode="json"), "saved_model": saved}))
     except ToolError as exc:
         conn.send(("tool_error", str(exc)))
     except MemoryError:
@@ -121,8 +131,13 @@ def run_heavy(
     params: Params,
     parquet_path: Path,
     limits: HeavyLimits,
+    model_path: Path | None = None,
 ) -> ToolResult:
-    """Executa a ferramenta num processo filho. Erros viram ``ToolError``."""
+    """Executa a ferramenta num processo filho. Erros viram ``ToolError``.
+
+    Com ``model_path``, um modelo entregue pela ferramenta é gravado ali e
+    descrito em ``result._saved_model``.
+    """
     with _ONE_AT_A_TIME:
         receiver, sender = _CONTEXT.Pipe(duplex=False)
         process = _CONTEXT.Process(
@@ -134,6 +149,7 @@ def run_heavy(
                 params.model_dump(mode="json"),
                 str(parquet_path),
                 limits,
+                str(model_path) if model_path is not None else None,
             ),
             daemon=True,  # se a API cair, o filho cai junto
         )
@@ -153,7 +169,10 @@ def run_heavy(
             receiver.close()
 
     if kind == "ok":
-        return ToolResult.model_validate(payload)
+        result = ToolResult.model_validate(payload["result"])
+        if payload["saved_model"] is not None:
+            result._saved_model = SavedModel.model_validate(payload["saved_model"])
+        return result
     if kind == "tool_error":
         raise ToolError(payload)
     raise RuntimeError(payload)  # erro inesperado: o motor registra e mostra UNEXPECTED
