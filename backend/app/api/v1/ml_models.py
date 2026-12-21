@@ -5,14 +5,20 @@ from __future__ import annotations
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, Depends, File, Query, UploadFile, status
 
-from app.api.deps import CurrentUser, DbSession, verify_csrf
+from app.api.deps import CurrentUser, DbSession, SettingsDep, verify_csrf
 from app.api.v1.analyses import MAX_PAGE
 from app.api.v1.datasets import StorageDep
 from app.core.errors import ErrorResponse
-from app.schemas.ml_model import ModelRead
+from app.schemas.ml_model import (
+    BatchPredictionResult,
+    ModelRead,
+    PredictionRequest,
+    PredictionResult,
+)
 from app.services import ml_models as service
+from app.services import predictions
 
 router = APIRouter(tags=["models"])
 
@@ -49,3 +55,52 @@ async def delete_model(
     model_id: uuid.UUID, user: CurrentUser, db: DbSession, storage: StorageDep
 ) -> None:
     await service.delete_model(db, storage, user, model_id)
+
+
+@router.post(
+    "/models/{model_id}/predict",
+    response_model=PredictionResult,
+    responses={**_ERRORS, 409: {"model": ErrorResponse}, 422: {"model": ErrorResponse}},
+    dependencies=[Depends(verify_csrf)],
+)
+async def predict(
+    model_id: uuid.UUID,
+    data: PredictionRequest,
+    user: CurrentUser,
+    db: DbSession,
+    storage: StorageDep,
+) -> PredictionResult:
+    """Previsão de um registro. Nada é gravado: repetir dá o mesmo resultado."""
+    return await predictions.predict_record(db, storage, user, model_id, data.values)
+
+
+@router.post(
+    "/models/{model_id}/predict/batch",
+    response_model=BatchPredictionResult,
+    responses={
+        **_ERRORS,
+        409: {"model": ErrorResponse},
+        413: {"model": ErrorResponse},
+        422: {"model": ErrorResponse},
+    },
+    dependencies=[Depends(verify_csrf)],
+)
+async def predict_batch(
+    model_id: uuid.UUID,
+    file: Annotated[UploadFile, File(description="CSV with the model's columns")],
+    user: CurrentUser,
+    db: DbSession,
+    storage: StorageDep,
+    settings: SettingsDep,
+) -> BatchPredictionResult:
+    """Previsões para cada linha de um CSV (UTF-8, com cabeçalho)."""
+    limit = settings.predict_max_bytes
+    # Lê só até o limite + 1 byte: basta para saber se passou, sem carregar o resto.
+    content = await file.read(limit + 1)
+    if len(content) > limit:
+        raise predictions.PredictionFileTooLargeError(
+            f"The file is larger than {limit // (1024 * 1024)} MB."
+        )
+    return await predictions.predict_batch(
+        db, storage, user, model_id, content, settings.predict_max_rows
+    )
