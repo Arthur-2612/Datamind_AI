@@ -7,7 +7,7 @@ Anomaly Detection, Visualization e Report), coordenada por um Orchestrator,
 executa cálculos reais em Python e entrega resultados verificáveis, gráficos e
 relatórios.
 
-> **Status:** Fase 6 (relatórios e modelos) concluída, aguardando aprovação. Já funcionam: cadastro, login e sessões; projetos; envio de CSV,
+> **Status:** Fase 6 (relatórios e modelos) concluída e aprovada. Já funcionam: cadastro, login e sessões; projetos; envio de CSV,
 > XLSX, Parquet e JSON com perfil de cada coluna; análises exploratórias, de
 > qualidade, estatísticas (testes de hipótese com tamanho de efeito), de
 > anomalias e de machine learning (comparação de modelos ou agrupamento),

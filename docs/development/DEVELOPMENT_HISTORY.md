@@ -383,7 +383,7 @@ fase. Nada é registrado aqui antes de ser verificado.
 - **Branches:** `docs/*` (ADR-0018), `feature/report-export`,
   `feature/reports-ui`, `fix/report-route-format`, `feature/model-registry`,
   `feature/predictions`, `feature/models-ui`, `docs/phase-6` → `develop`
-- **Status:** concluída, aguardando aprovação do dono do projeto.
+- **Status:** concluída e aprovada pelo dono do projeto.
 
 ### Entregas
 - **ADR-0018:** relatório = análise concluída (sem tabela `reports`), PDF
