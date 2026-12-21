@@ -26,6 +26,7 @@ import {
   type AnalysisDetail,
   type AnalysisTask,
 } from "./api";
+import { useAnalysisEvents, type StreamState } from "./events";
 import { AGENT_LABEL, AnalysisStatusBadge, TaskStatusBadge, TYPE_LABEL } from "./labels";
 import { ReportView } from "./report-view";
 import { ToolResultView } from "./tool-result";
@@ -170,8 +171,25 @@ function CancelButton({ analysisId }: { analysisId: string }) {
   );
 }
 
+/** Diz como a página está se atualizando enquanto a análise roda. */
+export function LiveIndicator({ state }: { state: StreamState }) {
+  if (state === "live") {
+    return (
+      <span className="inline-flex items-center gap-1.5">
+        <span aria-hidden className="size-2 rounded-full bg-success" />
+        Live updates
+      </span>
+    );
+  }
+  if (state === "fallback") return <span>Checking for updates every 2 seconds</span>;
+  if (state === "connecting") return <span>Connecting to live updates…</span>;
+  return null;
+}
+
 export function AnalysisView({ analysisId }: { analysisId: string }) {
-  const analysis = useAnalysis(analysisId);
+  const stream = useAnalysisEvents(analysisId);
+  // Com os eventos ao vivo funcionando, não precisa consultar a cada 2 s.
+  const analysis = useAnalysis(analysisId, { poll: stream.state !== "live" });
 
   if (analysis.isPending) {
     return (
@@ -225,6 +243,7 @@ export function AnalysisView({ analysisId }: { analysisId: string }) {
               <span>
                 {data.project_name}, started {formatRelativeTime(data.created_at)}
               </span>
+              {active ? <LiveIndicator state={stream.state} /> : null}
             </span>
           }
           actions={active ? <CancelButton analysisId={data.id} /> : null}

@@ -13,6 +13,12 @@ vi.mock("./api", async (importOriginal) => ({
   useCancelAnalysis: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }));
 
+// Os eventos ao vivo têm testes próprios (events.test.tsx).
+vi.mock("./events", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./events")>()),
+  useAnalysisEvents: () => ({ events: [], state: "live" }),
+}));
+
 function task(overrides: Partial<AnalysisTask>): AnalysisTask {
   return {
     id: crypto.randomUUID(),
