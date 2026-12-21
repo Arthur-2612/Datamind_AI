@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   describeUserAgent,
   formatBytes,
+  formatDuration,
   formatNumber,
   formatPercent,
   formatRelativeTime,
@@ -65,5 +66,18 @@ describe("formatPercent", () => {
   it("keeps one decimal", () => {
     expect(formatPercent(12.345)).toBe("12.3%");
     expect(formatPercent(100)).toBe("100%");
+  });
+});
+
+describe("formatDuration", () => {
+  it.each([
+    [0, "0 ms"],
+    [850.4, "850 ms"],
+    [4200, "4.2 s"],
+    [12_400, "12 s"],
+    [125_000, "2 min 5 s"],
+    [120_000, "2 min"],
+  ])("%s ms -> %s", (ms, expected) => {
+    expect(formatDuration(ms)).toBe(expected);
   });
 });
