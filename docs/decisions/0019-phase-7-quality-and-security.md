@@ -1,6 +1,6 @@
 # ADR-0019 — Qualidade e segurança da Fase 7
 
-- **Status:** Proposta
+- **Status:** Aceita (aprovada pelo dono do projeto em 2026-12-21)
 - **Data:** 2026-12-21
 
 ## Contexto

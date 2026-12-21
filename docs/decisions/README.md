@@ -20,7 +20,7 @@
 | [0016](0016-phase-4-specialists.md)            | Especialistas da Fase 4 com o motor simples                                         | Aceita                                |
 | [0017](0017-phase-5-execution-experience.md)   | Experiência de execução da Fase 5: eventos, conversas e workspace                   | Aceita                                |
 | [0018](0018-phase-6-reports-and-models.md)     | Relatórios e modelos da Fase 6: PDF/CSV, registro de modelos e previsões            | Aceita                                |
-| [0019](0019-phase-7-quality-and-security.md)   | Qualidade e segurança da Fase 7: retenção, rate limiting, tokens e custo, avaliação | Proposta                              |
+| [0019](0019-phase-7-quality-and-security.md)   | Qualidade e segurança da Fase 7: retenção, rate limiting, tokens e custo, avaliação | Aceita                                |
 
 Novas decisões usam [0000-template.md](0000-template.md). Uma ADR aceita não é
 editada para mudar a decisão: cria-se outra que a substitui.
