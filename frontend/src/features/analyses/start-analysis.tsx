@@ -28,7 +28,7 @@ import { useStartAnalysis, type AnalysisType } from "./api";
 import { TYPE_DESCRIPTION, TYPE_LABEL } from "./labels";
 
 export const QUESTION_MAX_LENGTH = 1000;
-const TYPES: readonly AnalysisType[] = [
+export const ANALYSIS_TYPES: readonly AnalysisType[] = [
   "exploratory",
   "data_quality",
   "statistical",
@@ -36,7 +36,7 @@ const TYPES: readonly AnalysisType[] = [
   "machine_learning",
 ];
 // Os mesmos tipos de coluna que o backend aceita como alvo.
-const TARGET_KINDS: readonly ColumnProfile["kind"][] = ["numeric", "categorical", "boolean"];
+export const TARGET_KINDS: readonly ColumnProfile["kind"][] = ["numeric", "categorical", "boolean"];
 
 export function StartAnalysis({
   datasetId,
@@ -75,7 +75,7 @@ export function StartAnalysis({
       <fieldset className="grid gap-2">
         <legend className="mb-2 font-medium text-fg">What should DataMind look at?</legend>
         <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-          {TYPES.map((value) => (
+          {ANALYSIS_TYPES.map((value) => (
             <label
               key={value}
               className={cn(

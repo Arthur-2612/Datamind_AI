@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, Database } from "lucide-react";
+import { ArrowLeft, Database, MessagesSquare } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
@@ -8,6 +8,7 @@ import { PageHeader } from "@/components/layout/page-header";
 import { EmptyState } from "@/components/states/empty-state";
 import { ErrorState } from "@/components/states/error-state";
 import { LoadingState } from "@/components/states/loading-state";
+import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useDatasets } from "@/features/datasets/api";
 import { DatasetList } from "@/features/datasets/dataset-list";
@@ -96,7 +97,15 @@ export function ProjectView({ projectId }: { projectId: string }) {
           title={project.data.name}
           description={project.data.description ?? undefined}
           actions={
-            <ProjectActions project={project.data} onDeleted={() => router.push("/projects")} />
+            <div className="flex flex-wrap items-center gap-2">
+              <Button asChild>
+                <Link href={`/projects/${projectId}/workspace`}>
+                  <MessagesSquare aria-hidden />
+                  Open workspace
+                </Link>
+              </Button>
+              <ProjectActions project={project.data} onDeleted={() => router.push("/projects")} />
+            </div>
           }
         />
       </div>
