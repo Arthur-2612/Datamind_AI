@@ -1,6 +1,6 @@
 from fastapi import APIRouter
 
-from app.api.v1 import analyses, auth, datasets, projects, system, users
+from app.api.v1 import analyses, auth, conversations, datasets, projects, system, users
 
 api_router = APIRouter()
 api_router.include_router(system.router)
@@ -9,3 +9,4 @@ api_router.include_router(users.router)
 api_router.include_router(projects.router)
 api_router.include_router(datasets.router)
 api_router.include_router(analyses.router)
+api_router.include_router(conversations.router)

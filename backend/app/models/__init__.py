@@ -2,6 +2,7 @@
 
 from app.models.analysis import Analysis, AnalysisEvent, AnalysisTask
 from app.models.audit import AuditLog
+from app.models.conversation import Conversation, Message
 from app.models.dataset import Dataset, DatasetVersion
 from app.models.project import Project
 from app.models.user import PasswordResetToken, User, UserSession
@@ -11,8 +12,10 @@ __all__ = [
     "AnalysisEvent",
     "AnalysisTask",
     "AuditLog",
+    "Conversation",
     "Dataset",
     "DatasetVersion",
+    "Message",
     "PasswordResetToken",
     "Project",
     "User",
