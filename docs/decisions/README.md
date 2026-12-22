@@ -22,6 +22,7 @@
 | [0018](0018-phase-6-reports-and-models.md)     | Relatórios e modelos da Fase 6: PDF/CSV, registro de modelos e previsões            | Aceita                                |
 | [0019](0019-phase-7-quality-and-security.md)   | Qualidade e segurança da Fase 7: retenção, rate limiting, tokens e custo, avaliação | Aceita                                |
 | [0020](0020-data-cleaning-and-versions.md)     | Limpeza de dados com novas versões do dataset                                       | Aceita                                |
+| [0021](0021-production-docker.md)              | Docker de produção: endurecimento, limites, HTTPS com Caddy, backup e restauração   | Proposta                              |
 
 Novas decisões usam [0000-template.md](0000-template.md). Uma ADR aceita não é
 editada para mudar a decisão: cria-se outra que a substitui.
