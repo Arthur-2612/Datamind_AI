@@ -636,3 +636,88 @@ fase. Nada é registrado aqui antes de ser verificado.
 - Uma lista de passos dentro da descrição do diálogo (`<p>`) seria HTML
   inválido; o diálogo de confirmação ganhou uma área para conteúdo extra.
 
+## Fase 8 — Docker de produção
+
+- **Status:** implementada e aprovada pelo dono do projeto.
+
+### Entregas
+
+- **ADR-0021** (aceita): complemento `docker-compose.prod.yml`, Caddy para o
+  HTTPS, backup e restauração por scripts e a stack de produção testada na
+  CI.
+- **Complemento de produção** (8.1, 8.2): todos os serviços `read_only`, com
+  `cap_drop: ALL`, `no-new-privileges`, limites de memória, CPU e processos
+  (variáveis `*_MEMORY_LIMIT` e `*_CPUS`) e logs `json-file` de 5 × 10 MB.
+  O PostgreSQL recebe só `CHOWN`, `DAC_OVERRIDE`, `FOWNER`, `SETGID` e
+  `SETUID`; o Caddy só `NET_BIND_SERVICE`; o Redis roda como `redis` com
+  `maxmemory 128mb` e `allkeys-lru`. `/tmp` (e `/app/.next/cache`,
+  `/var/run/postgresql`) em tmpfs; `XDG_CACHE_HOME=/tmp/cache` para o
+  WeasyPrint. `FRONTEND_BASE_URL` e `CORS_ORIGINS` viram `https://DOMAIN`.
+- **Caddy** (`infrastructure/caddy/Caddyfile`): único serviço publicado (80,
+  443 e 443/udp), certificado do Let's Encrypt para `DOMAIN` ou da CA
+  interna para `localhost`, HSTS, sem o cabeçalho `Server`, SSE sem buffer.
+- **Scripts** (8.3): `backup.sh` (banco com `pg_dump --format=custom`,
+  depois o volume `storage` em `.tar.gz`, depois `SHA256SUMS`; pasta 700 e
+  arquivos 600; `/backups/` no `.gitignore`), `restore.sh` (confere os
+  checksums, pede confirmação ou `--yes`, recria o banco e carrega numa
+  transação só, troca o `storage`, sobe tudo) e `smoke-test.sh` (HTTP →
+  HTTPS, cabeçalhos de segurança, `/health/ready`, páginas internas pedem
+  login).
+- **CI** (8.4): o job Docker sobe com o complemento e `DOMAIN=localhost`,
+  roda o teste de fumaça por HTTPS, confere com `docker inspect` que todos os
+  containers estão `read_only`, sem capabilities e com limite de memória e
+  que a API e o frontend não rodam como root, cria uma conta (com um
+  `X-Forwarded-For` falso que não pode aparecer na sessão), faz o backup,
+  apaga os volumes, restaura e entra com a conta.
+- **Documentação:** `docs/operations/` (`deploy.md`, `backup-restore.md`,
+  `upgrade.md`, `variables.md`), `.env.example`, README e o capítulo
+  `docs/aprendizado/fase-8.md`.
+
+### Verificação
+
+- Um _daemon_ Docker ligado no ambiente de desenvolvimento rodou a stack de
+  produção completa (imagens construídas aqui; só para o teste local, o
+  Dockerfile recebeu a CA do proxy deste ambiente e o `uv` instalado, sem
+  mudar os arquivos do repositório).
+- Teste de fumaça por HTTPS passando; `docker inspect`: os cinco containers
+  com `ReadonlyRootfs=true`, `CapDrop=[ALL]`, limites de memória (4 GB, 1 GB,
+  512 MB, 256 MB, 256 MB), `no-new-privileges`, limite de processos (256,
+  200, 100, 100, 50) e log `json-file` 10m × 5; API e frontend com uid 10001, Redis como `redis`.
+- Com o sistema de arquivos só de leitura funcionaram: upload e ingestão de
+  um CSV, uma limpeza criando a versão 2, um PDF do WeasyPrint e um processo
+  `spawn` (o das ferramentas pesadas). `touch /app/teste` falha com
+  "Read-only file system"; `touch /tmp/teste` funciona.
+- Login com `X-Forwarded-For: 203.0.113.9`: a sessão guardou o endereço
+  real (`172.18.0.1`), não o falso.
+- Backup → `down --volumes` → `up` → restauração: a conta entra de novo, a
+  versão 1 do dataset volta com 3 linhas e a versão 2 com 2. Um backup com
+  um byte a mais no `.tar.gz` é recusado pelo `sha256sum` antes de mexer em
+  qualquer coisa; responder "no" na confirmação cancela.
+- Os passos do job Docker da CI, extraídos do próprio `ci.yml`, passaram
+  todos aqui a partir de um `.env` novo; `actionlint` sem avisos no
+  workflow.
+- CI do GitHub Actions em `develop` (commit `5ad2a60`): os seis jobs verdes
+  (backend, frontend, tipos da API, segurança, E2E e "Docker Compose stack
+  (production)", com o backup e a restauração de verdade).
+
+### Problemas encontrados e corrigidos
+
+- O Compose recusa `pids_limit` junto com `deploy.resources.limits`; o
+  limite de processos foi para `deploy.resources.limits.pids`.
+- O Caddy tentava instalar a CA interna no sistema e falhava no container só
+  de leitura; o `Caddyfile` ganhou `skip_install_trust`.
+- O primeiro push do job da CI usava `${{ runner.temp }}` no `env` do job,
+  onde esse contexto não existe: o GitHub recusou o workflow e não rodou
+  nenhum job. Os caminhos passaram a ser definidos num passo
+  (`$RUNNER_TEMP` → `$GITHUB_ENV`).
+
+### Diferenças em relação ao texto da ADR-0021
+
+- A restauração apaga e recria o banco (`dropdb`/`createdb`) e roda
+  `pg_restore --single-transaction`, em vez de `pg_restore --clean`: assim
+  uma falha no meio não deixa o banco pela metade.
+- O backup do `storage` roda o `tar` num container temporário da API com o
+  volume montado como no serviço, não só para leitura.
+- Além do previsto: `smoke-test.sh` (usado pela CI e por quem instala) e a
+  verificação do `X-Forwarded-For` falso.
+

@@ -62,3 +62,6 @@ dump.rdb
 
 # Relatórios da avaliação dos agentes (gerados por python -m app.evals)
 backend/evals/results/
+
+# Backups made by infrastructure/scripts/backup.sh: real user data.
+/backups/

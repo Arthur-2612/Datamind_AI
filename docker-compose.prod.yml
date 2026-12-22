@@ -1,0 +1,136 @@
+# DataMind AI: complemento para produção (ADR-0021).
+#
+# Completa o docker-compose.yml; nunca é usado sozinho:
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+# Ou ponha COMPOSE_FILE=docker-compose.yml:docker-compose.prod.yml no .env e
+# use só "docker compose". Veja docs/operations/deploy.md.
+#
+# O que acrescenta: containers só de leitura e sem poderes extras do Linux,
+# limites de CPU e memória, logs com tamanho máximo e o Caddy para o HTTPS.
+
+# Em todos os serviços: o sistema de arquivos do container não muda (só os
+# volumes e o tmpfs aceitam escrita), sem capabilities do Linux e sem ganho
+# de privilégio.
+x-hardening: &hardening
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  logging:
+    driver: json-file
+    options:
+      max-size: 10m
+      max-file: "5"
+
+x-backend-prod-env: &backend-prod-env
+  # Atrás do Caddy, o site é HTTPS no DOMAIN.
+  FRONTEND_BASE_URL: https://${DOMAIN:-localhost}
+  CORS_ORIGINS: https://${DOMAIN:-localhost}
+  COOKIE_SECURE: "true"
+  # O WeasyPrint guarda um cache de fontes; o único lugar gravável é o /tmp.
+  XDG_CACHE_HOME: /tmp/cache
+
+services:
+  postgres:
+    <<: *hardening
+    # O entrypoint começa como root para preparar a pasta de dados e depois
+    # passa para o usuário "postgres"; estas são as capabilities de que precisa.
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
+    tmpfs: [/tmp, /var/run/postgresql]
+    deploy:
+      resources:
+        limits:
+          pids: 200
+          memory: ${POSTGRES_MEMORY_LIMIT:-1g}
+          cpus: "${POSTGRES_CPUS:-1}"
+
+  redis:
+    <<: *hardening
+    # Já começa com o usuário "redis" da imagem, então não precisa de nenhuma.
+    user: redis
+    # Só guarda contadores dos limites de uso: cheio, descarta os mais antigos.
+    command:
+      - redis-server
+      - --save
+      - ""
+      - --appendonly
+      - "no"
+      - --maxmemory
+      - 128mb
+      - --maxmemory-policy
+      - allkeys-lru
+    tmpfs: [/tmp]
+    deploy:
+      resources:
+        limits:
+          pids: 50
+          memory: ${REDIS_MEMORY_LIMIT:-256m}
+          cpus: "0.5"
+
+  migrate:
+    <<: *hardening
+    environment: *backend-prod-env
+    tmpfs: [/tmp]
+    deploy:
+      resources:
+        limits:
+          pids: 50
+          memory: 512m
+          cpus: "1"
+
+  api:
+    <<: *hardening
+    environment: *backend-prod-env
+    # O /dev/shm continua disponível (o Docker o monta à parte) e o processo
+    # isolado das ferramentas pesadas usa ele. HEAVY_TOOL_MEMORY_MB precisa
+    # caber dentro do limite de memória.
+    tmpfs: [/tmp]
+    deploy:
+      resources:
+        limits:
+          pids: 256
+          memory: ${API_MEMORY_LIMIT:-4g}
+          cpus: "${API_CPUS:-2}"
+
+  frontend:
+    <<: *hardening
+    # Só o Caddy é publicado; o frontend fica na rede interna.
+    ports: !reset []
+    tmpfs: [/tmp, /app/.next/cache]
+    deploy:
+      resources:
+        limits:
+          pids: 100
+          memory: ${FRONTEND_MEMORY_LIMIT:-512m}
+          cpus: "${FRONTEND_CPUS:-1}"
+
+  caddy:
+    <<: *hardening
+    image: caddy:2-alpine
+    restart: unless-stopped
+    # Portas abaixo de 1024 precisam desta capability.
+    cap_add: [NET_BIND_SERVICE]
+    environment:
+      DOMAIN: ${DOMAIN:-localhost}
+    ports:
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+      - "${HTTPS_PORT:-443}:443/udp" # HTTP/3
+    volumes:
+      - ./infrastructure/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      # Certificados e chaves: guardados para não pedir novos a cada reinício.
+      - caddy-data:/data
+      - caddy-config:/config
+    tmpfs: [/tmp]
+    depends_on:
+      frontend:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          pids: 100
+          memory: 256m
+          cpus: "0.5"
+
+volumes:
+  caddy-data:
+  caddy-config:

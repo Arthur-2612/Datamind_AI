@@ -213,27 +213,85 @@ jobs:
           retention-days: 7
 
   docker:
-    name: Docker Compose stack
+    # A stack de produção (ADR-0021): containers endurecidos, HTTPS pelo Caddy
+    # com a CA interna (DOMAIN=localhost) e um backup restaurado de verdade.
+    name: Docker Compose stack (production)
     runs-on: ubuntu-latest
     needs: [backend, frontend]
     steps:
       - uses: actions/checkout@v7
+      - name: Paths for the test files
+        # O contexto "runner" não existe no env do job; os caminhos vão por aqui.
+        run: |
+          {
+            echo "CACERT=$RUNNER_TEMP/caddy-root.crt"
+            echo "COOKIES=$RUNNER_TEMP/cookies.txt"
+            echo "BACKUPS=$RUNNER_TEMP/backups"
+          } >> "$GITHUB_ENV"
       - name: Create a throwaway .env
         run: |
           {
             echo "POSTGRES_PASSWORD=$(openssl rand -hex 24)"
             echo "JWT_SECRET_KEY=$(openssl rand -hex 32)"
+            echo "COMPOSE_FILE=docker-compose.yml:docker-compose.prod.yml"
+            echo "DOMAIN=localhost"
           } > .env
       - name: Build and start
         run: docker compose up --build --detach --wait --wait-timeout 300
-      - name: Smoke test through the frontend
+      - name: Trust Caddy's local CA
+        run: docker compose cp caddy:/data/caddy/pki/authorities/local/root.crt "$CACERT"
+      - name: Smoke test over HTTPS
+        run: infrastructure/scripts/smoke-test.sh https://localhost "$CACERT"
+      - name: Containers are hardened
         run: |
           set -euo pipefail
-          curl -fsS -o /dev/null http://localhost:3000/login
-          curl -fsS http://localhost:3000/health/ready | tee /dev/stderr | grep -q '"status":"ok"'
-          curl -fsS http://localhost:3000/api/v1/system/capabilities | tee /dev/stderr | grep -q '"llm_configured":false'
-          status=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:3000/overview)
-          test "$status" = "307"
+          for id in $(docker compose ps --quiet); do
+            name=$(docker inspect --format '{{.Name}}' "$id")
+            readonly_fs=$(docker inspect --format '{{.HostConfig.ReadonlyRootfs}}' "$id")
+            caps=$(docker inspect --format '{{.HostConfig.CapDrop}}' "$id")
+            memory=$(docker inspect --format '{{.HostConfig.Memory}}' "$id")
+            echo "$name read_only=$readonly_fs cap_drop=$caps memory=$memory"
+            test "$readonly_fs" = "true"
+            [[ "$caps" == *ALL* ]]
+            test "$memory" -gt 0
+          done
+          # A API e o frontend nunca rodam como root.
+          for service in api frontend; do
+            user=$(docker compose exec -T "$service" id -u)
+            echo "$service uid=$user"
+            test "$user" != "0"
+          done
+      - name: Create an account (and try to fake the client address)
+        run: |
+          set -euo pipefail
+          curl -fsS --cacert "$CACERT" -o /dev/null https://localhost/api/v1/auth/register \
+            -H 'Content-Type: application/json' \
+            -d '{"name":"CI","email":"ci@example.com","password":"a long ci passphrase"}'
+          curl -fsS --cacert "$CACERT" -c "$COOKIES" -o /dev/null https://localhost/api/v1/auth/login \
+            -H 'Content-Type: application/json' -H 'X-Forwarded-For: 203.0.113.9' \
+            -d '{"email":"ci@example.com","password":"a long ci passphrase"}'
+          sessions=$(curl -fsS --cacert "$CACERT" -b "$COOKIES" https://localhost/api/v1/auth/sessions)
+          echo "$sessions"
+          # O Caddy descarta o X-Forwarded-For do cliente: o endereço falso não aparece.
+          if grep -q '203.0.113.9' <<< "$sessions"; then exit 1; fi
+      - name: Back up, wipe everything and restore
+        run: |
+          set -euo pipefail
+          infrastructure/scripts/backup.sh "$BACKUPS"
+          docker compose down --volumes
+          docker compose up --detach --wait --wait-timeout 300
+          backup=$(ls -d "$BACKUPS"/*/ | head -1)
+          infrastructure/scripts/restore.sh "$backup" --yes
+          # Volumes novos: o Caddy criou outra CA.
+          docker compose cp caddy:/data/caddy/pki/authorities/local/root.crt "$CACERT"
+      - name: The restored account can sign in
+        run: |
+          set -euo pipefail
+          curl -fsS --cacert "$CACERT" -c "$COOKIES" -o /dev/null https://localhost/api/v1/auth/login \
+            -H 'Content-Type: application/json' \
+            -d '{"email":"ci@example.com","password":"a long ci passphrase"}'
+          curl -fsS --cacert "$CACERT" -b "$COOKIES" https://localhost/api/v1/auth/me | grep -q '"email":"ci@example.com"'
+          infrastructure/scripts/smoke-test.sh https://localhost "$CACERT"
       - name: Service logs
         if: failure()
         run: docker compose logs --no-color
