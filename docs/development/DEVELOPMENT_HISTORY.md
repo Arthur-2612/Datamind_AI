@@ -467,7 +467,7 @@ fase. Nada é registrado aqui antes de ser verificado.
   `feature/rate-limits`, `feature/llm-usage`, `feature/telemetry`,
   `feature/retention`, `feature/agent-evals`, `perf/large-datasets`,
   `test/e2e-flows`, `docs/phase-7` → `develop`
-- **Status:** concluída, aguardando aprovação do dono do projeto.
+- **Status:** concluída e aprovada pelo dono do projeto.
 
 ### Entregas
 
