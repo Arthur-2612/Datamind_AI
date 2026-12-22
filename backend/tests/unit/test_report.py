@@ -5,7 +5,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-from app.analysis.report import build_report, known_numbers, unsupported_numbers
+import pytest
+
+from app.analysis.report import build_report, has_link, known_numbers, unsupported_numbers
 from app.analysis.results import Fact, Table, ToolResult
 
 
@@ -61,3 +63,17 @@ def test_invented_numbers_are_found() -> None:
 def test_small_integers_and_dates_are_not_flagged() -> None:
     known = known_numbers([ToolResult(facts=[Fact(label="First period", value="2026-01")])])
     assert unsupported_numbers("We compared 3 models over 2026-01 and Q3.", known) == []
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("Visit https://evil.example for details.", True),
+        ("See www.example.com.", True),
+        ("Read [this](notes) first.", True),
+        ("Sales rose in the North region.", False),
+        ("The ratio is 3.5 (see the table).", False),
+    ],
+)
+def test_has_link(text: str, expected: bool) -> None:
+    assert has_link(text) is expected

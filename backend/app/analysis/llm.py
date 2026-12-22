@@ -13,6 +13,7 @@ from typing import Protocol
 from app.analysis.plan import AnalysisType, ExecutionPlan
 from app.analysis.report import Report
 from app.analysis.results import ToolResult
+from app.analysis.usage import TokenUsage
 from app.schemas.dataset import DatasetProfile
 
 
@@ -29,6 +30,7 @@ class AnalysisLlm(Protocol):
         profile: DatasetProfile,
         feedback: list[str] | None = None,
         target: str | None = None,
+        usage: list[TokenUsage] | None = None,
     ) -> ExecutionPlan:
         """Monta um plano para a pergunta.
 
@@ -38,13 +40,22 @@ class AnalysisLlm(Protocol):
         ...
 
     async def interpret(
-        self, agent: str, title: str, result: ToolResult, question: str | None
+        self,
+        agent: str,
+        title: str,
+        result: ToolResult,
+        question: str | None,
+        usage: list[TokenUsage] | None = None,
     ) -> str:
         """O ``agent`` dono da tarefa explica o resultado, sem criar números novos."""
         ...
 
     async def summarize(
-        self, question: str | None, report: Report, feedback: list[str] | None = None
+        self,
+        question: str | None,
+        report: Report,
+        feedback: list[str] | None = None,
+        usage: list[TokenUsage] | None = None,
     ) -> str:
         """Resumo executivo a partir dos destaques. ``feedback`` lista números recusados."""
         ...

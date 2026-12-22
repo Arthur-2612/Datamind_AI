@@ -30,6 +30,18 @@ export async function signOut(page: Page) {
  * que já está indo embora. Por isso ele fica de fora da verificação.
  */
 export async function accessibilityViolations(page: Page) {
+  // O mesmo vale para um aviso que está entrando: esperamos as animações e
+  // transições em andamento terminarem antes de medir o contraste. As que se
+  // repetem para sempre (indicador de carregamento) ficam de fora da espera.
+  await page.waitForFunction(() =>
+    document
+      .getAnimations()
+      .every(
+        (animation) =>
+          animation.playState !== "running" ||
+          animation.effect?.getTiming().iterations === Infinity,
+      ),
+  );
   const results = await new AxeBuilder({ page })
     .exclude('[data-sonner-toast][data-removed="true"]')
     .analyze();

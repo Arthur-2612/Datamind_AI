@@ -129,6 +129,8 @@ async def create_dataset(
     project_id: uuid.UUID,
     upload: UploadFile,
     max_bytes: int,
+    *,
+    max_unpacked_bytes: int | None = None,
 ) -> Dataset:
     project = await projects.get_project(db, user, project_id)
     filename = _clean_filename(upload.filename)
@@ -143,7 +145,12 @@ async def create_dataset(
         size, checksum = await asyncio.to_thread(_copy_with_limit, upload.file, target, max_bytes)
         if size == 0:
             raise InvalidFileError("The file is empty.")
-        await asyncio.to_thread(check_signature, target, file_format)
+        await asyncio.to_thread(
+            check_signature,
+            target,
+            file_format,
+            max_unpacked_bytes=max_unpacked_bytes,
+        )
     except IngestError as exc:
         storage.delete(key)
         raise InvalidFileError(str(exc)) from exc

@@ -71,6 +71,19 @@ class AnalysisRead(BaseModel):
     finished_at: datetime | None
 
 
+class LlmUsageRead(BaseModel):
+    """Uso do LLM somado (análise inteira ou um passo).
+
+    Tokens e custo ficam vazios quando algum provedor não informou os tokens
+    ou quando falta o preço de algum modelo: nunca uma soma parcial.
+    """
+
+    calls: int
+    input_tokens: int | None
+    output_tokens: int | None
+    estimated_cost_usd: float | None
+
+
 class TaskRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -88,8 +101,11 @@ class TaskRead(BaseModel):
     error_message: str | None
     started_at: datetime | None
     finished_at: datetime | None
+    llm_usage: LlmUsageRead | None = None
 
 
 class AnalysisDetail(AnalysisRead):
     report: Report | None
     tasks: list[TaskRead]
+    llm_usage: LlmUsageRead | None = None
+    llm_budget_tokens: int | None = None  # orçamento de tokens configurado

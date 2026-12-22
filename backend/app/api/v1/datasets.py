@@ -12,7 +12,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, BackgroundTasks, Depends, File, Query, Request, UploadFile, status
 
-from app.api.deps import CurrentUser, DbSession, SettingsDep, verify_csrf
+from app.api.deps import UPLOAD_LIMIT, CurrentUser, DbSession, SettingsDep, verify_csrf
 from app.core.errors import ErrorResponse
 from app.infrastructure.storage import LocalStorage
 from app.schemas.dataset import DatasetDetail, DatasetPreview, DatasetRead, OverviewStats
@@ -44,7 +44,7 @@ StorageDep = Annotated[LocalStorage, Depends(get_storage)]
         413: {"model": ErrorResponse},
         415: {"model": ErrorResponse},
     },
-    dependencies=[Depends(verify_csrf)],
+    dependencies=[Depends(verify_csrf), Depends(UPLOAD_LIMIT)],
 )
 async def upload_dataset(
     project_id: uuid.UUID,
@@ -57,7 +57,13 @@ async def upload_dataset(
     settings: SettingsDep,
 ) -> DatasetRead:
     dataset = await service.create_dataset(
-        db, storage, user, project_id, file, settings.upload_max_bytes
+        db,
+        storage,
+        user,
+        project_id,
+        file,
+        settings.upload_max_bytes,
+        max_unpacked_bytes=settings.xlsx_max_unpacked_bytes,
     )
     # Agenda o processamento para logo depois de a resposta ser enviada.
     limits = Limits(max_rows=settings.dataset_max_rows, max_columns=settings.dataset_max_columns)
@@ -107,7 +113,7 @@ async def preview_dataset(
     "/datasets/{dataset_id}",
     status_code=status.HTTP_204_NO_CONTENT,
     responses=_ERRORS,
-    dependencies=[Depends(verify_csrf)],
+    dependencies=[Depends(verify_csrf), Depends(UPLOAD_LIMIT)],
 )
 async def delete_dataset(dataset_id: uuid.UUID, user: CurrentUser, db: DbSession) -> None:
     await service.delete_dataset(db, user, dataset_id)

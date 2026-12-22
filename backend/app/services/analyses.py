@@ -6,17 +6,25 @@ A execução em si fica em ``app/analysis/engine.py``.
 from __future__ import annotations
 
 import uuid
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 
 from sqlalchemy import Select, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.analysis.plan import AnalysisType
 from app.analysis.tools.ml_engineer import TARGET_KINDS
+from app.analysis.usage import summarize as summarize_usage
+from app.core.config import Settings
 from app.core.errors import AppError, ConflictError, NotFoundError
 from app.database.base import utcnow
-from app.models import Analysis, Dataset, DatasetVersion, Project, User
-from app.schemas.analysis import ACTIVE_STATUSES, AnalysisCreate, AnalysisStatus
+from app.models import Analysis, Dataset, DatasetVersion, LlmCall, Project, User
+from app.schemas.analysis import (
+    ACTIVE_STATUSES,
+    AnalysisCreate,
+    AnalysisDetail,
+    AnalysisStatus,
+    LlmUsageRead,
+)
 from app.schemas.dataset import DatasetProfile, DatasetStatus
 from app.services import datasets
 
@@ -189,3 +197,26 @@ async def cancel_analysis(db: AsyncSession, user: User, analysis_id: uuid.UUID) 
         analysis.finished_at = analysis.cancel_requested_at
     await db.commit()
     return await get_analysis(db, user, analysis_id)
+
+
+async def analysis_detail(
+    db: AsyncSession, analysis: Analysis, settings: Settings
+) -> AnalysisDetail:
+    """Detalhe da análise com o uso do LLM somado por análise e por passo."""
+    calls = list(
+        await db.scalars(
+            select(LlmCall).where(LlmCall.analysis_id == analysis.id).order_by(LlmCall.created_at)
+        )
+    )
+    detail = AnalysisDetail.model_validate(analysis)
+
+    def usage(items: list[LlmCall]) -> LlmUsageRead | None:
+        summary = summarize_usage(items, settings.llm_prices)
+        return None if summary is None else LlmUsageRead(**asdict(summary))
+
+    detail.llm_usage = usage(calls)
+    for task in detail.tasks:
+        task.llm_usage = usage([call for call in calls if call.task_key == task.key])
+    if analysis.llm_model is not None:
+        detail.llm_budget_tokens = settings.llm_max_tokens_per_analysis
+    return detail

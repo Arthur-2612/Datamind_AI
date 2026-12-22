@@ -11,6 +11,7 @@ from collections.abc import Awaitable, Callable
 from app.analysis.plan import AnalysisType, ExecutionPlan
 from app.analysis.report import Report
 from app.analysis.results import ToolResult
+from app.analysis.usage import TokenUsage
 from app.schemas.dataset import DatasetProfile
 
 
@@ -21,6 +22,7 @@ class FakeLlm:
         interpretation: str | Exception = "A short explanation.",
         on_interpret: Callable[[], Awaitable[None]] | None = None,
         summaries: list[str | Exception] | None = None,
+        tokens: tuple[int | None, int | None] | None = None,
     ) -> None:
         self.plans = list(plans or [])
         self.interpretation = interpretation
@@ -30,6 +32,13 @@ class FakeLlm:
         # Resumos devolvidos em ordem; o último se repete.
         self.summaries = list(summaries or ["The analysis finished."])
         self.summary_calls: list[list[str] | None] = []
+        # Tokens (entrada, saída) informados em cada chamada; None = provedor
+        # que não informa tokens.
+        self.tokens = tokens
+
+    def _spend(self, usage: list[TokenUsage] | None) -> None:
+        if usage is not None and self.tokens is not None:
+            usage.append(TokenUsage("fake-model", self.tokens[0], self.tokens[1], duration_ms=5))
 
     @property
     def model(self) -> str:
@@ -42,17 +51,25 @@ class FakeLlm:
         profile: DatasetProfile,
         feedback: list[str] | None = None,
         target: str | None = None,
+        usage: list[TokenUsage] | None = None,
     ) -> ExecutionPlan:
         self.plan_calls.append(feedback)
+        self._spend(usage)
         answer = self.plans.pop(0)
         if isinstance(answer, Exception):
             raise answer
         return answer
 
     async def interpret(
-        self, agent: str, title: str, result: ToolResult, question: str | None
+        self,
+        agent: str,
+        title: str,
+        result: ToolResult,
+        question: str | None,
+        usage: list[TokenUsage] | None = None,
     ) -> str:
         self.interpreted.append(title)
+        self._spend(usage)
         if self.on_interpret:
             await self.on_interpret()
         if isinstance(self.interpretation, Exception):
@@ -60,9 +77,14 @@ class FakeLlm:
         return self.interpretation
 
     async def summarize(
-        self, question: str | None, report: Report, feedback: list[str] | None = None
+        self,
+        question: str | None,
+        report: Report,
+        feedback: list[str] | None = None,
+        usage: list[TokenUsage] | None = None,
     ) -> str:
         self.summary_calls.append(feedback)
+        self._spend(usage)
         answer = self.summaries.pop(0) if len(self.summaries) > 1 else self.summaries[0]
         if isinstance(answer, Exception):
             raise answer

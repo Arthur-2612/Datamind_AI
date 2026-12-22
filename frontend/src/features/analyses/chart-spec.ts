@@ -24,8 +24,19 @@ export interface ChartTheme {
 
 type Datum = string | number | null;
 
+/**
+ * O Plotly entende algumas tags HTML dentro de textos (<b>, <a href>...).
+ * Nomes de colunas e valores vêm do dataset, que não é confiável: trocamos
+ * < > & pelas entidades, que o Plotly mostra como o próprio caractere. Assim
+ * um valor como "<a href=...>" aparece escrito, sem virar um link.
+ */
+export function plain(text: string): string {
+  return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
 function datum(value: ResultValue): Datum {
   if (typeof value === "boolean") return value ? "Yes" : "No";
+  if (typeof value === "string") return plain(value);
   return value;
 }
 
@@ -45,7 +56,7 @@ export function toTraces(chart: Chart, theme: ChartTheme): Data[] {
     case "bar":
       return series.map((s, i) => ({
         type: "bar",
-        name: s.name,
+        name: plain(s.name),
         x: (s.x ?? []).map(datum),
         y: (s.y ?? []).map(datum),
         marker: { color: color(i) },
@@ -54,7 +65,7 @@ export function toTraces(chart: Chart, theme: ChartTheme): Data[] {
       return series.map((s, i) => ({
         type: "scatter",
         mode: "lines+markers",
-        name: s.name,
+        name: plain(s.name),
         x: (s.x ?? []).map(datum),
         y: (s.y ?? []).map(datum),
         line: { color: color(i), width: 2 },
@@ -64,7 +75,7 @@ export function toTraces(chart: Chart, theme: ChartTheme): Data[] {
       return series.map((s, i) => ({
         type: "scatter",
         mode: "markers",
-        name: s.name,
+        name: plain(s.name),
         x: (s.x ?? []).map(datum),
         y: (s.y ?? []).map(datum),
         marker: { color: color(i), size: 6, opacity: 0.7 },
@@ -75,8 +86,8 @@ export function toTraces(chart: Chart, theme: ChartTheme): Data[] {
         const [min, q1, median, q3, max] = (s.y ?? []).map(datum);
         return {
           type: "box",
-          name: s.name,
-          x: [s.name],
+          name: plain(s.name),
+          x: [plain(s.name)],
           lowerfence: [min],
           q1: [q1],
           median: [median],
@@ -92,7 +103,7 @@ export function toTraces(chart: Chart, theme: ChartTheme): Data[] {
         {
           type: "heatmap",
           x: columns,
-          y: series.map((s) => s.name),
+          y: series.map((s) => plain(s.name)),
           z: series.map((s) => (s.y ?? []).map(datum)),
           colorscale: correlation
             ? [
@@ -116,7 +127,7 @@ export function toTraces(chart: Chart, theme: ChartTheme): Data[] {
 
 export function toLayout(chart: Chart, theme: ChartTheme): Partial<Layout> {
   const axis = (title: string) => ({
-    title: { text: title },
+    title: { text: plain(title) },
     color: theme.muted,
     gridcolor: theme.grid,
     zerolinecolor: theme.grid,

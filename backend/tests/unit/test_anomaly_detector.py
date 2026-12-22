@@ -135,3 +135,18 @@ def test_model_methods_draw_unusual_rows_apart() -> None:
     # O ponto plantado está entre os incomuns, e não entre os típicos.
     assert 40.0 in unusual.x
     assert 40.0 not in typical.x
+
+
+def test_only_the_most_unusual_rows_are_listed() -> None:
+    # 300 valores normais e 30 absurdos: todos contam, a tabela mostra 20.
+    normal = np.random.default_rng(0).normal(10, 1, 300).clip(7, 13)
+    frame = pd.DataFrame({"x": [*normal, *(1_000.0 + i for i in range(30))]})
+    for result in (
+        iqr_outliers(frame, ColumnsParams()),
+        robust_zscore(frame, RobustZParams()),
+    ):
+        assert facts(result)["Anomalies found"] == 30
+        listed = rows(result.tables[-1])
+        assert len(listed) == 20
+        assert listed[0]["Row"] == 330  # o maior valor vem primeiro
+        assert any("of 30 rows" in note for note in result.notes)

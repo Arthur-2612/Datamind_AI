@@ -75,6 +75,7 @@ export function ProjectView({ projectId }: { projectId: string }) {
         <BackLink />
         {missing ? (
           <EmptyState
+            headingLevel={1}
             title="Project not found"
             description="It may have been deleted, or the link is wrong."
           />

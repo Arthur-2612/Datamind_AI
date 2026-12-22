@@ -11,7 +11,7 @@ import uuid
 from fastapi import APIRouter, BackgroundTasks, Depends, Request, status
 
 from app.analysis import engine
-from app.api.deps import CurrentUser, DbSession, verify_csrf
+from app.api.deps import ANALYSIS_LIMIT, CurrentUser, DbSession, verify_csrf
 from app.api.v1.datasets import StorageDep
 from app.core.errors import ErrorResponse
 from app.schemas.conversation import (
@@ -71,7 +71,7 @@ async def get_conversation(
     response_model=MessageRead,
     status_code=status.HTTP_201_CREATED,
     responses={**_ERRORS, 409: {"model": ErrorResponse}, 422: {"model": ErrorResponse}},
-    dependencies=[Depends(verify_csrf)],
+    dependencies=[Depends(verify_csrf), Depends(ANALYSIS_LIMIT)],
 )
 async def send_message(
     conversation_id: uuid.UUID,

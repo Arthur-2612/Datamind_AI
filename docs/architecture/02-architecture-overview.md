@@ -7,14 +7,14 @@
 O DataMind AI é um **monólito modular** (ADR-0001) com dois processos Python que
 compartilham o mesmo código, um frontend Next.js e dois serviços de estado.
 
-| Processo / serviço | Responsabilidade |
-|---|---|
-| `frontend` (Next.js) | Interface, roteamento, cache de dados no cliente. Encaminha `/api/*` para a API pela mesma origem. |
-| `api` (FastAPI) | Autenticação, autorização, CRUD, upload, leitura de resultados, SSE. Nunca executa análises. |
-| `worker` | Reivindica jobs, executa ingest de datasets e análises multiagentes, treina modelos, gera relatórios. |
-| `postgres` | Fonte de verdade: entidades, estado das execuções, eventos, fila de jobs. |
-| `redis` | Efêmero: pub/sub de eventos, cache de perfis, rate limiting. |
-| volume `storage` | Arquivos originais, versões Parquet, modelos, relatórios e exportações. |
+| Processo / serviço   | Responsabilidade                                                                                      |
+| -------------------- | ----------------------------------------------------------------------------------------------------- |
+| `frontend` (Next.js) | Interface, roteamento, cache de dados no cliente. Encaminha `/api/*` para a API pela mesma origem.    |
+| `api` (FastAPI)      | Autenticação, autorização, CRUD, upload, leitura de resultados, SSE. Nunca executa análises.          |
+| `worker`             | Reivindica jobs, executa ingest de datasets e análises multiagentes, treina modelos, gera relatórios. |
+| `postgres`           | Fonte de verdade: entidades, estado das execuções, eventos, fila de jobs.                             |
+| `redis`              | Efêmero: pub/sub de eventos, cache de perfis, rate limiting.                                          |
+| volume `storage`     | Arquivos originais, versões Parquet, modelos, relatórios e exportações.                               |
 
 ## 2. Diagrama de componentes
 
@@ -174,21 +174,24 @@ sequenceDiagram
 ## 6. Configuração e limites
 
 Tudo configurável por variável de ambiente (Pydantic Settings), com padrões
-documentados no `.env.example`:
+documentados no `.env.example`. **A lista revisada, com o que existe de fato
+no código, está em [`docs/development/limits.md`](../development/limits.md)**
+(Fase 7). A tabela abaixo é o plano original; algumas variáveis mudaram de
+nome ou não foram implementadas, e o documento de limites explica cada uma.
 
-| Variável | Padrão | Uso |
-|---|---|---|
-| `UPLOAD_MAX_BYTES` | 200 MB | Tamanho máximo de arquivo |
-| `DATASET_MAX_ROWS` / `DATASET_MAX_COLUMNS` | 5 000 000 / 1 000 | Limites de ingest |
-| `ANALYSIS_TIMEOUT_SECONDS` | 900 | Duração máxima de uma análise |
-| `TASK_TIMEOUT_SECONDS` | 300 | Duração máxima de uma tarefa |
-| `TASK_MAX_RETRIES` | 2 | Tentativas por tarefa |
-| `ANALYSIS_MAX_TASKS` / `ANALYSIS_MAX_AGENTS` | 20 / 8 | Tamanho do plano |
-| `ANALYSIS_MAX_PARALLEL_TASKS` | 3 | Paralelismo dentro de uma análise |
-| `LLM_MAX_TOKENS_PER_ANALYSIS` | 200 000 | Orçamento de tokens |
-| `TOOL_MAX_MEMORY_MB` / `TOOL_MAX_CPU_SECONDS` | 2048 / 240 | Limites de processo filho |
-| `WORKER_CONCURRENCY` | 2 | Jobs simultâneos por worker |
-| `LLM_DEFAULT_MODEL` | *(vazio)* | Modelo padrão, ex. um modelo Gemini atual; sobrescrito por agente com `AGENT_<NOME>_MODEL`. Vazio = modo sem LLM (ADR-0006). O modelo recomendado é escolhido na Fase 3, após validar com uma chave real. |
+| Variável                                      | Padrão            | Uso                                                                                                                                                                                                       |
+| --------------------------------------------- | ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `UPLOAD_MAX_BYTES`                            | 200 MB            | Tamanho máximo de arquivo                                                                                                                                                                                 |
+| `DATASET_MAX_ROWS` / `DATASET_MAX_COLUMNS`    | 5 000 000 / 1 000 | Limites de ingest                                                                                                                                                                                         |
+| `ANALYSIS_TIMEOUT_SECONDS`                    | 900               | Duração máxima de uma análise                                                                                                                                                                             |
+| `TASK_TIMEOUT_SECONDS`                        | 300               | Duração máxima de uma tarefa                                                                                                                                                                              |
+| `TASK_MAX_RETRIES`                            | 2                 | Tentativas por tarefa                                                                                                                                                                                     |
+| `ANALYSIS_MAX_TASKS` / `ANALYSIS_MAX_AGENTS`  | 20 / 8            | Tamanho do plano                                                                                                                                                                                          |
+| `ANALYSIS_MAX_PARALLEL_TASKS`                 | 3                 | Paralelismo dentro de uma análise                                                                                                                                                                         |
+| `LLM_MAX_TOKENS_PER_ANALYSIS`                 | 200 000           | Orçamento de tokens                                                                                                                                                                                       |
+| `TOOL_MAX_MEMORY_MB` / `TOOL_MAX_CPU_SECONDS` | 2048 / 240        | Limites de processo filho                                                                                                                                                                                 |
+| `WORKER_CONCURRENCY`                          | 2                 | Jobs simultâneos por worker                                                                                                                                                                               |
+| `LLM_DEFAULT_MODEL`                           | _(vazio)_         | Modelo padrão, ex. um modelo Gemini atual; sobrescrito por agente com `AGENT_<NOME>_MODEL`. Vazio = modo sem LLM (ADR-0006). O modelo recomendado é escolhido na Fase 3, após validar com uma chave real. |
 
 ## 7. Observabilidade
 

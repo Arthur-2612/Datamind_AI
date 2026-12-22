@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import asyncio
+import contextlib
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.routing import APIRoute
 from sqlalchemy.exc import SQLAlchemyError
@@ -13,6 +15,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from app.analysis import engine as analysis_engine
 from app.analysis.agents import AdkAnalysisLlm, resolve_model
 from app.api import health
+from app.api.deps import api_rate_limit
 from app.api.health import HealthCheck
 from app.api.v1.router import api_router
 from app.core.config import Settings, get_settings
@@ -24,12 +27,14 @@ from app.core.middleware import (
     SecurityHeadersMiddleware,
 )
 from app.core.security import PasswordHasher
+from app.core.telemetry import configure_telemetry
 from app.database.session import create_engine, create_session_factory, ping_database
 from app.infrastructure.mailer import create_mailer
 from app.infrastructure.rate_limit import RateLimiter
 from app.infrastructure.redis import create_redis
 from app.infrastructure.storage import LocalStorage
 from app.services.datasets import fail_interrupted
+from app.services.retention import retention_loop
 
 logger = get_logger("app.main")
 
@@ -74,12 +79,25 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         else:
             if stopped:
                 logger.warning("analyses_marked_interrupted", count=stopped)
+        # Retenção periódica dentro da API (não há worker separado, ADR-0019).
+        retention: asyncio.Task[None] | None = None
+        if settings.retention_interval_hours > 0:
+            retention = asyncio.create_task(
+                retention_loop(app.state.session_factory, app.state.storage, settings)
+            )
         logger.info("app_started", environment=settings.environment.value)
         try:
             yield
         finally:
+            if retention is not None:
+                retention.cancel()
+                with contextlib.suppress(asyncio.CancelledError):
+                    await retention
             await redis.aclose()
             await engine.dispose()
+            if app.state.tracer_provider is not None:
+                # Envia os spans que ainda estão na fila antes de desligar.
+                app.state.tracer_provider.shutdown()
             logger.info("app_stopped")
 
     app = FastAPI(
@@ -92,6 +110,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         generate_unique_id_function=_operation_id,
         responses={
             422: {"model": ErrorResponse, "description": "Validation error"},
+            429: {"model": ErrorResponse, "description": "Rate limit reached"},
             500: {"model": ErrorResponse, "description": "Unexpected error"},
         },
     )
@@ -123,6 +142,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.add_middleware(SecurityHeadersMiddleware, hsts=settings.is_production)
     app.add_middleware(RequestContextMiddleware)
 
+    app.state.tracer_provider = configure_telemetry(app, settings)
+
     app.include_router(health.router)
-    app.include_router(api_router, prefix=settings.api_prefix)
+    app.include_router(
+        api_router, prefix=settings.api_prefix, dependencies=[Depends(api_rate_limit)]
+    )
     return app

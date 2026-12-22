@@ -22,6 +22,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import pandas as pd
+from opentelemetry import trace
 from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
@@ -30,6 +31,7 @@ from app.analysis.heavy import HeavyLimits, run_heavy
 from app.analysis.llm import AnalysisLlm
 from app.analysis.plan import (
     AnalysisType,
+    ExecutionPlan,
     PlanError,
     ValidTask,
     template_plan,
@@ -39,22 +41,27 @@ from app.analysis.report import (
     MAX_SUMMARY_CHARS,
     Report,
     build_report,
+    has_link,
     known_numbers,
     unsupported_numbers,
 )
 from app.analysis.results import ToolResult
 from app.analysis.tools import ToolError
+from app.analysis.usage import TokenUsage
 from app.core.config import get_settings
 from app.core.ids import uuid7
 from app.core.logging import get_logger
 from app.database.base import utcnow
 from app.infrastructure.storage import LocalStorage
 from app.ml.artifacts import SavedModel, model_key
-from app.models import Analysis, AnalysisTask, DatasetVersion, MlModel
+from app.models import Analysis, AnalysisTask, DatasetVersion, LlmCall, MlModel
 from app.schemas.analysis import ACTIVE_STATUSES, AnalysisStatus, TaskStatus
 from app.schemas.dataset import DatasetProfile
 
 logger = get_logger(__name__)
+# Sem coletor configurado o tracer não faz nada (custo zero). Os atributos dos
+# spans são só ids, nomes e status: nunca dados do usuário (ADR-0019).
+tracer = trace.get_tracer("datamind.analysis")
 
 INTERRUPTED = "The analysis stopped because the server restarted. Run it again."
 UNEXPECTED_TASK = "The task failed because of an unexpected error."
@@ -65,6 +72,87 @@ UNGROUNDED_SUMMARY = (
     "The written summary was left out because it used numbers that are not in the results."
 )
 AI_PLAN_FAILED = "The AI plan could not be used, so the standard plan for this type was run."
+BUDGET_SPENT = (
+    "The language model budget for this analysis ({budget:,} tokens) ran out, so the "
+    "remaining steps have no written explanation and there is no written summary."
+)
+
+
+class _LlmMeter:
+    """O LLM de uma análise, com registro de cada chamada e orçamento de tokens.
+
+    Tem os mesmos métodos do LLM, mas antes de devolver a resposta grava uma
+    linha em ``llm_calls`` com os tokens informados pelo provedor. Quando o
+    total passa de ``LLM_MAX_TOKENS_PER_ANALYSIS``, ``exhausted`` fica
+    verdadeiro e o motor para de chamar o LLM: o resto da análise roda como no
+    modo sem LLM (ADR-0006), e os resultados das ferramentas não mudam.
+    """
+
+    def __init__(self, db: AsyncSession, analysis: Analysis, llm: AnalysisLlm, budget: int):
+        self._db = db
+        self._analysis = analysis
+        self._llm = llm
+        self.budget = budget
+        self.used = 0
+
+    @property
+    def model(self) -> str:
+        return self._llm.model
+
+    @property
+    def exhausted(self) -> bool:
+        return self.used >= self.budget
+
+    def _record(
+        self, purpose: str, agent: str, task_key: str | None, usage: list[TokenUsage]
+    ) -> None:
+        for call in usage:
+            self.used += call.total
+            self._db.add(
+                LlmCall(
+                    analysis_id=self._analysis.id,
+                    task_key=task_key,
+                    agent=agent,
+                    purpose=purpose,
+                    model=call.model[:100],
+                    input_tokens=call.input_tokens,
+                    output_tokens=call.output_tokens,
+                    duration_ms=call.duration_ms,
+                )
+            )
+
+    async def plan(
+        self,
+        question: str,
+        analysis_type: AnalysisType,
+        profile: DatasetProfile,
+        feedback: list[str] | None,
+        target: str | None,
+    ) -> ExecutionPlan:
+        usage: list[TokenUsage] = []
+        try:
+            return await self._llm.plan(
+                question, analysis_type, profile, feedback, target, usage=usage
+            )
+        finally:
+            # Grava mesmo quando o plano vem inválido: os tokens foram gastos.
+            self._record("plan", "orchestrator", None, usage)
+
+    async def interpret(self, task: AnalysisTask, result: ToolResult, question: str | None) -> str:
+        usage: list[TokenUsage] = []
+        try:
+            return await self._llm.interpret(task.agent, task.title, result, question, usage=usage)
+        finally:
+            self._record("interpret", task.agent, task.key, usage)
+
+    async def summarize(
+        self, question: str | None, report: Report, feedback: list[str] | None
+    ) -> str:
+        usage: list[TokenUsage] = []
+        try:
+            return await self._llm.summarize(question, report, feedback, usage=usage)
+        finally:
+            self._record("summarize", "report_writer", None, usage)
 
 
 async def run_analysis(
@@ -77,8 +165,11 @@ async def run_analysis(
         analysis = await db.get(Analysis, analysis_id)
         if analysis is None or analysis.status != AnalysisStatus.QUEUED:
             return  # já cancelada (ou rodando em outro lugar)
+        span_attributes = {"analysis.id": str(analysis.id), "analysis.type": analysis.analysis_type}
         try:
-            await _run(db, storage, llm, analysis)
+            with tracer.start_as_current_span("analysis.run", attributes=span_attributes) as span:
+                await _run(db, storage, llm, analysis)
+                span.set_attribute("analysis.status", analysis.status)
         except Exception:
             # Qualquer erro inesperado precisa virar "failed"; senão a análise
             # ficaria "running" para sempre.
@@ -109,6 +200,12 @@ async def _run(
     db: AsyncSession, storage: LocalStorage, llm: AnalysisLlm | None, analysis: Analysis
 ) -> None:
     profile = DatasetProfile.model_validate(analysis.dataset.profile)
+    settings = get_settings()
+    meter = (
+        _LlmMeter(db, analysis, llm, settings.llm_max_tokens_per_analysis)
+        if llm is not None
+        else None
+    )
     analysis.status = AnalysisStatus.PLANNING
     analysis.started_at = utcnow()
     await emit(db, analysis.id, EventType.PLANNING)
@@ -116,7 +213,7 @@ async def _run(
 
     # 1. Planejar e validar
     try:
-        planned = await _make_plan(analysis, profile, llm)
+        planned = await _make_plan(analysis, profile, meter)
     except PlanError as exc:
         await _finish(db, analysis, AnalysisStatus.FAILED, f"Invalid plan: {exc}"[:500])
         return
@@ -158,7 +255,6 @@ async def _run(
         return
     path = storage.path(version.storage_key)
     frame = await asyncio.to_thread(pd.read_parquet, path)
-    settings = get_settings()
     limits = HeavyLimits(
         memory_mb=settings.heavy_tool_memory_mb,
         timeout_seconds=settings.heavy_tool_timeout_seconds,
@@ -172,26 +268,33 @@ async def _run(
         if await _cancel_requested(db, analysis):
             await _cancel_remaining(db, analysis, tasks)
             return
-        status = await _run_task(db, llm, analysis, item, task, data, status_by_key)
+        with tracer.start_as_current_span(
+            "analysis.task",
+            attributes={"task.key": task.key, "task.tool": task.tool, "task.agent": task.agent},
+        ) as span:
+            status = await _run_task(db, meter, analysis, item, task, data, status_by_key)
+            span.set_attribute("task.status", status.value)
         status_by_key[task.key] = status
 
     # Terminou com pelo menos um resultado? Então está "completed", mesmo que
     # algumas tarefas tenham falhado (resultado parcial, visível tarefa a tarefa).
     if TaskStatus.COMPLETED in status_by_key.values():
-        analysis.report = (await _report(llm, analysis, tasks)).model_dump(mode="json")
+        analysis.report = (await _report(meter, analysis, tasks)).model_dump(mode="json")
         await _finish(db, analysis, AnalysisStatus.COMPLETED)
     else:
         await _finish(db, analysis, AnalysisStatus.FAILED, "No task could be completed.")
 
 
 async def _make_plan(
-    analysis: Analysis, profile: DatasetProfile, llm: AnalysisLlm | None
+    analysis: Analysis, profile: DatasetProfile, llm: _LlmMeter | None
 ) -> list[ValidTask]:
     analysis_type = AnalysisType(analysis.analysis_type)
     if analysis.question and llm is not None:
         analysis.llm_model = llm.model
         feedback: list[str] | None = None
         for _ in range(2):  # uma tentativa e, se o plano vier inválido, mais uma
+            if llm.exhausted:
+                break
             try:
                 plan = await llm.plan(
                     analysis.question, analysis_type, profile, feedback, analysis.target_column
@@ -227,7 +330,7 @@ class _TaskData:
 
 async def _run_task(
     db: AsyncSession,
-    llm: AnalysisLlm | None,
+    llm: _LlmMeter | None,
     analysis: Analysis,
     item: ValidTask,
     task: AnalysisTask,
@@ -285,7 +388,7 @@ async def _run_task(
             )
             registered = True
         task.result = result.model_dump(mode="json")
-        if llm is not None:
+        if llm is not None and not llm.exhausted:
             task.interpretation = await _interpret(llm, analysis, task, result)
     task.finished_at = utcnow()
     duration_ms = round((task.finished_at - task.started_at).total_seconds() * 1000)
@@ -354,28 +457,43 @@ async def _register_model(
 
 
 async def _interpret(
-    llm: AnalysisLlm, analysis: Analysis, task: AnalysisTask, result: ToolResult
+    llm: _LlmMeter, analysis: Analysis, task: AnalysisTask, result: ToolResult
 ) -> str | None:
     # A explicação é um extra: se o LLM falhar, o resultado calculado continua valendo.
     try:
         analysis.llm_model = llm.model
-        text = await llm.interpret(task.agent, task.title, result, analysis.question)
-        return text.strip() or None
+        text = (await llm.interpret(task, result, analysis.question)).strip()
     except Exception:
         logger.warning("llm_interpret_failed", analysis_id=str(analysis.id), exc_info=True)
         return None
+    # A explicação passa pela mesma conferência do resumo: um número que não
+    # está no resultado (ou um link) indica invenção ou instrução vinda dos
+    # dados. Nesse caso a explicação é descartada e o resultado fica sozinho.
+    bad = unsupported_numbers(text, known_numbers([result]))
+    if bad or has_link(text):
+        logger.info(
+            "llm_interpretation_rejected", analysis_id=str(analysis.id), task=task.key, numbers=bad
+        )
+        return None
+    return text or None
 
 
-async def _report(llm: AnalysisLlm | None, analysis: Analysis, tasks: list[AnalysisTask]) -> Report:
+async def _report(llm: _LlmMeter | None, analysis: Analysis, tasks: list[AnalysisTask]) -> Report:
     """Destaques sempre; resumo do LLM só se todos os números dele forem conferidos."""
     report = build_report(tasks)
     if llm is None:
         report.summary_note = NO_LLM_SUMMARY
         return report
+    if llm.exhausted:
+        report.summary_note = BUDGET_SPENT.format(budget=llm.budget)
+        return report
     results = [ToolResult.model_validate(task.result) for task in tasks if task.result]
     known = known_numbers(results)
     feedback: list[str] | None = None
     for _attempt in range(2):  # uma tentativa e, se preciso, uma correção
+        if llm.exhausted:
+            report.summary_note = BUDGET_SPENT.format(budget=llm.budget)
+            return report
         try:
             text = (await llm.summarize(analysis.question, report, feedback)).strip()
         except Exception:
@@ -383,14 +501,19 @@ async def _report(llm: AnalysisLlm | None, analysis: Analysis, tasks: list[Analy
             report.summary_note = FAILED_SUMMARY
             return report
         bad = unsupported_numbers(text, known)
-        if text and not bad:
+        link = has_link(text)
+        if text and not bad and not link:
             report.summary = text[:MAX_SUMMARY_CHARS]
             return report
         logger.info("llm_summary_rejected", analysis_id=str(analysis.id), numbers=bad)
-        feedback = [
-            f"These numbers are not in the highlights: {', '.join(bad)}. "
-            "Use only numbers that appear in the highlights."
-        ]
+        feedback = []
+        if bad:
+            feedback.append(
+                f"These numbers are not in the highlights: {', '.join(bad)}. "
+                "Use only numbers that appear in the highlights."
+            )
+        if link:
+            feedback.append("Do not include links or web addresses.")
     report.summary_note = UNGROUNDED_SUMMARY
     return report
 

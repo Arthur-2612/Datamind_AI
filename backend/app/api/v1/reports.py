@@ -7,10 +7,10 @@ import uuid
 from enum import StrEnum
 from typing import Annotated
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Depends, Query
 from fastapi.responses import Response
 
-from app.api.deps import CurrentUser, DbSession
+from app.api.deps import EXPORT_LIMIT, CurrentUser, DbSession
 from app.api.v1.analyses import MAX_PAGE
 from app.core.errors import AppError, ErrorResponse
 from app.reports import pdf
@@ -57,6 +57,7 @@ async def list_reports(
         422: {"model": ErrorResponse},
         200: {"content": {"application/pdf": {}, "text/csv": {}}},
     },
+    dependencies=[Depends(EXPORT_LIMIT)],
 )
 async def download_report(
     analysis_id: uuid.UUID,

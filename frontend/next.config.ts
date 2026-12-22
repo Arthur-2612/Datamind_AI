@@ -5,7 +5,28 @@ import type { NextConfig } from "next";
 // (ADR-0008). The value is read at build time for standalone output.
 const apiInternalUrl = process.env.API_INTERNAL_URL ?? "http://localhost:8000";
 
+// Content-Security-Policy: o navegador só carrega scripts, estilos, imagens e
+// conexões da própria origem. Nada de iframes, plugins ou formulários para
+// outros sites. Limitação conhecida: o Next.js escreve scripts inline (dados
+// das páginas), então 'unsafe-inline' continua necessário para scripts; a
+// proteção principal contra XSS é o React escapar todo texto. Em
+// desenvolvimento o recarregamento rápido do Next precisa de 'unsafe-eval'.
+const isDev = process.env.NODE_ENV !== "production";
+const contentSecurityPolicy = [
+  "default-src 'self'",
+  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob:",
+  "font-src 'self' data:",
+  "connect-src 'self'",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+].join("; ");
+
 const securityHeaders = [
+  { key: "Content-Security-Policy", value: contentSecurityPolicy },
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "X-Frame-Options", value: "DENY" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },

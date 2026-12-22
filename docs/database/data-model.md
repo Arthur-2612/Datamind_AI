@@ -294,21 +294,21 @@ erDiagram
 
 ## 3. Entidades adicionadas à especificação (e por quê)
 
-| Entidade / coluna | Motivo |
-|---|---|
-| `user_sessions` | Refresh tokens com hash, rotação e revogação; tela "Gerenciamento de sessões" (ADR-0008). |
-| `password_reset_tokens` | Recuperação de senha exigida na tela de login. |
-| `analysis_events` | SSE com reconexão e consulta posterior (ADR-0009). |
-| `jobs` | Fila persistente do worker (ADR-0004). |
-| `analyses.dataset_version_id`, `ml_models.dataset_version_id` | Reprodutibilidade: saber exatamente qual versão dos dados foi usada. |
-| `analyses.idempotency_key`, `cancel_requested_at`, tokens e custo | Idempotência, cancelamento e controle de custos de LLM. |
-| `agent_executions.attempt`, tokens e custo | Retry auditável e métricas do Agent Monitoring. |
-| `agent_tasks.task_key`, `agent_name` | Identificador estável no plano para dependências e retomada. |
-| `ml_models.input_schema` | Validar entrada de previsões (tipos e colunas). |
-| `datasets.checksum_sha256`, `error_message` | Detectar reenvio do mesmo arquivo e explicar falhas de ingest. |
-| `messages.analysis_id` | Ligar uma mensagem do chat à análise que ela iniciou. |
-| `ml_models.artifact_sha256` | Conferir o arquivo do modelo antes de abri-lo: um *pickle* executa código (ADR-0018). |
-| `ml_models.classes`, `training_rows` | Mostrar as classes possíveis e o tamanho do treino sem abrir o arquivo. |
+| Entidade / coluna                                                 | Motivo                                                                                    |
+| ----------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `user_sessions`                                                   | Refresh tokens com hash, rotação e revogação; tela "Gerenciamento de sessões" (ADR-0008). |
+| `password_reset_tokens`                                           | Recuperação de senha exigida na tela de login.                                            |
+| `analysis_events`                                                 | SSE com reconexão e consulta posterior (ADR-0009).                                        |
+| `jobs`                                                            | Fila persistente do worker (ADR-0004).                                                    |
+| `analyses.dataset_version_id`, `ml_models.dataset_version_id`     | Reprodutibilidade: saber exatamente qual versão dos dados foi usada.                      |
+| `analyses.idempotency_key`, `cancel_requested_at`, tokens e custo | Idempotência, cancelamento e controle de custos de LLM.                                   |
+| `agent_executions.attempt`, tokens e custo                        | Retry auditável e métricas do Agent Monitoring.                                           |
+| `agent_tasks.task_key`, `agent_name`                              | Identificador estável no plano para dependências e retomada.                              |
+| `ml_models.input_schema`                                          | Validar entrada de previsões (tipos e colunas).                                           |
+| `datasets.checksum_sha256`, `error_message`                       | Detectar reenvio do mesmo arquivo e explicar falhas de ingest.                            |
+| `messages.analysis_id`                                            | Ligar uma mensagem do chat à análise que ela iniciou.                                     |
+| `ml_models.artifact_sha256`                                       | Conferir o arquivo do modelo antes de abri-lo: um _pickle_ executa código (ADR-0018).     |
+| `ml_models.classes`, `training_rows`                              | Mostrar as classes possíveis e o tamanho do treino sem abrir o arquivo.                   |
 
 ### Desvios da Fase 6 (ADR-0018)
 
@@ -336,54 +336,64 @@ erDiagram
 
 ### Comportamento de exclusão
 
-| Relação | `ON DELETE` | Motivo |
-|---|---|---|
-| projeto → datasets, análises, modelos, conversas | `CASCADE` (só na purga física) | O projeto é a fronteira de isolamento. |
-| análise → tarefas, execuções, resultados, eventos, visualizações, relatórios, aprovações | `CASCADE` | Fazem parte da análise. |
-| análise → `ml_models.analysis_id` | `SET NULL` | Um modelo registrado sobrevive à análise que o treinou. |
-| dataset → análises | `RESTRICT` enquanto houver análise ativa | Evita apagar dados em uso. |
-| usuário → `audit_logs.user_id` | `SET NULL` | A trilha de auditoria permanece. |
+| Relação                                                                                  | `ON DELETE`                              | Motivo                                                  |
+| ---------------------------------------------------------------------------------------- | ---------------------------------------- | ------------------------------------------------------- |
+| projeto → datasets, análises, modelos, conversas                                         | `CASCADE` (só na purga física)           | O projeto é a fronteira de isolamento.                  |
+| análise → tarefas, execuções, resultados, eventos, visualizações, relatórios, aprovações | `CASCADE`                                | Fazem parte da análise.                                 |
+| análise → `ml_models.analysis_id`                                                        | `SET NULL`                               | Um modelo registrado sobrevive à análise que o treinou. |
+| dataset → análises                                                                       | `RESTRICT` enquanto houver análise ativa | Evita apagar dados em uso.                              |
+| usuário → `audit_logs.user_id`                                                           | `SET NULL`                               | A trilha de auditoria permanece.                        |
 
 ## 5. Índices (baseados em padrões de acesso)
 
-| Consulta | Índice |
-|---|---|
-| Listar projetos do usuário por recência | `(user_id, updated_at DESC) WHERE deleted_at IS NULL` |
-| Listar datasets de um projeto | `(project_id, created_at DESC) WHERE deleted_at IS NULL` |
-| Listar análises de um projeto / histórico | `(project_id, created_at DESC)` |
-| Análises em andamento do usuário | `(requested_by, status) WHERE status IN ('pending','planning','running','waiting_approval')` |
-| Replay de eventos SSE | `uq_analysis_events_seq (analysis_id, sequence)` |
-| Worker reivindica próximo job | `(status, run_after) WHERE status = 'queued'` |
-| Recuperar jobs travados | `(heartbeat_at) WHERE status = 'running'` |
-| Métricas por agente | `agent_executions (agent_name, started_at DESC)` |
-| Sessão pelo refresh token | `uq user_sessions.refresh_token_hash` |
-| Auditoria por recurso | `audit_logs (resource_type, resource_id, created_at DESC)` |
+| Consulta                                  | Índice                                                                                       |
+| ----------------------------------------- | -------------------------------------------------------------------------------------------- |
+| Listar projetos do usuário por recência   | `(user_id, updated_at DESC) WHERE deleted_at IS NULL`                                        |
+| Listar datasets de um projeto             | `(project_id, created_at DESC) WHERE deleted_at IS NULL`                                     |
+| Listar análises de um projeto / histórico | `(project_id, created_at DESC)`                                                              |
+| Análises em andamento do usuário          | `(requested_by, status) WHERE status IN ('pending','planning','running','waiting_approval')` |
+| Replay de eventos SSE                     | `uq_analysis_events_seq (analysis_id, sequence)`                                             |
+| Worker reivindica próximo job             | `(status, run_after) WHERE status = 'queued'`                                                |
+| Recuperar jobs travados                   | `(heartbeat_at) WHERE status = 'running'`                                                    |
+| Métricas por agente                       | `agent_executions (agent_name, started_at DESC)`                                             |
+| Sessão pelo refresh token                 | `uq user_sessions.refresh_token_hash`                                                        |
+| Auditoria por recurso                     | `audit_logs (resource_type, resource_id, created_at DESC)`                                   |
 
 Índices GIN em JSONB **não** serão criados até existir consulta que os justifique.
 
 ## 6. Isolamento de dados
 
 - Toda consulta de recurso parte do dono: `projects.user_id = :current_user`;
-  demais tabelas são alcançadas por *join* com o projeto.
+  demais tabelas são alcançadas por _join_ com o projeto.
 - Repositórios exigem o `user_id` como parâmetro obrigatório; não existe
   "buscar dataset por id" sem escopo.
 - Teste automatizado para cada endpoint: usuário B recebe **404** ao acessar
   recursos do usuário A.
-- *(Avaliado e adiado)* Row-Level Security do PostgreSQL: protege contra bugs
+- _(Avaliado e adiado)_ Row-Level Security do PostgreSQL: protege contra bugs
   de query, mas complica pool de conexões e migrations. Reavaliado na Fase 7.
 
 ## 7. Retenção
 
-| Dado | Política padrão (configurável) |
-|---|---|
-| Projetos/datasets/modelos excluídos | Purga física após 30 dias |
-| `analysis_events` | 90 dias após conclusão da análise |
-| `user_sessions` expiradas/revogadas | 30 dias |
-| `password_reset_tokens` | 7 dias |
-| `jobs` concluídos | 14 dias |
-| `audit_logs` | 365 dias |
+| Dado                                | Política padrão (configurável)    |
+| ----------------------------------- | --------------------------------- |
+| Projetos/datasets/modelos excluídos | Purga física após 30 dias         |
+| `analysis_events`                   | 90 dias após conclusão da análise |
+| `user_sessions` expiradas/revogadas | 30 dias                           |
+| `password_reset_tokens`             | 7 dias                            |
+| `jobs` concluídos                   | 14 dias                           |
+| `audit_logs`                        | 365 dias                          |
 
 Executado por um job periódico `retention_cleanup` no worker.
+
+**Como foi implementado (Fase 7, ADR-0019):** não há worker separado, então a
+retenção roda dentro da API a cada `RETENTION_INTERVAL_HOURS` (padrão 24 h; a
+primeira execução 10 minutos depois de a API subir) e também pelo comando
+`python -m app.retention`. Uma trava do PostgreSQL
+(`pg_try_advisory_xact_lock`) impede duas execuções ao mesmo tempo. As linhas
+são apagadas numa transação e os arquivos só depois do commit. Cada execução
+que apaga algo grava `retention.purged` em `audit_logs`. A tabela `jobs` não
+existe (ADR-0014), então não há política para ela. `llm_calls` sai junto com a
+análise (cascata).
 
 ## 8. Migrations e operação
 

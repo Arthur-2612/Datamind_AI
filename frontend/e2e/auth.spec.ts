@@ -26,6 +26,11 @@ test("register, see the workspace, sign out and sign back in", async ({ page }) 
   await expect(page.getByRole("heading", { name: "Workspace configuration" })).toBeVisible();
   await expect(page.getByText("Upload limit")).toBeVisible();
 
+  // A sessão continua depois de recarregar a página (cookies httpOnly).
+  await page.reload();
+  await expect(page).toHaveURL(/\/overview$/);
+  await expect(page.getByRole("heading", { name: "Welcome, Ana" })).toBeVisible();
+
   await signOut(page);
   await page.goto("/overview");
   await expect(page).toHaveURL(/\/login/);

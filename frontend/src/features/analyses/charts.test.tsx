@@ -32,6 +32,24 @@ describe("toTraces", () => {
     expect(trace).toMatchObject({ type: "bar", x: ["azul", "verde"], y: [3, 1] });
   });
 
+  it("shows tags from the dataset as text, not as Plotly markup", () => {
+    const hostile: Chart = {
+      ...bars,
+      x_label: "<b>cor</b>",
+      series: [
+        { name: "<a href='https://evil.example'>Rows</a>", x: ["a & b", "<i>x</i>"], y: [3, 1] },
+      ],
+    };
+    const [trace] = toTraces(hostile, theme) as Array<Record<string, unknown>>;
+    expect(trace).toMatchObject({
+      name: "&lt;a href='https://evil.example'&gt;Rows&lt;/a&gt;",
+      x: ["a &amp; b", "&lt;i&gt;x&lt;/i&gt;"],
+    });
+    expect(toLayout(hostile, theme).xaxis?.title).toEqual({ text: "&lt;b&gt;cor&lt;/b&gt;" });
+    // A tabela acessível mostra o texto original.
+    expect(chartTable(hostile).rows[1]).toEqual(["<i>x</i>", 1]);
+  });
+
   it("draws precomputed boxes", () => {
     const box: Chart = {
       kind: "box",

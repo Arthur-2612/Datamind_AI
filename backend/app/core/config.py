@@ -6,11 +6,12 @@ Every operational limit is configurable; defaults are documented in
 
 from __future__ import annotations
 
+import json
 from enum import StrEnum
 from functools import lru_cache
 from typing import Annotated
 
-from pydantic import Field, SecretStr, field_validator, model_validator
+from pydantic import BaseModel, Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 
@@ -18,6 +19,13 @@ class Environment(StrEnum):
     DEVELOPMENT = "development"
     TEST = "test"
     PRODUCTION = "production"
+
+
+class LlmPrice(BaseModel):
+    """Preço de um modelo de linguagem em dólares por milhão de tokens."""
+
+    input: float = Field(ge=0)
+    output: float = Field(ge=0)
 
 
 class Settings(BaseSettings):
@@ -48,6 +56,23 @@ class Settings(BaseSettings):
     # pelo git); o Docker usa /data/storage, num volume próprio.
     storage_root: str = "storage"
 
+    # --- Retenção (ADR-0019) -------------------------------------------------
+    # Dias até apagar de vez o que foi excluído e os registros temporários.
+    retention_days_deleted: int = Field(default=30, ge=1)
+    retention_days_events: int = Field(default=90, ge=1)
+    retention_days_sessions: int = Field(default=30, ge=1)
+    retention_days_reset_tokens: int = Field(default=7, ge=1)
+    retention_days_audit: int = Field(default=365, ge=1)
+    # De quantas em quantas horas a API roda a retenção; 0 desliga (use então
+    # o comando "python -m app.retention" num agendador externo).
+    retention_interval_hours: float = Field(default=24, ge=0)
+
+    # --- Observabilidade (opcional, ADR-0019) ---------------------------------
+    # Endereço do coletor OpenTelemetry (ex.: http://otel-collector:4318).
+    # Vazio = telemetria desligada.
+    otel_exporter_otlp_endpoint: str | None = None
+    otel_service_name: str = "datamind-api"
+
     # --- Security ----------------------------------------------------------
     jwt_secret_key: SecretStr = SecretStr("")
     jwt_algorithm: str = "HS256"
@@ -61,6 +86,13 @@ class Settings(BaseSettings):
     argon2_memory_cost_kib: int = Field(default=64 * 1024, ge=8 * 1024)
     argon2_parallelism: int = Field(default=2, ge=1)
     rate_limit_auth_per_minute: int = Field(default=10, ge=1)
+    # Limites por usuário nas ações que gastam CPU, disco ou LLM (ADR-0019).
+    rate_limit_uploads_per_hour: int = Field(default=30, ge=1)
+    rate_limit_analyses_per_hour: int = Field(default=30, ge=1)
+    rate_limit_predictions_per_minute: int = Field(default=60, ge=1)
+    rate_limit_exports_per_minute: int = Field(default=30, ge=1)
+    # Limite geral de toda a API, por usuário (ou por IP antes do login).
+    rate_limit_api_per_minute: int = Field(default=600, ge=1)
     frontend_base_url: str = "http://localhost:3000"
 
     # --- Mail (optional) ---------------------------------------------------
@@ -73,6 +105,8 @@ class Settings(BaseSettings):
 
     # --- Datasets ----------------------------------------------------------
     upload_max_bytes: int = Field(default=200 * 1024 * 1024, ge=1024)
+    # Um .xlsx é um zip: limite do conteúdo depois de descompactado (bomba zip).
+    xlsx_max_unpacked_bytes: int = Field(default=1024 * 1024 * 1024, ge=1024)
     dataset_max_rows: int = Field(default=5_000_000, ge=1)
     dataset_max_columns: int = Field(default=1_000, ge=1)
 
@@ -96,6 +130,12 @@ class Settings(BaseSettings):
 
     # --- LLM ---------------------------------------------------------------
     llm_default_model: str | None = None
+    # Orçamento de tokens de uma análise; ao acabar, o resto roda sem LLM.
+    llm_max_tokens_per_analysis: int = Field(default=200_000, ge=1_000)
+    # Preços por modelo, em dólares por milhão de tokens, como JSON. Exemplo:
+    # {"gemini-2.5-flash": {"input": 0.30, "output": 2.50}}. Sem preço, o
+    # custo aparece como "não disponível".
+    llm_prices: Annotated[dict[str, LlmPrice], NoDecode] = Field(default_factory=dict)
     gemini_api_key: SecretStr | None = None
     anthropic_api_key: SecretStr | None = None
 
@@ -104,6 +144,14 @@ class Settings(BaseSettings):
     def _split_origins(cls, value: object) -> object:
         if isinstance(value, str):
             return [item.strip() for item in value.split(",") if item.strip()]
+        return value
+
+    @field_validator("llm_prices", mode="before")
+    @classmethod
+    def _parse_prices(cls, value: object) -> object:
+        # Vem do ambiente como texto JSON; vazio (o padrão no Docker) = sem preços.
+        if isinstance(value, str):
+            return json.loads(value) if value.strip() else {}
         return value
 
     @field_validator("llm_default_model", mode="before")

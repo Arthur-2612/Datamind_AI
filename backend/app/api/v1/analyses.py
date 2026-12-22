@@ -15,7 +15,7 @@ from fastapi.responses import StreamingResponse
 from app.analysis import engine
 from app.analysis.plan import AnalysisType
 from app.analysis.stream import StreamLimits, event_stream, parse_last_event_id
-from app.api.deps import CurrentUser, DbSession, verify_csrf
+from app.api.deps import ANALYSIS_LIMIT, CurrentUser, DbSession, SettingsDep, verify_csrf
 from app.api.v1.datasets import StorageDep
 from app.core.config import get_settings
 from app.core.errors import ErrorResponse
@@ -37,7 +37,7 @@ _ERRORS: dict[int | str, dict[str, object]] = {
     response_model=AnalysisRead,
     status_code=status.HTTP_202_ACCEPTED,
     responses={**_ERRORS, 409: {"model": ErrorResponse}},
-    dependencies=[Depends(verify_csrf)],
+    dependencies=[Depends(verify_csrf), Depends(ANALYSIS_LIMIT)],
 )
 async def create_analysis(
     dataset_id: uuid.UUID,
@@ -91,9 +91,11 @@ async def list_analyses(
 
 
 @router.get("/analyses/{analysis_id}", response_model=AnalysisDetail, responses=_ERRORS)
-async def get_analysis(analysis_id: uuid.UUID, user: CurrentUser, db: DbSession) -> AnalysisDetail:
+async def get_analysis(
+    analysis_id: uuid.UUID, user: CurrentUser, db: DbSession, settings: SettingsDep
+) -> AnalysisDetail:
     analysis = await service.get_analysis(db, user, analysis_id)
-    return AnalysisDetail.model_validate(analysis)
+    return await service.analysis_detail(db, analysis, settings)
 
 
 @router.post(

@@ -11,11 +11,13 @@ import time
 from pathlib import Path
 
 import pandas as pd
+import pyarrow as pa
+import pyarrow.parquet as pq
 import pytest
 
 from app.analysis.heavy import HeavyLimits, run_heavy
 from app.analysis.results import Fact, ToolResult
-from app.analysis.tools.base import Params, ToolError, sample_rows
+from app.analysis.tools.base import Params, ToolError, read_sample
 
 
 class NoParams(Params):
@@ -62,15 +64,21 @@ def parquet(tmp_path_factory: pytest.TempPathFactory) -> Path:
     return path
 
 
-def test_sample_rows_keeps_small_tables_and_samples_big_ones() -> None:
-    small = pd.DataFrame({"n": range(10)})
-    assert sample_rows(small, 10) == (small, None)
+def test_read_sample_keeps_small_tables_and_samples_big_ones(tmp_path: Path) -> None:
+    small_path = tmp_path / "small.parquet"
+    pd.DataFrame({"n": range(10)}).to_parquet(small_path)
+    small, note = read_sample(small_path, 10)
+    assert small["n"].tolist() == list(range(10))
+    assert note is None
 
-    big = pd.DataFrame({"n": range(1_000)})
-    sample, note = sample_rows(big, 100)
-    again, _ = sample_rows(big, 100)
+    # Vários grupos de linhas, para a amostra atravessar mais de um.
+    big_path = tmp_path / "big.parquet"
+    pq.write_table(pa.table({"n": range(1_000)}), big_path, row_group_size=64)
+    sample, note = read_sample(big_path, 100)
+    again, _ = read_sample(big_path, 100)
     assert len(sample) == 100
     assert sample.index.is_monotonic_increasing  # a ordem original é mantida
+    assert (sample["n"].to_numpy() == sample.index.to_numpy()).all()  # índice = linha original
     assert sample.equals(again)  # semente fixa: sempre as mesmas linhas
     assert note == "Used a random sample of 100 of 1,000 rows."
 

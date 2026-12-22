@@ -13,6 +13,13 @@ const SALES_CSV = [
 ].join("\n");
 
 test("run an exploratory analysis and read numbers computed by the server", async ({ page }) => {
+  // A política de segurança (CSP) bloqueia scripts e estilos de fora; se algo
+  // da página for bloqueado, o navegador avisa no console. Os gráficos (Plotly)
+  // são o caso mais provável, por isso a conferência fica neste teste.
+  const blocked: string[] = [];
+  page.on("console", (message) => {
+    if (message.text().includes("Content Security Policy")) blocked.push(message.text());
+  });
   await registerViaUi(page, "Ana Analista", uniqueEmail("analyses"));
 
   // 1. Preparar um projeto com um dataset pronto
@@ -77,6 +84,7 @@ test("run an exploratory analysis and read numbers computed by the server", asyn
   await expect(statsRow).toContainText(/Data analyst, .*\d+(\.\d)? (ms|s)/);
   await expect(page.getByText(/Started at .*ended at .* after /)).toBeVisible();
   expect(await accessibilityViolations(page)).toEqual([]);
+  expect(blocked).toEqual([]);
 
   // 8. Os eventos passam pelo servidor do Next.js sem compressão: com gzip,
   //    o stream inteiro seria acumulado e nada chegaria ao vivo.
@@ -145,4 +153,51 @@ test("train models for a chosen column", async ({ page }) => {
   await expect(step.getByText("ML engineer")).toBeVisible();
   await expect(step.getByText("regression", { exact: true })).toBeVisible();
   await expect(step.getByRole("row", { name: /Baseline \(mean\)/ })).toBeVisible();
+});
+
+test("cancel an analysis while it runs and keep the finished steps", async ({ page }) => {
+  test.setTimeout(90_000);
+  // O cancelamento vale entre um passo e outro: o passo que está rodando
+  // termina primeiro. A detecção de anomalias termina com dois passos pesados
+  // (Isolation Forest e LOF), que rodam num processo isolado e levam alguns
+  // segundos cada; um pedido feito logo depois de iniciar sempre encontra
+  // pelo menos um passo por fazer.
+  const csv = ["a,b,c,cor,alvo"];
+  for (let i = 0; i < 3_000; i++) {
+    csv.push(`${i % 97},${(i * 7) % 53},${(i * 13) % 31},${i % 3 ? "azul" : "verde"},${i % 89}`);
+  }
+
+  await registerViaUi(page, "Caio Cancela", uniqueEmail("cancel"));
+  await page
+    .getByRole("navigation", { name: "Main" })
+    .getByRole("link", { name: "Projects" })
+    .click();
+  await page.getByRole("button", { name: "New project" }).click();
+  const dialog = page.getByRole("dialog", { name: "New project" });
+  await dialog.getByLabel("Name").fill("Cancelamento");
+  await dialog.getByRole("button", { name: "Create project" }).click();
+  await page.getByRole("link", { name: "Cancelamento" }).click();
+  await page
+    .getByLabel("Dataset file")
+    .first()
+    .setInputFiles({
+      name: "grande.csv",
+      mimeType: "text/csv",
+      buffer: Buffer.from(csv.join("\n")),
+    });
+  const row = page.getByRole("row", { name: /grande\.csv/ });
+  await expect(row.getByText("Ready")).toBeVisible({ timeout: 15_000 });
+  await row.getByRole("link", { name: "grande.csv" }).click();
+
+  await page.getByRole("radio", { name: /Anomaly detection/ }).check();
+  await page.getByRole("button", { name: "Run analysis" }).click();
+
+  await page.getByRole("button", { name: "Cancel analysis" }).click();
+  await expect(page.getByText("Cancellation requested")).toBeVisible();
+  await expect(
+    page.getByText("The analysis was cancelled. Steps that finished before keep their results."),
+  ).toBeVisible({ timeout: 60_000 });
+  // Depois de cancelada, não há mais o que cancelar.
+  await expect(page.getByRole("button", { name: "Cancel analysis" })).toHaveCount(0);
+  expect(await accessibilityViolations(page)).toEqual([]);
 });

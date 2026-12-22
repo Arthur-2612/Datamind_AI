@@ -460,3 +460,103 @@ fase. Nada é registrado aqui antes de ser verificado.
   `fix/report-route-format` (a CI pegaria o problema).
 - Num CSV com uma linha só, o erro não dizia o número da linha; agora todo
   erro de arquivo diz a linha.
+
+## Fase 7 — Qualidade, segurança e desempenho
+
+- **Branches:** `docs/*` (ADR-0019), `security/route-coverage`,
+  `feature/rate-limits`, `feature/llm-usage`, `feature/telemetry`,
+  `feature/retention`, `feature/agent-evals`, `perf/large-datasets`,
+  `test/e2e-flows`, `docs/phase-7` → `develop`
+- **Status:** concluída e aprovada pelo dono do projeto.
+
+### Entregas
+
+- **ADR-0019:** escopo da fase (itens 7.1 a 7.7), limites padrão, retenção
+  com prazos, telemetria opcional, avaliação versionada e benchmark.
+- **Segurança:** teste que percorre o OpenAPI e confere 404 para recurso
+  alheio em toda rota com id e 403 `csrf_failed` em toda rota que altera algo
+  (exceto cadastro, login e senha); dados enviados ao LLM em bloco marcado,
+  com crases escapadas; explicação ou resumo com link ou número sem origem é
+  descartado; nomes vindos dos dados escapados antes do Plotly;
+  Content-Security-Policy no Next.js; planilha XLSX recusada se o conteúdo
+  descompactado passar de `XLSX_MAX_UNPACKED_BYTES`; job `security` na CI com
+  gitleaks, pip-audit e `pnpm audit`; revisão em
+  `docs/security/security-review.md`.
+- **Limites por pessoa:** upload, criação de análise, mensagem de conversa,
+  previsão e download de relatório, mais um limite geral por minuto na API;
+  `429 rate_limited` com `Retry-After`; o pedido passa se o Redis cair.
+- **Uso do LLM:** tabela `llm_calls` (migration 0012), tokens e duração de
+  cada chamada, custo estimado por `LLM_PRICES`, orçamento
+  `LLM_MAX_TOKENS_PER_ANALYSIS` (ao acabar, as ferramentas continuam e o texto
+  para, com nota); uso e orçamento na tela da análise.
+- **Telemetria:** OpenTelemetry ligado só com `OTEL_EXPORTER_OTLP_ENDPOINT`;
+  spans do FastAPI, da análise e de cada passo; conteúdo das mensagens do LLM
+  sempre fora dos spans.
+- **Retenção:** job diário (`RETENTION_INTERVAL_HOURS`) e comando
+  `python -m app.retention`; apaga projetos, datasets e modelos excluídos há
+  mais de 30 dias, eventos de análise (90), sessões (30), tokens de senha (7)
+  e auditoria (365); trava `pg_try_advisory_xact_lock`; arquivos apagados
+  depois do commit; registro `retention.purged` na auditoria; a tela avisa
+  quando o registro de eventos de uma análise já expirou.
+- **Avaliação dos agentes:** conjunto `evals/v1` com seis casos sintéticos
+  (incluindo prompt injection no nome de coluna e nos valores), modo
+  `template` no CI e modo `llm` à mão, com recusa clara sem chave; relatório
+  JSON e Markdown em `backend/evals/results/`.
+- **Desempenho:** `scripts/benchmark.py` com 100 mil, 1 milhão e 5 milhões
+  de linhas; correções medidas no LOF, nas explicações das anomalias, na
+  leitura da amostra das ferramentas pesadas e na normalização da ingestão
+  (`docs/development/performance.md`).
+- **E2E:** fluxo de projetos (criar, renomear, excluir com confirmação) com
+  outra pessoa vendo "Project not found" no link; cancelamento de análise;
+  sessão mantida ao recarregar; falha em caso de bloqueio da CSP; os 8 fluxos
+  mapeados em `docs/planning/acceptance-criteria.md`.
+- **Documentação:** `limits.md`, `agent-evals.md`, `performance.md`,
+  `security-review.md`, `api-overview.md` (429 e uso do LLM), nota de
+  implementação em `data-model.md` e o capítulo `docs/aprendizado/fase-7.md`.
+
+### Verificação
+
+- Backend: `ruff check`, `ruff format` e `mypy app` limpos (96 arquivos);
+  `pytest` com 346 testes passando (PostgreSQL e Redis reais).
+- Migration 0012: `upgrade → downgrade → upgrade` e `alembic check` sem
+  diferenças.
+- Frontend: `lint` e `typecheck` limpos; Vitest com 218 testes passando;
+  `pnpm build` concluído.
+- E2E: 19 testes Playwright passando contra a stack real, com a CSP ligada e
+  axe em cada página visitada.
+- Conjunto de avaliação v1: 6 de 6 casos passando no modo `template`.
+- Benchmark executado na máquina de desenvolvimento (4 vCPUs, 15 GB); em 5
+  milhões de linhas a ingestão foi de 27,5 s e 3.264 MB para 9,1 s e
+  2.082 MB, e a análise de 99,1 s para 41,0 s, com pico de 4,5 GB para
+  3,2 GB.
+- gitleaks, pip-audit e `pnpm audit --prod --audit-level high` sem achados.
+- Comando de retenção executado contra o banco `datamind_e2e`.
+- CI do GitHub Actions verde nos 6 jobs em `develop` (commit `0c880d0`):
+  backend, frontend, segurança, tipos da API, E2E e stack Docker Compose.
+- **Não verificado:** o modo `llm` da avaliação (precisa de chave de API) e
+  a exportação de traces para um coletor OpenTelemetry real (testada com um
+  exportador em memória).
+
+### Problemas encontrados e corrigidos
+
+- O primeiro teste de vazamento da telemetria passava mesmo com a gravação de
+  conteúdo ligada: o ADK só grava o conteúdo com as variáveis experimentais
+  do GenAI. O teste passou a ligá-las para provar que o código as desliga.
+- O registro de log `reset_tokens` da retenção era escondido pelo filtro de
+  segredos (a palavra "token"); renomeado para `password_resets`.
+- Na auditoria da retenção, a contagem de arquivos saía 0 porque os arquivos
+  só são apagados depois do commit; agora conta os arquivos agendados.
+- O axe achou páginas "not found" sem título `h1`; o estado vazio ganhou o
+  nível do título.
+- Local Outlier Factor levava 140 s em 100 mil linhas; `iqr_outliers`, 55 s
+  em 5 milhões; a normalização da ingestão, 21 s. Corrigidos com medição
+  antes e depois.
+- A primeira medição de memória do benchmark herdava a memória do processo
+  que gerava o CSV; a geração passou para um processo próprio.
+
+### Pendência real
+
+- **Limpeza de dados (fluxo 4 da ADR-0019):** a ADR prevê um fluxo E2E de
+  "aplicar limpeza e ver a nova versão", mas a limpeza (versão N+1 do
+  dataset, ADR-0007) não foi implementada em nenhuma fase. Implementá-la é
+  uma funcionalidade nova e depende de decisão do dono do projeto.

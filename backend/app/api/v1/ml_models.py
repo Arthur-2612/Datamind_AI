@@ -7,7 +7,13 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, File, Query, UploadFile, status
 
-from app.api.deps import CurrentUser, DbSession, SettingsDep, verify_csrf
+from app.api.deps import (
+    PREDICTION_LIMIT,
+    CurrentUser,
+    DbSession,
+    SettingsDep,
+    verify_csrf,
+)
 from app.api.v1.analyses import MAX_PAGE
 from app.api.v1.datasets import StorageDep
 from app.core.errors import ErrorResponse
@@ -61,7 +67,7 @@ async def delete_model(
     "/models/{model_id}/predict",
     response_model=PredictionResult,
     responses={**_ERRORS, 409: {"model": ErrorResponse}, 422: {"model": ErrorResponse}},
-    dependencies=[Depends(verify_csrf)],
+    dependencies=[Depends(verify_csrf), Depends(PREDICTION_LIMIT)],
 )
 async def predict(
     model_id: uuid.UUID,
@@ -83,7 +89,7 @@ async def predict(
         413: {"model": ErrorResponse},
         422: {"model": ErrorResponse},
     },
-    dependencies=[Depends(verify_csrf)],
+    dependencies=[Depends(verify_csrf), Depends(PREDICTION_LIMIT)],
 )
 async def predict_batch(
     model_id: uuid.UUID,

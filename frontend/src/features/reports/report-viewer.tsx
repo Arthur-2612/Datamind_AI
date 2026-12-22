@@ -54,6 +54,7 @@ export function ReportViewer({ analysisId }: { analysisId: string }) {
     return missing ? (
       <EmptyState
         icon={FileText}
+        headingLevel={1}
         title="Report not found"
         description="It may belong to a deleted dataset, or the link is wrong."
         action={

@@ -32,6 +32,7 @@ import { AnalysisPlan } from "./analysis-plan";
 import { ChartView } from "./chart-view";
 import { useAnalysisEvents, type AnalysisEvent, type StreamState } from "./events";
 import { ExecutionTimeline } from "./execution-timeline";
+import { stepUsageText, usageText } from "./llm-usage";
 import { AGENT_LABEL, AnalysisStatusBadge, TaskStatusBadge, TYPE_LABEL } from "./labels";
 import { ReportView } from "./report-view";
 import { ToolResultView } from "./tool-result";
@@ -68,9 +69,12 @@ export function Interpretation({ task, model }: { task: AnalysisTask; model: str
   if (task.interpretation) {
     return (
       <div className="grid gap-1 border-l-2 border-primary pl-4">
-        <p className="flex items-center gap-1.5 text-sm text-fg-muted">
+        <p className="flex flex-wrap items-center gap-x-1.5 text-sm text-fg-muted">
           <Sparkles aria-hidden className="size-3.5" />
           Interpretation by {model ?? "the AI"}
+          {stepUsageText(task.llm_usage) ? (
+            <span className="tabular">({stepUsageText(task.llm_usage)})</span>
+          ) : null}
         </p>
         <p className="whitespace-pre-line text-fg">{task.interpretation}</p>
       </div>
@@ -135,6 +139,11 @@ function AnalysisSummary({ analysis }: { analysis: AnalysisDetail }) {
           ? ` ${done.length} of ${analysis.tasks.length} steps finished.`
           : null}
       </p>
+      {usageText(analysis.llm_usage, analysis.llm_budget_tokens) ? (
+        <p className="text-sm text-fg-muted tabular">
+          {usageText(analysis.llm_usage, analysis.llm_budget_tokens)}
+        </p>
+      ) : null}
       {analysis.plan_note ? <Notice tone="info">{analysis.plan_note}</Notice> : null}
       {/* llm_model só é gravado quando o modelo é usado; antes do fim ainda pode chegar. */}
       {!isActive(analysis) && analysis.planner && !analysis.llm_model ? (
@@ -208,11 +217,16 @@ function ResultTabs({
   analysis,
   tasks,
   events,
+  eventsLoaded = false,
 }: {
   analysis: AnalysisDetail;
   tasks: AnalysisTask[];
   events: AnalysisEvent[];
+  eventsLoaded?: boolean;
 }) {
+  // A retenção apaga os eventos de análises antigas (ADR-0019). A linha do
+  // tempo continua, montada com os horários gravados em cada passo.
+  const eventsExpired = eventsLoaded && events.length === 0 && !isActive(analysis);
   // Enquanto a pessoa não escolhe uma aba, mostramos a primeira disponível:
   // quando o relatório fica pronto, ele passa a ser a aba inicial.
   const [chosen, setChosen] = useState<ResultTab | null>(null);
@@ -283,6 +297,12 @@ function ResultTabs({
             <h2 id="timeline-heading" className="text-md font-semibold text-fg">
               Timeline
             </h2>
+            {eventsExpired ? (
+              <p className="text-sm text-fg-muted">
+                The detailed event log of this analysis was removed after the retention period. Step
+                times come from the saved results.
+              </p>
+            ) : null}
             <ExecutionTimeline tasks={tasks} events={events} />
           </section>
         </TabsContent>
@@ -309,6 +329,7 @@ export function AnalysisView({ analysisId }: { analysisId: string }) {
     const missing = analysis.error instanceof ApiError && analysis.error.status === 404;
     return missing ? (
       <EmptyState
+        headingLevel={1}
         title="Analysis not found"
         description="It may belong to a deleted dataset, or the link is wrong."
         action={
@@ -377,7 +398,12 @@ export function AnalysisView({ analysisId }: { analysisId: string }) {
           <p className="text-fg">Preparing the plan. This page updates by itself.</p>
         </div>
       ) : (
-        <ResultTabs analysis={data} tasks={tasks} events={stream.events} />
+        <ResultTabs
+          analysis={data}
+          tasks={tasks}
+          events={stream.events}
+          eventsLoaded={stream.state === "closed"}
+        />
       )}
     </div>
   );

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 from dataclasses import dataclass
 from typing import Annotated
 
@@ -96,19 +97,83 @@ async def get_current_user(current: CurrentSessionDep) -> User:
 CurrentUser = Annotated[User, Depends(get_current_user)]
 
 
+def _wait_text(seconds: int) -> str:
+    if seconds < 90:
+        return f"{max(seconds, 1)} seconds"
+    return f"{round(seconds / 60)} minutes"
+
+
+async def _enforce_limit(request: Request, key: str, *, limit: int, window_seconds: int) -> None:
+    """Conta um pedido no Redis e responde 429 quando o limite da janela acaba."""
+    limiter: RateLimiter = request.app.state.rate_limiter
+    result = await limiter.hit(key, limit=limit, window_seconds=window_seconds)
+    if not result.allowed:
+        wait = result.retry_after_seconds
+        raise RateLimitedError(
+            f"Too many requests. Try again in {_wait_text(wait)}.",
+            details={"retry_after_seconds": wait},
+            headers={"Retry-After": str(wait)},
+        )
+
+
 class RateLimit:
-    """Dependency limiting requests per client IP for a named bucket."""
+    """Limite por IP, para as rotas de antes do login (entrar, cadastrar...)."""
 
     def __init__(self, bucket: str, *, window_seconds: int = 60) -> None:
         self.bucket = bucket
         self.window_seconds = window_seconds
 
     async def __call__(self, request: Request, client: ClientDep, settings: SettingsDep) -> None:
-        limiter: RateLimiter = request.app.state.rate_limiter
-        result = await limiter.hit(
+        await _enforce_limit(
+            request,
             f"{self.bucket}:{client.ip_address or 'unknown'}",
             limit=settings.rate_limit_auth_per_minute,
             window_seconds=self.window_seconds,
         )
-        if not result.allowed:
-            raise RateLimitedError(headers={"Retry-After": str(result.retry_after_seconds)})
+
+
+class UserRateLimit:
+    """Limite por usuário logado, para as ações caras (upload, análise...).
+
+    ``setting`` é o nome do campo de ``Settings`` com o limite, para que cada
+    um possa ser ajustado por variável de ambiente.
+    """
+
+    def __init__(self, bucket: str, setting: str, *, window_seconds: int) -> None:
+        self.bucket = bucket
+        self.setting = setting
+        self.window_seconds = window_seconds
+
+    async def __call__(self, request: Request, user: CurrentUser, settings: SettingsDep) -> None:
+        await _enforce_limit(
+            request,
+            f"{self.bucket}:user:{user.id}",
+            limit=int(getattr(settings, self.setting)),
+            window_seconds=self.window_seconds,
+        )
+
+
+UPLOAD_LIMIT = UserRateLimit("uploads", "rate_limit_uploads_per_hour", window_seconds=3600)
+ANALYSIS_LIMIT = UserRateLimit("analyses", "rate_limit_analyses_per_hour", window_seconds=3600)
+PREDICTION_LIMIT = UserRateLimit(
+    "predictions", "rate_limit_predictions_per_minute", window_seconds=60
+)
+EXPORT_LIMIT = UserRateLimit("exports", "rate_limit_exports_per_minute", window_seconds=60)
+
+
+async def api_rate_limit(request: Request, client: ClientDep, settings: SettingsDep) -> None:
+    """Limite geral de toda a API, aplicado antes de qualquer rota.
+
+    Quem tem um token de acesso válido conta pelo id do usuário; os demais
+    (antes do login, token vencido) contam pelo IP. Ler o token aqui não
+    consulta o banco: só confere a assinatura.
+    """
+    who = f"ip:{client.ip_address or 'unknown'}"
+    token = request.cookies.get(ACCESS_COOKIE)
+    if token:
+        # Token inválido ou vencido: continua contando pelo IP.
+        with contextlib.suppress(InvalidTokenError):
+            who = f"user:{decode_access_token(settings, token).user_id}"
+    await _enforce_limit(
+        request, f"api:{who}", limit=settings.rate_limit_api_per_minute, window_seconds=60
+    )
