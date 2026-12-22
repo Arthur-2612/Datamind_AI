@@ -28,6 +28,9 @@ REQUEST_BODIES: dict[tuple[str, str], dict[str, Any]] = {
         "files": {"file": ("data.csv", b"a,b\n1,2\n", "text/csv")}
     },
     ("POST", "/api/v1/datasets/{dataset_id}/analyses"): {"json": {"analysis_type": "exploratory"}},
+    ("POST", "/api/v1/datasets/{dataset_id}/versions"): {
+        "json": {"operations": [{"operation": "remove_duplicate_rows"}]}
+    },
     ("POST", "/api/v1/conversations/{conversation_id}/messages"): {
         "json": {"content": "hi", "dataset_id": "{own_dataset_id}", "analysis_type": "exploratory"}
     },
@@ -94,6 +97,7 @@ async def owner_resources(api: httpx.AsyncClient) -> dict[str, str]:
         "model_id": model["id"],
         "conversation_id": conversation.json()["id"],
         "session_id": sessions[0]["id"],
+        "number": "1",  # versão 1 do dataset
     }
 
 

@@ -44,6 +44,7 @@ logger = get_logger("app.datasets")
 
 CHUNK_SIZE = 1024 * 1024  # copiamos o upload em pedaços de 1 MB
 INTERRUPTED = "Processing stopped because the server restarted. Upload the file again."
+VERSION_INTERRUPTED = "The cleaning stopped because the server restarted. Run it again."
 UNEXPECTED = "The file could not be processed because of an unexpected error."
 
 
@@ -293,7 +294,7 @@ async def fail_interrupted(session_factory: async_sessionmaker[AsyncSession]) ->
         versions_result = await db.execute(
             update(DatasetVersion)
             .where(DatasetVersion.status == VersionStatus.PROCESSING)
-            .values(status=VersionStatus.FAILED, error_message=INTERRUPTED)
+            .values(status=VersionStatus.FAILED, error_message=VERSION_INTERRUPTED)
         )
         await db.commit()
         return sum(

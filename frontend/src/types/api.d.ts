@@ -352,6 +352,41 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/datasets/{dataset_id}/versions": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List Versions */
+    get: operations["datasets_list_versions"];
+    put?: never;
+    /** Create Version */
+    post: operations["datasets_create_version"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/datasets/{dataset_id}/versions/{number}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Get Version */
+    get: operations["datasets_get_version"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/models": {
     parameters: {
       query?: never;
@@ -985,6 +1020,24 @@ export interface components {
       updated_at: string;
     };
     /**
+     * ConvertType
+     * @description Converte a coluna. Valores que não convertem ficam vazios e são contados.
+     */
+    ConvertType: {
+      /** Column */
+      column: string;
+      /**
+       * @description discriminator enum property added by openapi-typescript
+       * @enum {string}
+       */
+      operation: "convert_type";
+      /**
+       * To
+       * @enum {string}
+       */
+      to: "number" | "date" | "text";
+    };
+    /**
      * DatasetDetail
      * @description Dataset completo, com o perfil das colunas quando estiver pronto.
      */
@@ -1101,6 +1154,77 @@ export interface components {
      * @enum {string}
      */
     DatasetStatus: "uploaded" | "processing" | "ready" | "failed";
+    /** DatasetVersionDetail */
+    DatasetVersionDetail: {
+      /** Base Version */
+      base_version: number | null;
+      /** Column Count */
+      column_count: number | null;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /** Error Message */
+      error_message: string | null;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Operations */
+      operations: (
+        | components["schemas"]["RemoveDuplicateRows"]
+        | components["schemas"]["RemoveRowsWithEmpty"]
+        | components["schemas"]["FillEmpty"]
+        | components["schemas"]["RemoveColumns"]
+        | components["schemas"]["ConvertType"]
+        | components["schemas"]["TrimText"]
+      )[];
+      profile: components["schemas"]["DatasetProfile"] | null;
+      /** Results */
+      results: components["schemas"]["StepChanges"][];
+      /** Row Count */
+      row_count: number | null;
+      status: components["schemas"]["VersionStatus"];
+      /** Version Number */
+      version_number: number;
+    };
+    /** DatasetVersionRead */
+    DatasetVersionRead: {
+      /** Base Version */
+      base_version: number | null;
+      /** Column Count */
+      column_count: number | null;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /** Error Message */
+      error_message: string | null;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Operations */
+      operations: (
+        | components["schemas"]["RemoveDuplicateRows"]
+        | components["schemas"]["RemoveRowsWithEmpty"]
+        | components["schemas"]["FillEmpty"]
+        | components["schemas"]["RemoveColumns"]
+        | components["schemas"]["ConvertType"]
+        | components["schemas"]["TrimText"]
+      )[];
+      /** Results */
+      results: components["schemas"]["StepChanges"][];
+      /** Row Count */
+      row_count: number | null;
+      status: components["schemas"]["VersionStatus"];
+      /** Version Number */
+      version_number: number;
+    };
     /** DateRange */
     DateRange: {
       /**
@@ -1148,6 +1272,26 @@ export interface components {
      * @enum {string}
      */
     FileFormat: "csv" | "xlsx" | "parquet" | "json";
+    /**
+     * FillEmpty
+     * @description Preenche as células vazias de uma coluna.
+     */
+    FillEmpty: {
+      /** Column */
+      column: string;
+      /**
+       * Method
+       * @enum {string}
+       */
+      method: "mean" | "median" | "most_common" | "value";
+      /**
+       * @description discriminator enum property added by openapi-typescript
+       * @enum {string}
+       */
+      operation: "fill_empty";
+      /** Value */
+      value?: string | number | boolean | null;
+    };
     /** ForgotPasswordRequest */
     ForgotPasswordRequest: {
       /**
@@ -1459,6 +1603,40 @@ export interface components {
       /** Password */
       password: string;
     };
+    /** RemoveColumns */
+    RemoveColumns: {
+      /** Columns */
+      columns: string[];
+      /**
+       * @description discriminator enum property added by openapi-typescript
+       * @enum {string}
+       */
+      operation: "remove_columns";
+    };
+    /**
+     * RemoveDuplicateRows
+     * @description Remove linhas idênticas, mantendo a primeira de cada grupo.
+     */
+    RemoveDuplicateRows: {
+      /**
+       * @description discriminator enum property added by openapi-typescript
+       * @enum {string}
+       */
+      operation: "remove_duplicate_rows";
+    };
+    /**
+     * RemoveRowsWithEmpty
+     * @description Remove linhas com célula vazia nas colunas indicadas (vazio = todas).
+     */
+    RemoveRowsWithEmpty: {
+      /** Columns */
+      columns?: string[];
+      /**
+       * @description discriminator enum property added by openapi-typescript
+       * @enum {string}
+       */
+      operation: "remove_rows_with_empty";
+    };
     /** Report */
     Report: {
       /** Highlights */
@@ -1518,6 +1696,18 @@ export interface components {
       last_used_at: string | null;
       /** User Agent */
       user_agent: string | null;
+    };
+    /**
+     * StepChanges
+     * @description O que uma operação mudou, calculado pelo pandas ao aplicar a receita.
+     */
+    StepChanges: {
+      /** Changes */
+      changes: {
+        [key: string]: unknown;
+      };
+      /** Operation */
+      operation: string;
     };
     /** Table */
     Table: {
@@ -1579,6 +1769,19 @@ export interface components {
       /** Tables */
       tables?: components["schemas"]["Table"][];
     };
+    /**
+     * TrimText
+     * @description Tira espaços do começo e do fim do texto (vazio = todas as colunas de texto).
+     */
+    TrimText: {
+      /** Columns */
+      columns?: string[];
+      /**
+       * @description discriminator enum property added by openapi-typescript
+       * @enum {string}
+       */
+      operation: "trim_text";
+    };
     /** UpdateProfileRequest */
     UpdateProfileRequest: {
       /** Name */
@@ -1627,6 +1830,29 @@ export interface components {
       /** Value */
       value: string;
     };
+    /**
+     * VersionCreate
+     * @description Pedido de limpeza: a receita e, opcionalmente, a versão de partida.
+     */
+    VersionCreate: {
+      /** Base Version */
+      base_version?: number | null;
+      /** Operations */
+      operations: (
+        | components["schemas"]["RemoveDuplicateRows"]
+        | components["schemas"]["RemoveRowsWithEmpty"]
+        | components["schemas"]["FillEmpty"]
+        | components["schemas"]["RemoveColumns"]
+        | components["schemas"]["ConvertType"]
+        | components["schemas"]["TrimText"]
+      )[];
+    };
+    /**
+     * VersionStatus
+     * @description Status de uma versão do dataset (ADR-0020).
+     * @enum {string}
+     */
+    VersionStatus: "processing" | "ready" | "failed";
   };
   responses: never;
   parameters: never;
@@ -3214,6 +3440,221 @@ export interface operations {
       };
       /** @description Conflict */
       409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Validation error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Rate limit reached */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unexpected error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  datasets_list_versions: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        dataset_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DatasetVersionRead"][];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Validation error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Rate limit reached */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unexpected error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  datasets_create_version: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        dataset_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["VersionCreate"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DatasetVersionRead"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Rate limit reached */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unexpected error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  datasets_get_version: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        dataset_id: string;
+        number: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DatasetVersionDetail"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
         headers: {
           [name: string]: unknown;
         };

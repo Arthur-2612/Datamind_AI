@@ -25,6 +25,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from app.schemas.dataset import ColumnKind, DatasetProfile
 
+MAX_OPERATIONS_CEILING = 100
 ColumnName = Annotated[str, Field(min_length=1, max_length=255)]
 # Colunas de texto no perfil (o pandas guarda as duas como texto).
 TEXT_KINDS = {ColumnKind.TEXT, ColumnKind.CATEGORICAL}
@@ -96,7 +97,9 @@ Operation = Annotated[
 class Recipe(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    operations: list[Operation] = Field(min_length=1)
+    # Teto fixo só para recusar pedidos enormes cedo; o limite configurável
+    # (CLEANING_MAX_OPERATIONS) é conferido em check_recipe.
+    operations: list[Operation] = Field(min_length=1, max_length=MAX_OPERATIONS_CEILING)
 
 
 # --- 1. Conferir a receita ------------------------------------------------------------

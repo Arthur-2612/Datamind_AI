@@ -849,6 +849,31 @@
         "title": "ConversationRead",
         "type": "object"
       },
+      "ConvertType": {
+        "additionalProperties": false,
+        "description": "Converte a coluna. Valores que n\u00e3o convertem ficam vazios e s\u00e3o contados.",
+        "properties": {
+          "column": {
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Column",
+            "type": "string"
+          },
+          "operation": {
+            "const": "convert_type",
+            "title": "Operation",
+            "type": "string"
+          },
+          "to": {
+            "enum": ["number", "date", "text"],
+            "title": "To",
+            "type": "string"
+          }
+        },
+        "required": ["operation", "column", "to"],
+        "title": "ConvertType",
+        "type": "object"
+      },
       "DatasetDetail": {
         "description": "Dataset completo, com o perfil das colunas quando estiver pronto.",
         "properties": {
@@ -1128,6 +1153,265 @@
         "title": "DatasetStatus",
         "type": "string"
       },
+      "DatasetVersionDetail": {
+        "additionalProperties": false,
+        "properties": {
+          "base_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Base Version"
+          },
+          "column_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Column Count"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "error_message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Message"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "operations": {
+            "items": {
+              "discriminator": {
+                "mapping": {
+                  "convert_type": "#/components/schemas/ConvertType",
+                  "fill_empty": "#/components/schemas/FillEmpty",
+                  "remove_columns": "#/components/schemas/RemoveColumns",
+                  "remove_duplicate_rows": "#/components/schemas/RemoveDuplicateRows",
+                  "remove_rows_with_empty": "#/components/schemas/RemoveRowsWithEmpty",
+                  "trim_text": "#/components/schemas/TrimText"
+                },
+                "propertyName": "operation"
+              },
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/RemoveDuplicateRows"
+                },
+                {
+                  "$ref": "#/components/schemas/RemoveRowsWithEmpty"
+                },
+                {
+                  "$ref": "#/components/schemas/FillEmpty"
+                },
+                {
+                  "$ref": "#/components/schemas/RemoveColumns"
+                },
+                {
+                  "$ref": "#/components/schemas/ConvertType"
+                },
+                {
+                  "$ref": "#/components/schemas/TrimText"
+                }
+              ]
+            },
+            "title": "Operations",
+            "type": "array"
+          },
+          "profile": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DatasetProfile"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/StepChanges"
+            },
+            "title": "Results",
+            "type": "array"
+          },
+          "row_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Row Count"
+          },
+          "status": {
+            "$ref": "#/components/schemas/VersionStatus"
+          },
+          "version_number": {
+            "title": "Version Number",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "version_number",
+          "status",
+          "error_message",
+          "row_count",
+          "column_count",
+          "base_version",
+          "operations",
+          "results",
+          "created_at",
+          "profile"
+        ],
+        "title": "DatasetVersionDetail",
+        "type": "object"
+      },
+      "DatasetVersionRead": {
+        "additionalProperties": false,
+        "properties": {
+          "base_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Base Version"
+          },
+          "column_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Column Count"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "error_message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Message"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "operations": {
+            "items": {
+              "discriminator": {
+                "mapping": {
+                  "convert_type": "#/components/schemas/ConvertType",
+                  "fill_empty": "#/components/schemas/FillEmpty",
+                  "remove_columns": "#/components/schemas/RemoveColumns",
+                  "remove_duplicate_rows": "#/components/schemas/RemoveDuplicateRows",
+                  "remove_rows_with_empty": "#/components/schemas/RemoveRowsWithEmpty",
+                  "trim_text": "#/components/schemas/TrimText"
+                },
+                "propertyName": "operation"
+              },
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/RemoveDuplicateRows"
+                },
+                {
+                  "$ref": "#/components/schemas/RemoveRowsWithEmpty"
+                },
+                {
+                  "$ref": "#/components/schemas/FillEmpty"
+                },
+                {
+                  "$ref": "#/components/schemas/RemoveColumns"
+                },
+                {
+                  "$ref": "#/components/schemas/ConvertType"
+                },
+                {
+                  "$ref": "#/components/schemas/TrimText"
+                }
+              ]
+            },
+            "title": "Operations",
+            "type": "array"
+          },
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/StepChanges"
+            },
+            "title": "Results",
+            "type": "array"
+          },
+          "row_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Row Count"
+          },
+          "status": {
+            "$ref": "#/components/schemas/VersionStatus"
+          },
+          "version_number": {
+            "title": "Version Number",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "version_number",
+          "status",
+          "error_message",
+          "row_count",
+          "column_count",
+          "base_version",
+          "operations",
+          "results",
+          "created_at"
+        ],
+        "title": "DatasetVersionRead",
+        "type": "object"
+      },
       "DateRange": {
         "properties": {
           "max": {
@@ -1226,6 +1510,48 @@
         "enum": ["csv", "xlsx", "parquet", "json"],
         "title": "FileFormat",
         "type": "string"
+      },
+      "FillEmpty": {
+        "additionalProperties": false,
+        "description": "Preenche as c\u00e9lulas vazias de uma coluna.",
+        "properties": {
+          "column": {
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Column",
+            "type": "string"
+          },
+          "method": {
+            "enum": ["mean", "median", "most_common", "value"],
+            "title": "Method",
+            "type": "string"
+          },
+          "operation": {
+            "const": "fill_empty",
+            "title": "Operation",
+            "type": "string"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "required": ["operation", "column", "method"],
+        "title": "FillEmpty",
+        "type": "object"
       },
       "ForgotPasswordRequest": {
         "properties": {
@@ -1944,6 +2270,68 @@
         "title": "RegisterRequest",
         "type": "object"
       },
+      "RemoveColumns": {
+        "additionalProperties": false,
+        "properties": {
+          "columns": {
+            "items": {
+              "maxLength": 255,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 1000,
+            "minItems": 1,
+            "title": "Columns",
+            "type": "array"
+          },
+          "operation": {
+            "const": "remove_columns",
+            "title": "Operation",
+            "type": "string"
+          }
+        },
+        "required": ["operation", "columns"],
+        "title": "RemoveColumns",
+        "type": "object"
+      },
+      "RemoveDuplicateRows": {
+        "additionalProperties": false,
+        "description": "Remove linhas id\u00eanticas, mantendo a primeira de cada grupo.",
+        "properties": {
+          "operation": {
+            "const": "remove_duplicate_rows",
+            "title": "Operation",
+            "type": "string"
+          }
+        },
+        "required": ["operation"],
+        "title": "RemoveDuplicateRows",
+        "type": "object"
+      },
+      "RemoveRowsWithEmpty": {
+        "additionalProperties": false,
+        "description": "Remove linhas com c\u00e9lula vazia nas colunas indicadas (vazio = todas).",
+        "properties": {
+          "columns": {
+            "items": {
+              "maxLength": 255,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 1000,
+            "title": "Columns",
+            "type": "array"
+          },
+          "operation": {
+            "const": "remove_rows_with_empty",
+            "title": "Operation",
+            "type": "string"
+          }
+        },
+        "required": ["operation"],
+        "title": "RemoveRowsWithEmpty",
+        "type": "object"
+      },
       "Report": {
         "properties": {
           "highlights": {
@@ -2129,6 +2517,23 @@
           "current"
         ],
         "title": "SessionRead",
+        "type": "object"
+      },
+      "StepChanges": {
+        "description": "O que uma opera\u00e7\u00e3o mudou, calculado pelo pandas ao aplicar a receita.",
+        "properties": {
+          "changes": {
+            "additionalProperties": true,
+            "title": "Changes",
+            "type": "object"
+          },
+          "operation": {
+            "title": "Operation",
+            "type": "string"
+          }
+        },
+        "required": ["operation", "changes"],
+        "title": "StepChanges",
         "type": "object"
       },
       "Table": {
@@ -2342,6 +2747,30 @@
         "title": "ToolResult",
         "type": "object"
       },
+      "TrimText": {
+        "additionalProperties": false,
+        "description": "Tira espa\u00e7os do come\u00e7o e do fim do texto (vazio = todas as colunas de texto).",
+        "properties": {
+          "columns": {
+            "items": {
+              "maxLength": 255,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 1000,
+            "title": "Columns",
+            "type": "array"
+          },
+          "operation": {
+            "const": "trim_text",
+            "title": "Operation",
+            "type": "string"
+          }
+        },
+        "required": ["operation"],
+        "title": "TrimText",
+        "type": "object"
+      },
       "UpdateProfileRequest": {
         "properties": {
           "name": {
@@ -2473,6 +2902,72 @@
         "required": ["value", "count"],
         "title": "ValueCount",
         "type": "object"
+      },
+      "VersionCreate": {
+        "additionalProperties": false,
+        "description": "Pedido de limpeza: a receita e, opcionalmente, a vers\u00e3o de partida.",
+        "properties": {
+          "base_version": {
+            "anyOf": [
+              {
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Base Version"
+          },
+          "operations": {
+            "items": {
+              "discriminator": {
+                "mapping": {
+                  "convert_type": "#/components/schemas/ConvertType",
+                  "fill_empty": "#/components/schemas/FillEmpty",
+                  "remove_columns": "#/components/schemas/RemoveColumns",
+                  "remove_duplicate_rows": "#/components/schemas/RemoveDuplicateRows",
+                  "remove_rows_with_empty": "#/components/schemas/RemoveRowsWithEmpty",
+                  "trim_text": "#/components/schemas/TrimText"
+                },
+                "propertyName": "operation"
+              },
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/RemoveDuplicateRows"
+                },
+                {
+                  "$ref": "#/components/schemas/RemoveRowsWithEmpty"
+                },
+                {
+                  "$ref": "#/components/schemas/FillEmpty"
+                },
+                {
+                  "$ref": "#/components/schemas/RemoveColumns"
+                },
+                {
+                  "$ref": "#/components/schemas/ConvertType"
+                },
+                {
+                  "$ref": "#/components/schemas/TrimText"
+                }
+              ]
+            },
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Operations",
+            "type": "array"
+          }
+        },
+        "required": ["operations"],
+        "title": "VersionCreate",
+        "type": "object"
+      },
+      "VersionStatus": {
+        "description": "Status de uma vers\u00e3o do dataset (ADR-0020).",
+        "enum": ["processing", "ready", "failed"],
+        "title": "VersionStatus",
+        "type": "string"
       }
     }
   },
@@ -4463,6 +4958,281 @@
           }
         },
         "summary": "Preview Dataset",
+        "tags": ["datasets"]
+      }
+    },
+    "/api/v1/datasets/{dataset_id}/versions": {
+      "get": {
+        "operationId": "datasets_list_versions",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "dataset_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Dataset Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DatasetVersionRead"
+                  },
+                  "title": "Response Datasets List Versions",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Rate limit reached"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unexpected error"
+          }
+        },
+        "summary": "List Versions",
+        "tags": ["datasets"]
+      },
+      "post": {
+        "operationId": "datasets_create_version",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "dataset_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Dataset Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VersionCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DatasetVersionRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Rate limit reached"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unexpected error"
+          }
+        },
+        "summary": "Create Version",
+        "tags": ["datasets"]
+      }
+    },
+    "/api/v1/datasets/{dataset_id}/versions/{number}": {
+      "get": {
+        "operationId": "datasets_get_version",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "dataset_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Dataset Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "number",
+            "required": true,
+            "schema": {
+              "minimum": 1,
+              "title": "Number",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DatasetVersionDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Rate limit reached"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unexpected error"
+          }
+        },
+        "summary": "Get Version",
         "tags": ["datasets"]
       }
     },
