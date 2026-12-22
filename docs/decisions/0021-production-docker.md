@@ -42,6 +42,11 @@ processos, um que reinicia marcaria como falho o trabalho do outro.
 Neste ambiente de desenvolvimento não há _daemon_ Docker; os containers só
 podem ser verificados na CI do GitHub Actions.
 
+> **Nota da implementação (2026-12-22):** foi possível ligar um _daemon_
+> Docker no ambiente de desenvolvimento, e a stack de produção inteira foi
+> testada nele antes da CI. As diferenças em relação ao texto abaixo estão em
+> `docs/development/DEVELOPMENT_HISTORY.md` (Fase 8).
+
 ## Decisão
 
 ### 1. Um arquivo extra para produção
