@@ -696,6 +696,9 @@ fase. Nada é registrado aqui antes de ser verificado.
 - Os passos do job Docker da CI, extraídos do próprio `ci.yml`, passaram
   todos aqui a partir de um `.env` novo; `actionlint` sem avisos no
   workflow.
+- CI do GitHub Actions em `develop` (commit `5ad2a60`): os seis jobs verdes
+  (backend, frontend, tipos da API, segurança, E2E e "Docker Compose stack
+  (production)", com o backup e a restauração de verdade).
 
 ### Problemas encontrados e corrigidos
 
