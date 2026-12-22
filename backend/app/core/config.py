@@ -109,6 +109,9 @@ class Settings(BaseSettings):
     xlsx_max_unpacked_bytes: int = Field(default=1024 * 1024 * 1024, ge=1024)
     dataset_max_rows: int = Field(default=5_000_000, ge=1)
     dataset_max_columns: int = Field(default=1_000, ge=1)
+    # Limpeza (ADR-0020): versões por dataset e passos por receita.
+    dataset_max_versions: int = Field(default=20, ge=2)
+    cleaning_max_operations: int = Field(default=20, ge=1, le=100)
 
     # --- Ferramentas pesadas (ADR-0016) ------------------------------------
     # Memória extra que o processo filho pode usar, além das bibliotecas.
