@@ -560,3 +560,79 @@ fase. Nada é registrado aqui antes de ser verificado.
   "aplicar limpeza e ver a nova versão", mas a limpeza (versão N+1 do
   dataset, ADR-0007) não foi implementada em nenhuma fase. Implementá-la é
   uma funcionalidade nova e depende de decisão do dono do projeto.
+  **Resolvida depois**, com a ADR-0020 (seção seguinte).
+
+## Limpeza de dados e versões do dataset (ADR-0020)
+
+- **Status:** implementada e aprovada pelo dono do projeto.
+
+### Entregas
+
+- **ADR-0020** (aceita): limpeza como ação da pessoa num formulário, nunca
+  passo de um plano do LLM; catálogo fechado de seis operações; cada limpeza
+  cria a versão N+1 sem alterar a base.
+- **Versões** (migration 0013): `dataset_versions` ganhou `status`,
+  `error_message`, `parent_version_id`, `created_by`, `column_count`,
+  `profile` e `transformation_metadata`; as versões existentes ficaram
+  `ready` com o perfil do dataset. A versão atual é a de maior número que está
+  pronta; o dataset guarda uma cópia dela. Ao ligar, versões interrompidas
+  falham sem mexer no dataset.
+- **Operações** (`app/services/cleaning.py`): remover linhas repetidas,
+  remover linhas com vazio, preencher vazios (média, mediana, mais comum ou
+  valor), remover colunas, mudar o tipo (contando o que não converte; datas
+  só em ISO) e tirar espaços. União discriminada do Pydantic com
+  `extra="forbid"`; receita conferida passo a passo contra as colunas daquele
+  ponto; sem `eval` nem expressões livres.
+- **API:** `GET /datasets/{id}/versions`, `GET /datasets/{id}/versions/{n}`,
+  `POST /datasets/{id}/versions` (`202`, `422 invalid_recipe` sem gravar nada,
+  `409 version_in_progress`, `dataset_not_ready`, `too_many_versions`,
+  `version_not_ready`), `?version=` na prévia e `dataset_version_id` em
+  `POST /analyses` (`422 invalid_version`). Escopo do dono, CSRF, limite
+  `RATE_LIMIT_ANALYSES_PER_HOUR`, auditoria `dataset.version_created` e os
+  limites `DATASET_MAX_VERSIONS` e `CLEANING_MAX_OPERATIONS`. O motor passou a
+  planejar com o perfil da versão analisada, não com o do dataset.
+- **Tela:** aba Versions com a receita e o que cada passo mudou (números do
+  servidor); editor em que cada passo só oferece as colunas existentes
+  naquele ponto e mostra fatos do perfil da base; diálogo que lista os passos
+  antes de criar; problemas da receita recusada mostrados no editor;
+  seletores de versão em Rows e em Run analysis; a análise informa qual
+  versão leu.
+- **E2E:** `cleaning.spec.ts` cobre o fluxo 4 (criar a versão 2, conferir os
+  números, ler as linhas das duas versões e analisar a versão 1), com axe no
+  editor, no diálogo e na lista.
+- **Documentação:** `api-overview.md`, `data-model.md`, `limits.md`,
+  critérios de aceitação (fluxo 4 coberto), `.env.example`,
+  `docker-compose.yml` e o capítulo `docs/aprendizado/limpeza.md`.
+
+### Verificação
+
+- Migration 0013: `upgrade → downgrade → upgrade` e `alembic check` sem
+  diferenças no banco `datamind_e2e`; as 260 versões existentes ficaram
+  `ready` com perfil.
+- Backend: `ruff check`, `ruff format` e `mypy app` limpos (99 arquivos);
+  `pytest` com 383 testes passando, entre eles 21 de unidade das operações
+  (valores conferidos à mão, como a média 27,5) e 16 de integração das
+  versões e da limpeza (base intacta byte a byte, falha deixa o dataset
+  `ready`, receita inválida não grava nada, 404 para outra pessoa).
+- Frontend: `lint`, `typecheck` e `format:check` limpos; Vitest com 234
+  testes passando; `pnpm build` concluído.
+- E2E: 20 testes Playwright passando contra a stack real.
+- CI do GitHub Actions em `develop` (commit `e52a280`): backend, frontend,
+  tipos da API, E2E e stack Docker Compose verdes. O job de segurança falhou
+  só pelo alerta CVE-2026-137940 do Pillow 13.0.0 (dependência do
+  WeasyPrint), publicado no mesmo dia e ainda sem versão corrigida.
+
+### Problemas encontrados e corrigidos
+
+- O motor montava o plano com o perfil do dataset (a versão atual) mesmo
+  quando a análise lia outra versão; passou a usar o perfil da versão
+  analisada.
+- A mensagem de interrupção das versões dizia "Upload the file again"; a
+  limpeza ganhou a própria mensagem.
+- A tela só recarregava o dataset ao ver uma versão sair de `processing`;
+  uma limpeza rápida terminava antes da primeira consulta e o resumo ficava
+  com as linhas antigas (o E2E falhou em 1 de 3 execuções). Agora compara a
+  versão atual; um teste de unidade cobre o caso rápido.
+- Uma lista de passos dentro da descrição do diálogo (`<p>`) seria HTML
+  inválido; o diálogo de confirmação ganhou uma área para conteúdo extra.
+

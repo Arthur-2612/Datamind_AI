@@ -24,6 +24,8 @@ interface ConfirmationDialogProps {
   destructive?: boolean;
   /** May return a promise; the dialog stays open and busy until it settles. */
   onConfirm: () => unknown;
+  /** Optional content below the description, e.g. a list of what will happen. */
+  children?: React.ReactNode;
 }
 
 export function ConfirmationDialog({
@@ -35,6 +37,7 @@ export function ConfirmationDialog({
   cancelLabel = "Cancel",
   destructive = false,
   onConfirm,
+  children,
 }: ConfirmationDialogProps) {
   const [pending, setPending] = useState(false);
 
@@ -57,6 +60,7 @@ export function ConfirmationDialog({
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>{description}</DialogDescription>
         </DialogHeader>
+        {children}
         <DialogFooter>
           <DialogClose asChild>
             <Button variant="secondary" disabled={pending}>

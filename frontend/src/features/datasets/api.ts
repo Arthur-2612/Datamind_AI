@@ -28,6 +28,10 @@ export type ColumnProfile = components["schemas"]["ColumnProfile"];
 export type QualityAlert = components["schemas"]["QualityAlert"];
 export type DatasetPreview = components["schemas"]["DatasetPreview"];
 export type OverviewStats = components["schemas"]["OverviewStats"];
+export type DatasetVersion = components["schemas"]["DatasetVersionRead"];
+export type DatasetVersionDetail = components["schemas"]["DatasetVersionDetail"];
+export type CleaningOperation = components["schemas"]["VersionCreate"]["operations"][number];
+export type CleaningRequest = components["schemas"]["VersionCreate"];
 
 export const POLL_INTERVAL_MS = 2_000;
 
@@ -35,8 +39,10 @@ export const datasetKeys = {
   all: ["datasets"] as const,
   list: (projectId?: string) => ["datasets", "list", projectId ?? "all"] as const,
   detail: (id: string) => ["datasets", "detail", id] as const,
-  preview: (id: string, offset: number, limit: number) =>
-    ["datasets", "preview", id, offset, limit] as const,
+  preview: (id: string, offset: number, limit: number, version?: number) =>
+    ["datasets", "preview", id, offset, limit, version ?? "current"] as const,
+  versions: (id: string) => ["datasets", "versions", id] as const,
+  version: (id: string, number: number) => ["datasets", "versions", id, number] as const,
   overview: ["overview"] as const,
 };
 
@@ -78,23 +84,96 @@ export function useDataset(datasetId: string) {
   });
 }
 
+/** Linhas de uma versão; sem ``version``, da versão atual. */
 export function useDatasetPreview(
   datasetId: string,
   offset: number,
   limit: number,
   enabled = true,
+  version?: number,
 ) {
   return useQuery({
-    queryKey: datasetKeys.preview(datasetId, offset, limit),
+    queryKey: datasetKeys.preview(datasetId, offset, limit, version),
     queryFn: async () =>
       unwrap(
         await api.GET("/api/v1/datasets/{dataset_id}/preview", {
-          params: { path: { dataset_id: datasetId }, query: { offset, limit } },
+          params: {
+            path: { dataset_id: datasetId },
+            query: version ? { offset, limit, version } : { offset, limit },
+          },
         }),
       ),
     enabled,
     // Ao trocar de página, a tabela anterior fica na tela até a nova chegar.
     placeholderData: keepPreviousData,
+  });
+}
+
+// --- Versões e limpeza (ADR-0020) ------------------------------------------
+
+/** A versão atual: a de maior número que está pronta (a lista vem da mais nova). */
+export function currentVersion(versions: readonly DatasetVersion[]): DatasetVersion | undefined {
+  return versions.find((version) => version.status === "ready");
+}
+
+/**
+ * Versões do dataset. Enquanto uma limpeza roda, a lista se repete. Quando a
+ * versão atual muda, o dataset e as linhas são recarregados.
+ *
+ * Comparamos a versão atual, e não "deixou de estar processing": uma limpeza
+ * pequena pode terminar antes da primeira consulta, e aí nunca veríamos o
+ * status "processing".
+ */
+export function useDatasetVersions(datasetId: string, enabled = true) {
+  const queryClient = useQueryClient();
+  return useQuery({
+    queryKey: datasetKeys.versions(datasetId),
+    queryFn: async () => {
+      const previous = queryClient.getQueryData<DatasetVersion[]>(datasetKeys.versions(datasetId));
+      const versions = unwrap(
+        await api.GET("/api/v1/datasets/{dataset_id}/versions", {
+          params: { path: { dataset_id: datasetId } },
+        }),
+      );
+      const before = previous ? currentVersion(previous)?.id : undefined;
+      if (before !== undefined && before !== currentVersion(versions)?.id) {
+        void queryClient.invalidateQueries({ queryKey: datasetKeys.detail(datasetId) });
+        void queryClient.invalidateQueries({ queryKey: ["datasets", "preview", datasetId] });
+        void queryClient.invalidateQueries({ queryKey: ["datasets", "list"] });
+      }
+      return versions;
+    },
+    enabled,
+    refetchInterval: (query) =>
+      query.state.data?.some((v) => v.status === "processing") ? POLL_INTERVAL_MS : false,
+  });
+}
+
+/** Uma versão com o perfil; ``number`` null não consulta nada. */
+export function useDatasetVersion(datasetId: string, number: number | null) {
+  return useQuery({
+    queryKey: datasetKeys.version(datasetId, number ?? 0),
+    queryFn: async () =>
+      unwrap(
+        await api.GET("/api/v1/datasets/{dataset_id}/versions/{number}", {
+          params: { path: { dataset_id: datasetId, number: number ?? 0 } },
+        }),
+      ),
+    enabled: number !== null,
+  });
+}
+
+export function useCleanDataset(datasetId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (body: CleaningRequest) =>
+      unwrap(
+        await api.POST("/api/v1/datasets/{dataset_id}/versions", {
+          params: { path: { dataset_id: datasetId } },
+          body,
+        }),
+      ),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: datasetKeys.versions(datasetId) }),
   });
 }
 

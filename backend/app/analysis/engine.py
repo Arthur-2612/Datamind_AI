@@ -199,7 +199,13 @@ async def run_analysis(
 async def _run(
     db: AsyncSession, storage: LocalStorage, llm: AnalysisLlm | None, analysis: Analysis
 ) -> None:
-    profile = DatasetProfile.model_validate(analysis.dataset.profile)
+    # O plano usa o perfil da versão analisada, não o da versão atual do
+    # dataset: uma limpeza pode ter criado outra versão depois.
+    version = await db.get(DatasetVersion, analysis.dataset_version_id)
+    if version is None or version.profile is None:
+        await _finish(db, analysis, AnalysisStatus.FAILED, "The dataset version is missing.")
+        return
+    profile = DatasetProfile.model_validate(version.profile)
     settings = get_settings()
     meter = (
         _LlmMeter(db, analysis, llm, settings.llm_max_tokens_per_analysis)
@@ -249,10 +255,6 @@ async def _run(
     await db.commit()
 
     # 2. Ler os dados uma vez só (a versão gravada na análise)
-    version = await db.get(DatasetVersion, analysis.dataset_version_id)
-    if version is None:
-        await _finish(db, analysis, AnalysisStatus.FAILED, "The dataset version is missing.")
-        return
     path = storage.path(version.storage_key)
     frame = await asyncio.to_thread(pd.read_parquet, path)
     limits = HeavyLimits(

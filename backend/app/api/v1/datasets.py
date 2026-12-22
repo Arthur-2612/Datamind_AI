@@ -10,12 +10,31 @@ from __future__ import annotations
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, BackgroundTasks, Depends, File, Query, Request, UploadFile, status
+from fastapi import (
+    APIRouter,
+    BackgroundTasks,
+    Depends,
+    File,
+    Path,
+    Query,
+    Request,
+    UploadFile,
+    status,
+)
 
-from app.api.deps import UPLOAD_LIMIT, CurrentUser, DbSession, SettingsDep, verify_csrf
+from app.api.deps import (
+    ANALYSIS_LIMIT,
+    UPLOAD_LIMIT,
+    CurrentUser,
+    DbSession,
+    SettingsDep,
+    verify_csrf,
+)
 from app.core.errors import ErrorResponse
 from app.infrastructure.storage import LocalStorage
 from app.schemas.dataset import DatasetDetail, DatasetPreview, DatasetRead, OverviewStats
+from app.schemas.dataset_version import DatasetVersionDetail, DatasetVersionRead, VersionCreate
+from app.services import dataset_versions
 from app.services import datasets as service
 from app.services.ingest import Limits
 
@@ -96,7 +115,7 @@ async def get_dataset(dataset_id: uuid.UUID, user: CurrentUser, db: DbSession) -
 @router.get(
     "/datasets/{dataset_id}/preview",
     response_model=DatasetPreview,
-    responses={**_ERRORS, 400: {"model": ErrorResponse}},
+    responses={**_ERRORS, 400: {"model": ErrorResponse}, 409: {"model": ErrorResponse}},
 )
 async def preview_dataset(
     dataset_id: uuid.UUID,
@@ -105,8 +124,65 @@ async def preview_dataset(
     storage: StorageDep,
     offset: Annotated[int, Query(ge=0)] = 0,
     limit: Annotated[int, Query(ge=1, le=100)] = 50,
+    # Número da versão; sem ele, a versão atual.
+    version: Annotated[int | None, Query(ge=1)] = None,
 ) -> DatasetPreview:
-    return await service.read_preview(db, storage, user, dataset_id, offset, limit)
+    return await service.read_preview(db, storage, user, dataset_id, offset, limit, version)
+
+
+# --- Versões e limpeza (ADR-0020) ---------------------------------------------
+
+
+@router.get(
+    "/datasets/{dataset_id}/versions",
+    response_model=list[DatasetVersionRead],
+    responses=_ERRORS,
+)
+async def list_versions(
+    dataset_id: uuid.UUID, user: CurrentUser, db: DbSession
+) -> list[DatasetVersionRead]:
+    items = await dataset_versions.list_versions(db, user, dataset_id)
+    return [DatasetVersionRead.from_version(v) for v in items]
+
+
+@router.get(
+    "/datasets/{dataset_id}/versions/{number}",
+    response_model=DatasetVersionDetail,
+    responses=_ERRORS,
+)
+async def get_version(
+    dataset_id: uuid.UUID,
+    number: Annotated[int, Path(ge=1)],
+    user: CurrentUser,
+    db: DbSession,
+) -> DatasetVersionDetail:
+    version = await dataset_versions.get_version(db, user, dataset_id, number)
+    return DatasetVersionDetail.from_version(version)
+
+
+@router.post(
+    "/datasets/{dataset_id}/versions",
+    response_model=DatasetVersionRead,
+    status_code=status.HTTP_202_ACCEPTED,
+    responses={**_ERRORS, 409: {"model": ErrorResponse}, 422: {"model": ErrorResponse}},
+    # A limpeza usa o mesmo limite das análises (ADR-0019).
+    dependencies=[Depends(verify_csrf), Depends(ANALYSIS_LIMIT)],
+)
+async def create_version(
+    dataset_id: uuid.UUID,
+    data: VersionCreate,
+    request: Request,
+    background: BackgroundTasks,
+    user: CurrentUser,
+    db: DbSession,
+    storage: StorageDep,
+    settings: SettingsDep,
+) -> DatasetVersionRead:
+    version = await dataset_versions.create_version(db, user, dataset_id, data, settings)
+    background.add_task(
+        dataset_versions.process_version, request.app.state.session_factory, storage, version.id
+    )
+    return DatasetVersionRead.from_version(version)
 
 
 @router.delete(

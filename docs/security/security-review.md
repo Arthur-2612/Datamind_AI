@@ -53,6 +53,15 @@ Os caminhos dos testes são relativos a `backend/tests/` (Python) ou a
 - **Documentação da API (`/api/v1/docs`)** usa scripts de uma CDN e por isso
   não recebe a CSP do frontend. Ela não mostra dados de usuários.
 
+### Alertas ignorados na auditoria de dependências
+
+Cada exceção no `pip-audit` da CI (`--ignore-vuln`) precisa da aprovação do
+dono do projeto e sai quando houver versão corrigida.
+
+| Alerta | Pacote | Por que não nos afeta | Aprovado em | Remover quando |
+|---|---|---|---|---|
+| GHSA-rr9w-vmjp-9cg9 (CVE-2026-137940) | Pillow 13.0.0, dependência do WeasyPrint | A falha está no `ImageMath`: um TIFF montado para isso derruba o processo. Nada no projeto nem no WeasyPrint usa `ImageMath`, e os PDFs só contêm gráficos gerados por nós; ninguém envia imagens. | 2026-12-22 | O Pillow publicar a versão corrigida: atualizar o `uv.lock` e tirar a exceção. |
+
 ## 3. O que esta revisão não cobre
 
 - Teste de invasão por uma pessoa especialista (pentest). A revisão foi feita

@@ -2,9 +2,14 @@
 
 - ``datasets``: um arquivo enviado pelo usuário dentro de um projeto, com o
   status do processamento e o perfil das colunas.
-- ``dataset_versions``: as versões em Parquet geradas a partir do arquivo.
-  Nesta fase só existe a versão 1 (o arquivo lido como veio). Nas próximas,
-  limpezas feitas pelos agentes vão gerar versões 2, 3... sem apagar as antigas.
+- ``dataset_versions``: as versões em Parquet. A versão 1 é o arquivo lido
+  como veio; cada limpeza cria a versão seguinte a partir de uma versão base,
+  sem alterar nenhuma das anteriores (ADR-0020).
+
+As colunas ``row_count``, ``column_count`` e ``profile`` de ``datasets`` são
+uma cópia da **versão atual** (a de maior número com status ``ready``), para
+as listas não precisarem procurar a versão. A fonte da verdade de cada
+versão é a própria linha em ``dataset_versions``.
 """
 
 from __future__ import annotations
@@ -73,6 +78,25 @@ class DatasetVersion(UUIDPrimaryKeyMixin, CreatedAtMixin, Base):
     )
     version_number: Mapped[int] = mapped_column(nullable=False)
     storage_key: Mapped[str] = mapped_column(String(255), nullable=False)
-    row_count: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    # De qual versão esta saiu (vazio na versão 1, que vem do arquivo enviado).
+    parent_version_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("dataset_versions.id", ondelete="SET NULL")
+    )
+    created_by: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL")
+    )
+    # processing -> ready ou failed. Uma versão que falha não afeta o dataset.
+    status: Mapped[str] = mapped_column(String(16), nullable=False)
+    error_message: Mapped[str | None] = mapped_column(String(500))
+    # Preenchidos quando a versão fica pronta.
+    row_count: Mapped[int | None] = mapped_column(BigInteger)
+    column_count: Mapped[int | None] = mapped_column()
+    profile: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    # A receita de limpeza e o que cada operação mudou (vazio na versão 1).
+    transformation_metadata: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
 
-    __table_args__ = (UniqueConstraint("dataset_id", "version_number"),)
+    __table_args__ = (
+        UniqueConstraint("dataset_id", "version_number"),
+        CheckConstraint("status IN ('processing', 'ready', 'failed')", name="status_valid"),
+        CheckConstraint("version_number >= 1", name="version_number_positive"),
+    )

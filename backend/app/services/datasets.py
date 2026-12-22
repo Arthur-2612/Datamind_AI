@@ -31,12 +31,12 @@ from fastapi import UploadFile
 from sqlalchemy import Select, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from app.core.errors import AppError, NotFoundError
+from app.core.errors import AppError, ConflictError, NotFoundError
 from app.core.ids import uuid7
 from app.core.logging import get_logger
 from app.infrastructure.storage import LocalStorage
 from app.models import Dataset, DatasetVersion, Project, User
-from app.schemas.dataset import DatasetPreview, DatasetStatus, FileFormat
+from app.schemas.dataset import DatasetPreview, DatasetStatus, FileFormat, VersionStatus
 from app.services import projects
 from app.services.ingest import IngestError, Limits, check_signature, ingest_file
 
@@ -44,6 +44,7 @@ logger = get_logger("app.datasets")
 
 CHUNK_SIZE = 1024 * 1024  # copiamos o upload em pedaços de 1 MB
 INTERRUPTED = "Processing stopped because the server restarted. Upload the file again."
+VERSION_INTERRUPTED = "The cleaning stopped because the server restarted. Run it again."
 UNEXPECTED = "The file could not be processed because of an unexpected error."
 
 
@@ -247,16 +248,22 @@ async def process_dataset(
             await _mark_failed(db, dataset, UNEXPECTED)
             return
 
+        profile = result.profile.model_dump(mode="json")
         dataset.status = DatasetStatus.READY
+        # O dataset guarda uma cópia da versão atual (veja models/dataset.py).
         dataset.row_count = result.row_count
         dataset.column_count = result.column_count
-        dataset.profile = result.profile.model_dump(mode="json")
+        dataset.profile = profile
         db.add(
             DatasetVersion(
                 dataset_id=dataset.id,
                 version_number=1,
                 storage_key=version_key,
+                status=VersionStatus.READY,
+                created_by=dataset.uploaded_by,
                 row_count=result.row_count,
+                column_count=result.column_count,
+                profile=profile,
             )
         )
         await db.commit()
@@ -273,15 +280,62 @@ async def _mark_failed(db: AsyncSession, dataset: Dataset, message: str) -> None
 
 
 async def fail_interrupted(session_factory: async_sessionmaker[AsyncSession]) -> int:
-    """Marca como falhos os datasets que estavam sendo processados num desligamento."""
+    """Marca como falhos os datasets e as versões que estavam sendo processados.
+
+    Uma versão interrompida (uma limpeza) falha sozinha: o dataset continua
+    pronto, com a versão anterior (ADR-0020).
+    """
     async with session_factory() as db:
-        result = await db.execute(
+        datasets_result = await db.execute(
             update(Dataset)
             .where(Dataset.status.in_([DatasetStatus.UPLOADED, DatasetStatus.PROCESSING]))
             .values(status=DatasetStatus.FAILED, error_message=INTERRUPTED)
         )
+        versions_result = await db.execute(
+            update(DatasetVersion)
+            .where(DatasetVersion.status == VersionStatus.PROCESSING)
+            .values(status=VersionStatus.FAILED, error_message=VERSION_INTERRUPTED)
+        )
         await db.commit()
-        return int(getattr(result, "rowcount", 0) or 0)
+        return sum(
+            int(getattr(result, "rowcount", 0) or 0)
+            for result in (datasets_result, versions_result)
+        )
+
+
+# --- Versões -------------------------------------------------------------------
+
+
+async def current_version(db: AsyncSession, dataset_id: uuid.UUID) -> DatasetVersion | None:
+    """A versão atual: a de maior número que está pronta."""
+    return await db.scalar(
+        select(DatasetVersion)
+        .where(
+            DatasetVersion.dataset_id == dataset_id,
+            DatasetVersion.status == VersionStatus.READY,
+        )
+        .order_by(DatasetVersion.version_number.desc())
+        .limit(1)
+    )
+
+
+async def ready_version(db: AsyncSession, dataset: Dataset, number: int | None) -> DatasetVersion:
+    """A versão ``number`` pronta do dataset, ou a atual quando ``number`` é None."""
+    if number is None:
+        version = await current_version(db, dataset.id)
+        if version is None:
+            raise AppError("The dataset is not ready yet.", code="dataset_not_ready")
+        return version
+    version = await db.scalar(
+        select(DatasetVersion).where(
+            DatasetVersion.dataset_id == dataset.id, DatasetVersion.version_number == number
+        )
+    )
+    if version is None:
+        raise NotFoundError(f"Version {number} of this dataset was not found.")
+    if version.status != VersionStatus.READY:
+        raise ConflictError(f"Version {number} is not ready.", code="version_not_ready")
+    return version
 
 
 # --- Pré-visualização --------------------------------------------------------
@@ -294,16 +348,10 @@ async def read_preview(
     dataset_id: uuid.UUID,
     offset: int,
     limit: int,
+    version_number: int | None = None,
 ) -> DatasetPreview:
     dataset = await get_dataset(db, user, dataset_id)
-    version = await db.scalar(
-        select(DatasetVersion)
-        .where(DatasetVersion.dataset_id == dataset.id)
-        .order_by(DatasetVersion.version_number.desc())
-        .limit(1)
-    )
-    if version is None:
-        raise AppError("The dataset is not ready to preview yet.", code="dataset_not_ready")
+    version = await ready_version(db, dataset, version_number)
     path = storage.path(version.storage_key)
     return await asyncio.to_thread(_read_rows, path, offset, limit)
 

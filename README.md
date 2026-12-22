@@ -8,7 +8,8 @@ executa cálculos reais em Python e entrega resultados verificáveis, gráficos 
 relatórios.
 
 > **Status:** Fase 7 (qualidade, segurança e desempenho) concluída e aprovada. Já funcionam: cadastro, login e sessões; projetos; envio de CSV,
-> XLSX, Parquet e JSON com perfil de cada coluna; análises exploratórias, de
+> XLSX, Parquet e JSON com perfil de cada coluna; limpeza de dados que cria
+> uma nova versão do dataset sem alterar a anterior; análises exploratórias, de
 > qualidade, estatísticas (testes de hipótese com tamanho de efeito), de
 > anomalias e de machine learning (comparação de modelos ou agrupamento),
 > todas calculadas por ferramentas Python, com gráficos e relatório; plano,

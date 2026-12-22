@@ -57,8 +57,10 @@ Exatamente os endpoints listados na seção 8 da especificação, mais:
 | Método | Rota | Descrição |
 |---|---|---|
 | GET | `/overview` | Contadores e atividade recente do usuário (Overview). |
-| GET | `/datasets/{id}/versions` | Linhagem de versões. |
-| GET | `/datasets/{id}/preview?version=&offset=&limit=` | Linhas paginadas (máx. 500). |
+| GET | `/datasets/{id}/versions` | Versões, da mais nova para a mais antiga: status, linhas, colunas, `base_version`, receita (`operations`) e o que cada passo mudou (`results`). |
+| GET | `/datasets/{id}/versions/{number}` | Uma versão com o perfil das colunas. |
+| POST | `/datasets/{id}/versions` | Limpeza (ADR-0020). Body `{ base_version?, operations: [...] }`; `202` com a versão `processing`. `422 invalid_recipe` com `details.problems[]` (nada é gravado); `409 version_in_progress`, `dataset_not_ready`, `too_many_versions` ou `version_not_ready` (base que não está pronta). Usa o limite `RATE_LIMIT_ANALYSES_PER_HOUR`. |
+| GET | `/datasets/{id}/preview?version=&offset=&limit=` | Linhas paginadas (máx. 100) da versão pedida; sem `version`, da atual. `409 version_not_ready` para uma versão que não está pronta. |
 | GET | `/analyses/{id}/tasks` | Plano e status das tarefas. |
 | GET | `/analyses/{id}/visualizations` | Figuras da análise. |
 | POST | `/analyses/{id}/approve` | Body `{ approval_id, decision: "approved" \| "rejected" }`. |
@@ -69,6 +71,25 @@ Exatamente os endpoints listados na seção 8 da especificação, mais:
 | GET · DELETE | `/models/{id}` | Detalhe com métricas e `input_schema`; exclusão lógica que apaga o arquivo. |
 | POST | `/models/{id}/predict` | Body `{ values: { coluna: valor } }`; previsão, probabilidades (classificação) e avisos. `422` com `details.problems[]`; `409 model_unavailable` se o arquivo não confere com o hash. |
 | POST | `/models/{id}/predict/batch` | Upload `multipart` de um CSV (até `PREDICT_MAX_BYTES` e `PREDICT_MAX_ROWS`); devolve `{ rows, warnings, file_name, csv }`. |
+
+### Operações de limpeza
+
+Cada item de `operations` tem o campo `operation` e só os parâmetros daquela
+operação (campo a mais é recusado com `422`). Passos rodam na ordem; cada um é
+conferido contra as colunas que existem naquele ponto.
+
+| `operation` | Parâmetros | O que faz |
+|---|---|---|
+| `remove_duplicate_rows` | nenhum | Remove linhas idênticas, mantendo a primeira. |
+| `remove_rows_with_empty` | `columns` (vazio = todas) | Remove linhas com célula vazia nessas colunas. |
+| `fill_empty` | `column`, `method` (`mean`, `median`, `most_common`, `value`), `value` | Preenche células vazias; média e mediana só em colunas numéricas. |
+| `remove_columns` | `columns` | Remove colunas; pelo menos uma precisa ficar. |
+| `convert_type` | `column`, `to` (`number`, `date`, `text`) | Converte; valores que não convertem ficam vazios e são contados. Datas só no formato ISO (2026-01-31). |
+| `trim_text` | `columns` (vazio = todas as de texto) | Tira espaços do começo e do fim; texto só de espaços vira vazio. |
+
+`POST /analyses` também aceita `dataset_version_id` (uma versão `ready` do
+mesmo dataset, senão `422 invalid_version`); sem ele, a análise usa a versão
+atual. Toda análise informa `dataset_version_id` e `dataset_version_number`.
 
 ### Uso do LLM em `GET /analyses/{id}`
 
