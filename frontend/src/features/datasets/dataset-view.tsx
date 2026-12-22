@@ -20,19 +20,25 @@ import { StartAnalysis } from "@/features/analyses/start-analysis";
 import { ApiError } from "@/services/api-client";
 
 import {
+  currentVersion,
   isPending,
   useDataset,
+  useDatasetVersions,
   useDeleteDataset,
   type DatasetDetail,
   type DatasetProfile,
   type QualityAlert,
 } from "./api";
+import { readyVersions } from "./cleaning";
 import { ColumnProfiles } from "./column-profiles";
 import { DatasetStatusBadge } from "./dataset-list";
-import { PreviewTable } from "./preview-table";
+import { RowsTab } from "./preview-table";
+import { VersionsPanel } from "./versions-panel";
 
-function Summary({ profile }: { profile: DatasetProfile }) {
+function Summary({ profile, version }: { profile: DatasetProfile; version?: number }) {
   const items = [
+    // O dataset mostra sempre a versão atual (ADR-0020).
+    ...(version ? ([["Version", formatInteger(version)]] as const) : []),
     ["Rows", formatInteger(profile.row_count)],
     ["Columns", formatInteger(profile.column_count)],
     ["Empty cells", formatInteger(profile.missing_cells)],
@@ -75,6 +81,10 @@ function QualityAlerts({ alerts }: { alerts: QualityAlert[] }) {
 }
 
 function DatasetBody({ dataset }: { dataset: DatasetDetail }) {
+  const versions = useDatasetVersions(dataset.id, dataset.status === "ready");
+  const ready = readyVersions(versions.data ?? []);
+  const current = currentVersion(versions.data ?? []);
+
   if (isPending(dataset)) {
     return (
       <div
@@ -108,18 +118,26 @@ function DatasetBody({ dataset }: { dataset: DatasetDetail }) {
   const { profile } = dataset;
   return (
     <div className="grid gap-8">
-      <Summary profile={profile} />
+      <Summary profile={profile} version={current?.version_number} />
       <section aria-labelledby="analyses-heading" className="grid gap-4">
         <h2 id="analyses-heading" className="text-lg font-semibold text-fg">
           Analyses
         </h2>
-        <StartAnalysis datasetId={dataset.id} columns={profile.columns} />
+        <StartAnalysis datasetId={dataset.id} columns={profile.columns} versions={ready} />
         <DatasetAnalyses datasetId={dataset.id} />
       </section>
       <Tabs defaultValue="columns">
         <TabsList>
           <TabsTrigger value="columns">Columns</TabsTrigger>
           <TabsTrigger value="rows">Rows</TabsTrigger>
+          <TabsTrigger value="versions">
+            Versions
+            {ready.length > 1 ? (
+              <span className="rounded-sm bg-surface-raised px-1.5 text-xs text-fg-muted tabular">
+                {ready.length}
+              </span>
+            ) : null}
+          </TabsTrigger>
           <TabsTrigger value="quality">
             Quality
             {profile.alerts.length > 0 ? (
@@ -133,12 +151,10 @@ function DatasetBody({ dataset }: { dataset: DatasetDetail }) {
           <ColumnProfiles columns={profile.columns} rowCount={profile.row_count} />
         </TabsContent>
         <TabsContent value="rows">
-          <PreviewTable
-            datasetId={dataset.id}
-            numericColumns={
-              new Set(profile.columns.filter((c) => c.kind === "numeric").map((c) => c.name))
-            }
-          />
+          <RowsTab datasetId={dataset.id} currentProfile={profile} versions={ready} />
+        </TabsContent>
+        <TabsContent value="versions">
+          <VersionsPanel datasetId={dataset.id} />
         </TabsContent>
         <TabsContent value="quality">
           <QualityAlerts alerts={profile.alerts} />
