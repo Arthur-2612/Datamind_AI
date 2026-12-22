@@ -13,6 +13,7 @@ Os capítulos de cada fase ficam nesta pasta:
 - [Fase 5: execução ao vivo, workspace, plano, linha do tempo, monitoramento e histórico](fase-5.md)
 - [Fase 6: relatórios em PDF e CSV, registro de modelos, previsões e comparação](fase-6.md)
 - [Fase 7: segurança, limites, custo do LLM, retenção, avaliação dos agentes e desempenho](fase-7.md)
+- [Limpeza de dados e versões do dataset (ADR-0020)](limpeza.md)
 
 ---
 

@@ -20,7 +20,7 @@ falha do cache não pode impedir todo mundo de usar o sistema.
 | ----------------------------------- | ------ | ------------------------- | ---------------------------------------------- | --------------------------------------------------------------------------------------------------- |
 | `RATE_LIMIT_AUTH_PER_MINUTE`        | 10     | IP                        | cadastro, login, refresh, recuperação de senha | Força bruta em senhas.                                                                              |
 | `RATE_LIMIT_UPLOADS_PER_HOUR`       | 30     | usuário                   | upload de dataset                              | Cada upload grava até 200 MB e é processado.                                                        |
-| `RATE_LIMIT_ANALYSES_PER_HOUR`      | 30     | usuário                   | criar análise, mensagem de conversa            | Cada análise usa CPU e, com LLM, tokens pagos.                                                      |
+| `RATE_LIMIT_ANALYSES_PER_HOUR`      | 30     | usuário                   | criar análise, mensagem de conversa, limpeza   | Cada análise usa CPU e, com LLM, tokens pagos.                                                      |
 | `RATE_LIMIT_PREDICTIONS_PER_MINUTE` | 60     | usuário                   | previsão de uma linha e de arquivo             | Carrega o modelo e calcula.                                                                         |
 | `RATE_LIMIT_EXPORTS_PER_MINUTE`     | 30     | usuário                   | download de PDF e CSV                          | Gerar PDF leva cerca de 1 s de CPU.                                                                 |
 | `RATE_LIMIT_API_PER_MINUTE`         | 600    | usuário (ou IP sem login) | todas as rotas `/api/v1`                       | Proteção geral contra abuso. A tela de uma análise em andamento faz cerca de 30 pedidos por minuto. |
@@ -33,6 +33,8 @@ falha do cache não pode impedir todo mundo de usar o sistema.
 | `XLSX_MAX_UNPACKED_BYTES`                  | 1 GB              | Um `.xlsx` é um zip; protege contra "bomba zip". |
 | `DATASET_MAX_ROWS` / `DATASET_MAX_COLUMNS` | 5 000 000 / 1 000 | Tamanho máximo de uma tabela lida.               |
 | `PREDICT_MAX_BYTES` / `PREDICT_MAX_ROWS`   | 5 MB / 10 000     | Arquivo de previsão em lote.                     |
+| `DATASET_MAX_VERSIONS`                     | 20                | Versões por dataset; cada uma é um Parquet.      |
+| `CLEANING_MAX_OPERATIONS`                  | 20 (máx. 100)     | Passos numa limpeza (ADR-0020).                  |
 
 ### Modelo de linguagem
 
