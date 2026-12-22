@@ -1,0 +1,31 @@
+# DataMind AI: HTTPS na frente do frontend (ADR-0021).
+#
+# DOMAIN=dados.exemplo.com -> certificado do Let's Encrypt, renovado pelo Caddy
+#                             (o DNS aponta para cá, portas 80 e 443 abertas).
+# DOMAIN=localhost         -> certificado da CA interna do Caddy, para testes.
+# O Caddy redireciona HTTP para HTTPS sozinho.
+
+{
+	# O container é só de leitura: o Caddy não deve tentar instalar a CA
+	# interna na lista de confiança do sistema (com um domínio de verdade o
+	# certificado vem do Let's Encrypt; para localhost, veja
+	# docs/operations/deploy.md).
+	skip_install_trust
+}
+
+{$DOMAIN} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		# Não há por que anunciar qual servidor está rodando.
+		-Server
+	}
+
+	# O Caddy troca qualquer X-Forwarded-For enviado pelo cliente pelo
+	# endereço real: os limites de uso e a auditoria da API não são enganados.
+	reverse_proxy frontend:3000 {
+		# Eventos ao vivo da análise (SSE): repassa cada evento na hora.
+		flush_interval -1
+	}
+}
