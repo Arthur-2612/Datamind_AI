@@ -113,11 +113,15 @@ erDiagram
         uuid id PK
         uuid dataset_id FK
         uuid parent_version_id FK
+        uuid created_by FK
         int version_number
-        text storage_path
+        text storage_key
+        text status
+        text error_message
         jsonb transformation_metadata
         bigint row_count
-        jsonb schema_json
+        int column_count
+        jsonb profile
         timestamptz created_at
     }
     analyses {
@@ -320,6 +324,20 @@ erDiagram
 - `ml_models.name` é a coluna prevista; a versão cresce por projeto e nome,
   contando os excluídos, então um número de versão nunca é reutilizado.
 
+### Versões e limpeza (ADR-0020, migration 0013)
+
+- Cada versão tem o próprio `status` (`processing`, `ready`, `failed`) e o
+  próprio `profile`. A **versão atual** é a de maior número que está `ready`.
+- `datasets.row_count`, `column_count` e `profile` são uma **cópia** da versão
+  atual, atualizada na mesma transação em que uma versão fica pronta. As
+  telas e listas leem o dataset sem precisar de _join_.
+- `transformation_metadata` guarda `base_version`, a receita (`operations`) e,
+  depois de aplicada, o que cada passo mudou (`results`), contado pelo pandas.
+- A versão 1 vem do upload: `parent_version_id` e `transformation_metadata`
+  ficam vazios.
+- Uma versão que falha não muda o dataset nem a versão base. Versões não são
+  apagadas uma a uma; saem com o dataset, pela retenção.
+
 ## 4. Constraints principais
 
 - `users.email` único com `citext` (sem duplicidade por maiúsculas).
@@ -331,6 +349,7 @@ erDiagram
 - `uq_ml_models_version` em `(project_id, name, model_version)`.
 - `CHECK` em todos os `status`, `role` (`user`/`assistant`/`system`),
   `file_format` (`csv`/`xlsx`/`parquet`/`json`), `problem_type`, `format`.
+- `dataset_versions.status` em `processing`/`ready`/`failed` (migration 0013).
 - `CHECK (file_size > 0)`, `CHECK (version_number >= 1)`,
   `CHECK (attempts <= max_attempts)`, `CHECK (completed_at >= started_at)`.
 
