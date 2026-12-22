@@ -638,7 +638,7 @@ fase. Nada é registrado aqui antes de ser verificado.
 
 ## Fase 8 — Docker de produção
 
-- **Status:** implementada; aguardando aprovação do dono do projeto.
+- **Status:** implementada e aprovada pelo dono do projeto.
 
 ### Entregas
 
