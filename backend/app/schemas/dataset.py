@@ -22,6 +22,14 @@ class DatasetStatus(StrEnum):
     FAILED = "failed"  # não foi possível ler; veja error_message
 
 
+class VersionStatus(StrEnum):
+    """Status de uma versão do dataset (ADR-0020)."""
+
+    PROCESSING = "processing"  # aplicando a limpeza e calculando o perfil
+    READY = "ready"
+    FAILED = "failed"  # a versão falhou; o dataset continua com a anterior
+
+
 class FileFormat(StrEnum):
     CSV = "csv"
     XLSX = "xlsx"

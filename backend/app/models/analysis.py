@@ -29,7 +29,7 @@ from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database.base import Base, CreatedAtMixin, TimestampMixin, UUIDPrimaryKeyMixin
-from app.models.dataset import Dataset
+from app.models.dataset import Dataset, DatasetVersion
 
 ANALYSIS_STATUSES = ("queued", "planning", "running", "completed", "failed", "cancelled")
 # Mesmos valores de AnalysisType (analysis/plan.py); uma migration muda esta lista.
@@ -84,6 +84,7 @@ class Analysis(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     finished_at: Mapped[datetime | None] = mapped_column()
 
     dataset: Mapped[Dataset] = relationship(lazy="joined")
+    dataset_version: Mapped[DatasetVersion] = relationship(lazy="joined")
     tasks: Mapped[list[AnalysisTask]] = relationship(
         lazy="selectin", order_by="AnalysisTask.position", cascade="all, delete-orphan"
     )
@@ -95,6 +96,10 @@ class Analysis(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     )
 
     # Atalhos para a API mostrar de onde a análise veio.
+    @property
+    def dataset_version_number(self) -> int:
+        return self.dataset_version.version_number
+
     @property
     def dataset_name(self) -> str:
         return self.dataset.original_filename

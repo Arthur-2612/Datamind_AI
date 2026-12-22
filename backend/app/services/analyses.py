@@ -25,7 +25,7 @@ from app.schemas.analysis import (
     AnalysisStatus,
     LlmUsageRead,
 )
-from app.schemas.dataset import DatasetProfile, DatasetStatus
+from app.schemas.dataset import DatasetProfile, DatasetStatus, VersionStatus
 from app.services import datasets
 
 RECENT_LIMIT = 50
@@ -35,6 +35,12 @@ class LlmUnavailableError(AppError):
     status_code = 422
     code = "llm_unavailable"
     message = "Free-text questions need a language model, and none is configured."
+
+
+class InvalidVersionError(AppError):
+    status_code = 422
+    code = "invalid_version"
+    message = "The dataset version cannot be used."
 
 
 class InvalidTargetError(AppError):
@@ -136,8 +142,9 @@ async def prepare_analysis(
         raise ConflictError("The dataset is not ready yet.", code="dataset_not_ready")
     if data.question and not llm_available:
         raise LlmUnavailableError()
+    version = await _chosen_version(db, dataset, data.dataset_version_id)
     if data.target_column:
-        _check_target(dataset, data.target_column)
+        _check_target(version, data.target_column)
 
     # Uma análise por vez em cada dataset: evita enfileirar trabalho repetido.
     running = await db.scalar(
@@ -149,15 +156,6 @@ async def prepare_analysis(
         raise ConflictError(
             "An analysis of this dataset is already running.", code="analysis_in_progress"
         )
-
-    version = await db.scalar(
-        select(DatasetVersion)
-        .where(DatasetVersion.dataset_id == dataset.id)
-        .order_by(DatasetVersion.version_number.desc())
-        .limit(1)
-    )
-    if version is None:  # não deveria acontecer com o dataset "ready"
-        raise ConflictError("The dataset is not ready yet.", code="dataset_not_ready")
 
     analysis = Analysis(
         dataset_id=dataset.id,
@@ -173,9 +171,26 @@ async def prepare_analysis(
     return analysis
 
 
-def _check_target(dataset: Dataset, target: str) -> None:
-    """A coluna-alvo precisa existir e ser número ou categoria."""
-    profile = DatasetProfile.model_validate(dataset.profile)
+async def _chosen_version(
+    db: AsyncSession, dataset: Dataset, version_id: uuid.UUID | None
+) -> DatasetVersion:
+    """A versão pedida (pronta e deste dataset) ou, sem pedido, a atual."""
+    if version_id is None:
+        version = await datasets.current_version(db, dataset.id)
+        if version is None:  # não deveria acontecer com o dataset "ready"
+            raise ConflictError("The dataset is not ready yet.", code="dataset_not_ready")
+        return version
+    version = await db.get(DatasetVersion, version_id)
+    if version is None or version.dataset_id != dataset.id:
+        raise InvalidVersionError("This version does not belong to the dataset.")
+    if version.status != VersionStatus.READY:
+        raise InvalidVersionError(f"Version {version.version_number} is not ready.")
+    return version
+
+
+def _check_target(version: DatasetVersion, target: str) -> None:
+    """A coluna-alvo precisa existir na versão e ser número ou categoria."""
+    profile = DatasetProfile.model_validate(version.profile)
     kinds = {column.name: column.kind for column in profile.columns}
     if target not in kinds:
         raise InvalidTargetError(f"Column '{target}' does not exist in this dataset.")
