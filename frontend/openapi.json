@@ -131,6 +131,18 @@
           "analysis_type": {
             "$ref": "#/components/schemas/AnalysisType"
           },
+          "dataset_version_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dataset Version Id"
+          },
           "question": {
             "anyOf": [
               {
@@ -178,6 +190,15 @@
           "dataset_name": {
             "title": "Dataset Name",
             "type": "string"
+          },
+          "dataset_version_id": {
+            "format": "uuid",
+            "title": "Dataset Version Id",
+            "type": "string"
+          },
+          "dataset_version_number": {
+            "title": "Dataset Version Number",
+            "type": "integer"
           },
           "error_message": {
             "anyOf": [
@@ -329,6 +350,8 @@
           "id",
           "dataset_id",
           "dataset_name",
+          "dataset_version_id",
+          "dataset_version_number",
           "project_id",
           "project_name",
           "analysis_type",
@@ -367,6 +390,15 @@
           "dataset_name": {
             "title": "Dataset Name",
             "type": "string"
+          },
+          "dataset_version_id": {
+            "format": "uuid",
+            "title": "Dataset Version Id",
+            "type": "string"
+          },
+          "dataset_version_number": {
+            "title": "Dataset Version Number",
+            "type": "integer"
           },
           "error_message": {
             "anyOf": [
@@ -480,6 +512,8 @@
           "id",
           "dataset_id",
           "dataset_name",
+          "dataset_version_id",
+          "dataset_version_number",
           "project_id",
           "project_name",
           "analysis_type",
@@ -4327,6 +4361,23 @@
               "title": "Limit",
               "type": "integer"
             }
+          },
+          {
+            "in": "query",
+            "name": "version",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Version"
+            }
           }
         ],
         "responses": {
@@ -4369,6 +4420,16 @@
               }
             },
             "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
           },
           "422": {
             "content": {

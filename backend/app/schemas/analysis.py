@@ -41,6 +41,8 @@ class AnalysisCreate(BaseModel):
     question: str | None = Field(default=None, max_length=1000)
     # Coluna a prever. Usada pelo tipo machine_learning; sem ela, o plano agrupa linhas.
     target_column: str | None = Field(default=None, max_length=255)
+    # Versão do dataset a analisar; sem ela, a versão atual (ADR-0020).
+    dataset_version_id: uuid.UUID | None = None
 
     @field_validator("question", "target_column")
     @classmethod
@@ -56,6 +58,9 @@ class AnalysisRead(BaseModel):
     id: uuid.UUID
     dataset_id: uuid.UUID
     dataset_name: str
+    # A versão analisada (ADR-0020); o número é o que a tela mostra.
+    dataset_version_id: uuid.UUID
+    dataset_version_number: int
     project_id: uuid.UUID
     project_name: str
     analysis_type: AnalysisType

@@ -53,6 +53,8 @@ function analysis(overrides: Partial<AnalysisDetail>): AnalysisDetail {
     error_message: null,
     dataset_id: "d1",
     dataset_name: "vendas.csv",
+    dataset_version_id: "v1",
+    dataset_version_number: 1,
     project_id: "p1",
     project_name: "Vendas",
     created_at: new Date().toISOString(),

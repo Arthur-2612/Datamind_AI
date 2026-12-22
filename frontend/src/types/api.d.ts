@@ -695,6 +695,8 @@ export interface components {
     /** AnalysisCreate */
     AnalysisCreate: {
       analysis_type: components["schemas"]["AnalysisType"];
+      /** Dataset Version Id */
+      dataset_version_id?: string | null;
       /** Question */
       question?: string | null;
       /** Target Column */
@@ -715,6 +717,13 @@ export interface components {
       dataset_id: string;
       /** Dataset Name */
       dataset_name: string;
+      /**
+       * Dataset Version Id
+       * Format: uuid
+       */
+      dataset_version_id: string;
+      /** Dataset Version Number */
+      dataset_version_number: number;
       /** Error Message */
       error_message: string | null;
       /** Finished At */
@@ -769,6 +778,13 @@ export interface components {
       dataset_id: string;
       /** Dataset Name */
       dataset_name: string;
+      /**
+       * Dataset Version Id
+       * Format: uuid
+       */
+      dataset_version_id: string;
+      /** Dataset Version Number */
+      dataset_version_number: number;
       /** Error Message */
       error_message: string | null;
       /** Finished At */
@@ -3150,6 +3166,7 @@ export interface operations {
       query?: {
         offset?: number;
         limit?: number;
+        version?: number | null;
       };
       header?: never;
       path: {
@@ -3188,6 +3205,15 @@ export interface operations {
       };
       /** @description Not Found */
       404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Conflict */
+      409: {
         headers: {
           [name: string]: unknown;
         };

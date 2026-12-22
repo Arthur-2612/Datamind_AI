@@ -96,7 +96,7 @@ async def get_dataset(dataset_id: uuid.UUID, user: CurrentUser, db: DbSession) -
 @router.get(
     "/datasets/{dataset_id}/preview",
     response_model=DatasetPreview,
-    responses={**_ERRORS, 400: {"model": ErrorResponse}},
+    responses={**_ERRORS, 400: {"model": ErrorResponse}, 409: {"model": ErrorResponse}},
 )
 async def preview_dataset(
     dataset_id: uuid.UUID,
@@ -105,8 +105,10 @@ async def preview_dataset(
     storage: StorageDep,
     offset: Annotated[int, Query(ge=0)] = 0,
     limit: Annotated[int, Query(ge=1, le=100)] = 50,
+    # Número da versão; sem ele, a versão atual.
+    version: Annotated[int | None, Query(ge=1)] = None,
 ) -> DatasetPreview:
-    return await service.read_preview(db, storage, user, dataset_id, offset, limit)
+    return await service.read_preview(db, storage, user, dataset_id, offset, limit, version)
 
 
 @router.delete(
