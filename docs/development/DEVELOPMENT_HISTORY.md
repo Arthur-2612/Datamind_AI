@@ -564,7 +564,7 @@ fase. Nada é registrado aqui antes de ser verificado.
 
 ## Limpeza de dados e versões do dataset (ADR-0020)
 
-- **Status:** implementada; aguardando aprovação do dono do projeto.
+- **Status:** implementada e aprovada pelo dono do projeto.
 
 ### Entregas
 
@@ -617,6 +617,10 @@ fase. Nada é registrado aqui antes de ser verificado.
 - Frontend: `lint`, `typecheck` e `format:check` limpos; Vitest com 234
   testes passando; `pnpm build` concluído.
 - E2E: 20 testes Playwright passando contra a stack real.
+- CI do GitHub Actions em `develop` (commit `e52a280`): backend, frontend,
+  tipos da API, E2E e stack Docker Compose verdes. O job de segurança falhou
+  só pelo alerta CVE-2026-137940 do Pillow 13.0.0 (dependência do
+  WeasyPrint), publicado no mesmo dia e ainda sem versão corrigida.
 
 ### Problemas encontrados e corrigidos
 
