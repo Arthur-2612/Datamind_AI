@@ -1,6 +1,6 @@
 # ADR-0020 — Limpeza de dados com novas versões do dataset
 
-- **Status:** Proposta
+- **Status:** Aceita (aprovada pelo dono do projeto em 2026-12-22)
 - **Data:** 2026-12-22
 
 ## Contexto
