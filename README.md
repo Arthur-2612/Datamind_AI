@@ -21,7 +21,8 @@ relatórios.
 > previsões por formulário ou arquivo CSV e comparação de modelos;
 > limites por pessoa, uso e custo do LLM com orçamento, telemetria opcional,
 > retenção de dados excluídos e avaliação versionada dos agentes;
-> stack Docker. Próximas fases no [backlog](docs/planning/backlog.md). Para
+> stack Docker de produção com HTTPS, containers endurecidos e backup testado
+> a cada push. Próximas fases no [backlog](docs/planning/backlog.md). Para
 > entender o código do zero, comece pelo
 > [guia de aprendizado](docs/aprendizado/README.md).
 
@@ -31,7 +32,7 @@ relatórios.
 - **Backend:** Python 3.12 · FastAPI · Pydantic · SQLAlchemy 2 (async) · Alembic
 - **Agentes:** Google Agent Development Kit (provedores de LLM configuráveis)
 - **Dados e ML:** pandas · NumPy · SciPy · scikit-learn · PyArrow
-- **Infra:** PostgreSQL 16 · Redis 7 · Docker Compose
+- **Infra:** PostgreSQL 16 · Redis 7 · Docker Compose · Caddy (HTTPS)
 
 ## Executar com Docker
 
@@ -64,6 +65,22 @@ Configuração opcional no `.env`:
   chave, as análises usarão o planejador por regras (ADR-0006).
 - Fora de `localhost`, sirva a aplicação por HTTPS: os cookies de sessão são
   `Secure`.
+
+## Colocar em produção
+
+Num servidor, use o complemento de produção: containers só de leitura e sem
+privilégios, limites de CPU e memória, logs com tamanho máximo e o Caddy com
+certificado HTTPS automático para o seu domínio.
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build --wait
+```
+
+O passo a passo está em [docs/operations/](docs/operations/deploy.md):
+[instalar](docs/operations/deploy.md),
+[backup e restauração](docs/operations/backup-restore.md),
+[atualizar](docs/operations/upgrade.md) e
+[variáveis](docs/operations/variables.md).
 
 ## Desenvolvimento local
 
