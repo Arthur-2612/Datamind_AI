@@ -367,7 +367,8 @@ export function AnalysisView({ analysisId }: { analysisId: string }) {
             <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
               <AnalysisStatusBadge status={data.status} />
               <span>
-                {data.project_name}, started {formatRelativeTime(data.created_at)}
+                {data.project_name}, version {data.dataset_version_number} of the data, started{" "}
+                {formatRelativeTime(data.created_at)}
               </span>
               {active ? <LiveIndicator state={stream.state} /> : null}
             </span>

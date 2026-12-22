@@ -9,6 +9,9 @@
  *
  * Em "Machine learning", a pessoa escolhe a coluna a prever (alvo). Sem alvo,
  * o ML Engineer procura grupos de linhas parecidas.
+ *
+ * Com mais de uma versão pronta, a pessoa escolhe qual analisar; o padrão é a
+ * atual (ADR-0020).
  */
 import { Play } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -20,7 +23,11 @@ import { FormField } from "@/components/ui/form-field";
 import { Select } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
-import type { ColumnProfile } from "@/features/datasets/api";
+import {
+  useDatasetVersion,
+  type ColumnProfile,
+  type DatasetVersion,
+} from "@/features/datasets/api";
 import { useCapabilities } from "@/features/system/capabilities";
 import { cn } from "@/lib/cn";
 
@@ -41,9 +48,13 @@ export const TARGET_KINDS: readonly ColumnProfile["kind"][] = ["numeric", "categ
 export function StartAnalysis({
   datasetId,
   columns,
+  versions = [],
 }: {
   datasetId: string;
+  /** Colunas da versão atual. */
   columns: ColumnProfile[];
+  /** Versões prontas, da mais nova (a atual) para a mais antiga. */
+  versions?: readonly DatasetVersion[];
 }) {
   const router = useRouter();
   const capabilities = useCapabilities();
@@ -51,7 +62,15 @@ export function StartAnalysis({
   const [type, setType] = useState<AnalysisType>("exploratory");
   const [question, setQuestion] = useState("");
   const [target, setTarget] = useState("");
-  const targets = columns.filter((column) => TARGET_KINDS.includes(column.kind));
+  const [versionNumber, setVersionNumber] = useState<number | null>(null);
+
+  // Uma versão antiga pode ter outras colunas: o alvo vem do perfil dela.
+  const current = versions[0];
+  const chosen = versions.find((v) => v.version_number === versionNumber);
+  const older = chosen && chosen.id !== current?.id ? chosen : undefined;
+  const olderDetail = useDatasetVersion(datasetId, older?.version_number ?? null);
+  const versionColumns = older ? (olderDetail.data?.profile?.columns ?? []) : columns;
+  const targets = versionColumns.filter((column) => TARGET_KINDS.includes(column.kind));
 
   const llmConfigured = capabilities.data?.llm_configured ?? false;
   const tooLong = question.length > QUESTION_MAX_LENGTH;
@@ -63,6 +82,7 @@ export function StartAnalysis({
         analysis_type: type,
         question: llmConfigured && question.trim() ? question.trim() : null,
         target_column: type === "machine_learning" && target ? target : null,
+        dataset_version_id: older?.id ?? null,
       });
       router.push(`/analyses/${analysis.id}`);
     } catch {
@@ -99,6 +119,28 @@ export function StartAnalysis({
           ))}
         </div>
       </fieldset>
+
+      {versions.length > 1 ? (
+        <FormField label="Dataset version" className="max-w-xs">
+          {(control) => (
+            <Select
+              {...control}
+              value={versionNumber ?? current?.version_number ?? ""}
+              onChange={(event) => {
+                setVersionNumber(Number(event.target.value));
+                setTarget(""); // a coluna escolhida pode não existir na outra versão
+              }}
+            >
+              {versions.map((v, i) => (
+                <option key={v.id} value={v.version_number}>
+                  Version {v.version_number}
+                  {i === 0 ? " (current)" : ""}
+                </option>
+              ))}
+            </Select>
+          )}
+        </FormField>
+      ) : null}
 
       {type === "machine_learning" ? (
         <FormField

@@ -6,6 +6,8 @@ import { useState } from "react";
 import { ErrorState } from "@/components/states/error-state";
 import { LoadingState } from "@/components/states/loading-state";
 import { Button } from "@/components/ui/button";
+import { FormField } from "@/components/ui/form-field";
+import { Select } from "@/components/ui/select";
 import {
   Table,
   TableBody,
@@ -17,7 +19,12 @@ import {
 import { cn } from "@/lib/cn";
 import { formatInteger } from "@/lib/format";
 
-import { useDatasetPreview } from "./api";
+import {
+  useDatasetPreview,
+  useDatasetVersion,
+  type DatasetProfile,
+  type DatasetVersion,
+} from "./api";
 
 export const PAGE_SIZE = 50;
 
@@ -36,15 +43,73 @@ function Cell({ value }: { value: unknown }) {
   return text === null ? <span className="text-fg-faint">—</span> : <>{text}</>;
 }
 
+function numericOf(profile: DatasetProfile | null | undefined): Set<string> {
+  return new Set(profile?.columns.filter((c) => c.kind === "numeric").map((c) => c.name));
+}
+
+/**
+ * Aba "Rows": as linhas da versão atual ou de outra versão pronta. Com uma
+ * versão só, não há o que escolher e o seletor nem aparece.
+ */
+export function RowsTab({
+  datasetId,
+  currentProfile,
+  versions,
+}: {
+  datasetId: string;
+  currentProfile: DatasetProfile;
+  /** Versões prontas, da mais nova (a atual) para a mais antiga. */
+  versions: readonly DatasetVersion[];
+}) {
+  const [chosen, setChosen] = useState<number | null>(null);
+  const current = versions[0]?.version_number;
+  // Uma versão antiga tem as próprias colunas; o perfil dela diz quais são números.
+  const older = chosen !== null && chosen !== current ? chosen : null;
+  const detail = useDatasetVersion(datasetId, older);
+  const numeric = older ? numericOf(detail.data?.profile) : numericOf(currentProfile);
+
+  return (
+    <div className="grid gap-4">
+      {versions.length > 1 ? (
+        <FormField label="Show version" className="max-w-xs">
+          {(control) => (
+            <Select
+              {...control}
+              value={chosen ?? current ?? ""}
+              onChange={(event) => setChosen(Number(event.target.value))}
+            >
+              {versions.map((v, i) => (
+                <option key={v.id} value={v.version_number}>
+                  Version {v.version_number}
+                  {i === 0 ? " (current)" : ""}
+                </option>
+              ))}
+            </Select>
+          )}
+        </FormField>
+      ) : null}
+      {/* A chave volta para a primeira página ao trocar de versão. */}
+      <PreviewTable
+        key={older ?? "current"}
+        datasetId={datasetId}
+        version={older ?? undefined}
+        numericColumns={numeric}
+      />
+    </div>
+  );
+}
+
 interface PreviewTableProps {
   datasetId: string;
+  /** Número da versão; sem ele, a atual. */
+  version?: number | undefined;
   /** Colunas numéricas ficam alinhadas à direita, como em uma planilha. */
   numericColumns: ReadonlySet<string>;
 }
 
-export function PreviewTable({ datasetId, numericColumns }: PreviewTableProps) {
+export function PreviewTable({ datasetId, version, numericColumns }: PreviewTableProps) {
   const [page, setPage] = useState(0);
-  const preview = useDatasetPreview(datasetId, page * PAGE_SIZE, PAGE_SIZE);
+  const preview = useDatasetPreview(datasetId, page * PAGE_SIZE, PAGE_SIZE, true, version);
 
   if (preview.isPending) return <LoadingState label="Loading rows" rows={6} />;
   if (preview.isError) {
