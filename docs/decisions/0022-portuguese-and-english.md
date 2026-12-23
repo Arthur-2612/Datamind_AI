@@ -1,6 +1,6 @@
 # ADR-0022 — Site em português e em inglês, e redesenho das telas
 
-- **Status:** Proposta (aguarda aprovação do dono do projeto)
+- **Status:** Aceita (aprovada pelo dono do projeto em 2026-12-23)
 - **Data:** 2026-12-23
 
 ## Contexto
