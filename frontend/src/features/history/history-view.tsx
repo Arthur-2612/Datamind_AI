@@ -4,10 +4,11 @@
  * Histórico (ADR-0017, item 8): todas as análises da pessoa, com filtros, e a
  * comparação de duas delas lado a lado pelos destaques do relatório.
  */
-import { History, X } from "lucide-react";
+import { Columns2, History, X } from "lucide-react";
 import Link from "next/link";
 import { useRef, useState } from "react";
 
+import { SectionHeading } from "@/components/layout/section-heading";
 import { PageHeader } from "@/components/layout/page-header";
 import { EmptyState } from "@/components/states/empty-state";
 import { ErrorState } from "@/components/states/error-state";
@@ -189,7 +190,11 @@ function HistoryTable({
       <TableBody>
         {analyses.map((analysis) => {
           const checked = selected.includes(analysis.id);
-          const name = `${t(TYPE_LABEL[analysis.analysis_type])} of ${analysis.dataset_name}, ${fmt.formatRelativeTime(analysis.created_at)}`;
+          const name = t("{analysis} of {dataset}, {when}", {
+            analysis: t(TYPE_LABEL[analysis.analysis_type]),
+            dataset: analysis.dataset_name,
+            when: fmt.formatRelativeTime(analysis.created_at),
+          });
           return (
             <TableRow key={analysis.id}>
               <TableCell>
@@ -285,9 +290,9 @@ export function HistoryView() {
       {selected.length === 2 ? (
         <section ref={comparison} aria-labelledby="comparison-heading" className="grid gap-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 id="comparison-heading" className="text-lg font-semibold text-fg">
+            <SectionHeading id="comparison-heading" icon={Columns2}>
               {t("Comparison")}
-            </h2>
+            </SectionHeading>
             <Button variant="secondary" size="sm" onClick={() => setSelected([])}>
               <X aria-hidden />
               {t("Clear comparison")}

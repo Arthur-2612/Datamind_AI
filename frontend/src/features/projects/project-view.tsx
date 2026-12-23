@@ -4,6 +4,7 @@ import { ArrowLeft, Database, MessagesSquare } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
+import { SectionHeading } from "@/components/layout/section-heading";
 import { PageHeader } from "@/components/layout/page-header";
 import { EmptyState } from "@/components/states/empty-state";
 import { ErrorState } from "@/components/states/error-state";
@@ -117,9 +118,9 @@ export function ProjectView({ projectId }: { projectId: string }) {
         />
       </div>
       <section aria-labelledby="datasets-heading" className="grid gap-4">
-        <h2 id="datasets-heading" className="text-md font-semibold text-fg">
+        <SectionHeading id="datasets-heading" icon={Database}>
           {t("Datasets")}
-        </h2>
+        </SectionHeading>
         <UploadDropzone projectId={projectId} />
         <ProjectDatasets projectId={projectId} />
       </section>

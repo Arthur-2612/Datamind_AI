@@ -53,7 +53,10 @@ export function AnalysisReply({
 
   return (
     <article
-      aria-label={`${t(TYPE_LABEL[data.analysis_type])} of ${data.dataset_name}`}
+      aria-label={t("{analysis} of {dataset}", {
+        analysis: t(TYPE_LABEL[data.analysis_type]),
+        dataset: data.dataset_name,
+      })}
       className={cn(
         "grid gap-3 rounded-lg border bg-surface px-4 py-4",
         selected ? "border-primary" : "border-border",

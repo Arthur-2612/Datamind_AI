@@ -7,9 +7,10 @@
  * O relatório é a própria análise concluída: tudo aqui vem dos mesmos dados
  * da página da análise, só organizado como um documento para ler e baixar.
  */
-import { ArrowLeft, FileText } from "lucide-react";
+import { ArrowLeft, FileText, ListChecks } from "lucide-react";
 import Link from "next/link";
 
+import { SectionHeading } from "@/components/layout/section-heading";
 import { PageHeader } from "@/components/layout/page-header";
 import { EmptyState } from "@/components/states/empty-state";
 import { ErrorState } from "@/components/states/error-state";
@@ -107,7 +108,11 @@ export function ReportViewer({ analysisId }: { analysisId: string }) {
         <BackLink />
         <PageHeader
           title={t(REPORT_TITLE[data.analysis_type])}
-          description={`${data.dataset_name} in ${data.project_name}, finished ${fmt.formatDate(data.finished_at ?? data.created_at)}`}
+          description={t("{dataset} in {project}, finished {date}", {
+            dataset: data.dataset_name,
+            project: data.project_name,
+            date: fmt.formatDate(data.finished_at ?? data.created_at),
+          })}
           actions={
             <>
               <Button asChild variant="secondary" size="sm">
@@ -132,9 +137,9 @@ export function ReportViewer({ analysisId }: { analysisId: string }) {
 
       {steps.length > 0 ? (
         <section aria-labelledby="steps-heading" className="grid gap-8">
-          <h2 id="steps-heading" className="text-lg font-semibold text-fg">
+          <SectionHeading id="steps-heading" icon={ListChecks}>
             {t("Results by step")}
-          </h2>
+          </SectionHeading>
           {steps.map((task) => (
             <section
               key={task.id}

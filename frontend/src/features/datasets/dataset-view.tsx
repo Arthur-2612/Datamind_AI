@@ -1,10 +1,18 @@
 "use client";
 
-import { ArrowLeft, CircleAlert, CircleCheck, Trash2, TriangleAlert } from "lucide-react";
+import {
+  ArrowLeft,
+  ChartColumn,
+  CircleAlert,
+  CircleCheck,
+  Trash2,
+  TriangleAlert,
+} from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
+import { SectionHeading } from "@/components/layout/section-heading";
 import { PageHeader } from "@/components/layout/page-header";
 import { ConfirmationDialog } from "@/components/states/confirmation-dialog";
 import { EmptyState } from "@/components/states/empty-state";
@@ -118,9 +126,9 @@ function DatasetBody({ dataset }: { dataset: DatasetDetail }) {
     <div className="grid gap-8">
       <Summary profile={profile} version={current?.version_number} />
       <section aria-labelledby="analyses-heading" className="grid gap-4">
-        <h2 id="analyses-heading" className="text-lg font-semibold text-fg">
+        <SectionHeading id="analyses-heading" icon={ChartColumn}>
           {t("Analyses")}
-        </h2>
+        </SectionHeading>
         <StartAnalysis datasetId={dataset.id} columns={profile.columns} versions={ready} />
         <DatasetAnalyses datasetId={dataset.id} />
       </section>

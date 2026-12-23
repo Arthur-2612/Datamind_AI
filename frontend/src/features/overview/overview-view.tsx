@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 
+import { SectionHeading } from "@/components/layout/section-heading";
 import { LogoMark } from "@/components/layout/logo";
 import { ErrorState } from "@/components/states/error-state";
 import { LoadingState } from "@/components/states/loading-state";
@@ -110,24 +111,6 @@ function CounterCard({
         <span className="type-display text-2xl font-bold text-fg tabular">{value}</span>
       </span>
     </Link>
-  );
-}
-
-/** Título de seção com ícone, como nos painéis de instrumento. */
-function SectionHeading({
-  id,
-  icon: Icon,
-  children,
-}: {
-  id: string;
-  icon: LucideIcon;
-  children: string;
-}) {
-  return (
-    <h2 id={id} className="flex items-center gap-3 type-display text-lg font-semibold text-fg">
-      <Icon aria-hidden strokeWidth={1.75} className="size-5 text-primary" />
-      {children}
-    </h2>
   );
 }
 

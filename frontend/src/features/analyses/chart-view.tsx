@@ -34,7 +34,7 @@ function readChartTheme(): ChartTheme {
 }
 
 export function ChartView({ chart }: { chart: Chart }) {
-  const { t, fmt } = useI18n();
+  const { t, fmt, locale } = useI18n();
   const plot = useRef<HTMLDivElement>(null);
   const [state, setState] = useState<DrawState>("loading");
   const { theme } = useTheme();
@@ -50,12 +50,17 @@ export function ChartView({ chart }: { chart: Chart }) {
       .then(async ({ default: Plotly }) => {
         if (cancelled) return;
         const colors = readChartTheme();
-        await Plotly.react(element, toTraces(chart, colors, t), toLayout(chart, colors), {
-          // Sem barra de botões: ela teria botões focáveis dentro de uma área
-          // aria-hidden e um botão que envia o gráfico para fora (Chart Studio).
-          displayModeBar: false,
-          responsive: true,
-        });
+        await Plotly.react(
+          element,
+          toTraces(chart, colors, t),
+          toLayout(chart, colors, locale === "pt" ? ",." : ".,"),
+          {
+            // Sem barra de botões: ela teria botões focáveis dentro de uma área
+            // aria-hidden e um botão que envia o gráfico para fora (Chart Studio).
+            displayModeBar: false,
+            responsive: true,
+          },
+        );
         drawn = true;
         if (!cancelled) setState("drawn");
       })
@@ -72,7 +77,7 @@ export function ChartView({ chart }: { chart: Chart }) {
         );
       }
     };
-  }, [chart, theme, t]);
+  }, [chart, theme, t, locale]);
 
   return (
     <figure className="grid gap-2">

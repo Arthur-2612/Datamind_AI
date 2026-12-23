@@ -1,34 +1,53 @@
 "use client";
 
+import { Languages, MonitorSmartphone, UserRound, KeyRound, type LucideIcon } from "lucide-react";
+
 import { LanguageSwitcher } from "@/components/layout/language-switcher";
 import { PageHeader } from "@/components/layout/page-header";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { SectionHeading } from "@/components/layout/section-heading";
 import { useCurrentUser } from "@/features/auth/api";
 import { ChangePasswordForm } from "@/features/settings/change-password-form";
 import { ProfileForm } from "@/features/settings/profile-form";
 import { SessionsList } from "@/features/settings/sessions-list";
 import { useI18n } from "@/i18n";
 
+/**
+ * Um bloco das configurações: o título e a explicação à esquerda, o formulário
+ * à direita. Em telas estreitas, um embaixo do outro.
+ */
 function Section({
+  id,
+  icon,
   title,
   description,
   children,
 }: {
+  id: string;
+  icon: LucideIcon;
   title: string;
   description: string;
   children: React.ReactNode;
 }) {
   return (
-    <section className="grid gap-5">
-      <div className="grid gap-1">
-        <h2 className="text-md font-semibold text-fg">{title}</h2>
-        <p className="text-base text-fg-muted">{description}</p>
+    <section
+      aria-labelledby={id}
+      className="grid gap-6 rounded-xl border border-border bg-surface p-6 lg:grid-cols-[minmax(14rem,20rem)_1fr] lg:gap-10"
+    >
+      <div className="grid content-start gap-1.5">
+        <SectionHeading id={id} icon={icon} className="text-md">
+          {title}
+        </SectionHeading>
+        <p className="text-fg-muted">{description}</p>
       </div>
-      {children}
+      <div className="max-w-xl min-w-0">{children}</div>
     </section>
   );
 }
 
+/**
+ * Antes havia duas abas (Perfil e Segurança) com dois blocos cada. Com tão
+ * pouco conteúdo, as abas só escondiam coisas: agora fica tudo numa página.
+ */
 export function SettingsView() {
   const { t } = useI18n();
   // The session gate only renders this page once the user is loaded.
@@ -38,39 +57,38 @@ export function SettingsView() {
   return (
     <div className="grid gap-6">
       <PageHeader title={t("Settings")} />
-      <Tabs defaultValue="profile">
-        <TabsList>
-          <TabsTrigger value="profile">{t("Profile")}</TabsTrigger>
-          <TabsTrigger value="security">{t("Security")}</TabsTrigger>
-        </TabsList>
-        <TabsContent value="profile" className="pt-6">
-          <Section title={t("Profile")} description={t("How your name appears in DataMind.")}>
-            <ProfileForm user={user} />
-          </Section>
-          <div className="mt-12">
-            <Section
-              title={t("Language")}
-              description={t("The language of every screen, date and number in DataMind.")}
-            >
-              <LanguageSwitcher className="justify-self-start" />
-            </Section>
-          </div>
-        </TabsContent>
-        <TabsContent value="security" className="grid gap-12 pt-6">
-          <Section
-            title={t("Password")}
-            description={t("Use a password you do not use anywhere else.")}
-          >
-            <ChangePasswordForm />
-          </Section>
-          <Section
-            title={t("Active sessions")}
-            description={t("Devices signed in to your account. Sign out any you do not recognize.")}
-          >
-            <SessionsList />
-          </Section>
-        </TabsContent>
-      </Tabs>
+      <Section
+        id="profile-heading"
+        icon={UserRound}
+        title={t("Profile")}
+        description={t("How your name appears in DataMind.")}
+      >
+        <ProfileForm user={user} />
+      </Section>
+      <Section
+        id="language-heading"
+        icon={Languages}
+        title={t("Language")}
+        description={t("The language of every screen, date and number in DataMind.")}
+      >
+        <LanguageSwitcher className="justify-self-start" />
+      </Section>
+      <Section
+        id="password-heading"
+        icon={KeyRound}
+        title={t("Password")}
+        description={t("Use a password you do not use anywhere else.")}
+      >
+        <ChangePasswordForm />
+      </Section>
+      <Section
+        id="sessions-heading"
+        icon={MonitorSmartphone}
+        title={t("Active sessions")}
+        description={t("Devices signed in to your account. Sign out any you do not recognize.")}
+      >
+        <SessionsList />
+      </Section>
     </div>
   );
 }
