@@ -135,3 +135,77 @@
     transform: translate(-50%, calc(-50% + 4px)) scale(0.98);
   }
 }
+
+/*
+ * O esquema dos agentes nas telas de entrada (pipeline-schematic.tsx): as
+ * etapas aparecem, a linha âmbar percorre o caminho uma vez e acende cada
+ * etapa ao passar. É o único movimento que acontece sem a pessoa pedir.
+ */
+.pipeline-node {
+  animation: pipeline-node-in 0.5s var(--ease-standard) both;
+}
+
+.pipeline-trace {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation-name: pipeline-draw;
+  animation-timing-function: cubic-bezier(0.45, 0, 0.25, 1);
+  animation-fill-mode: forwards;
+}
+
+.pipeline-lit {
+  animation: pipeline-light 0.35s var(--ease-standard) forwards;
+}
+
+.pipeline-lit-text {
+  animation: pipeline-light-text 0.35s var(--ease-standard) forwards;
+}
+
+@keyframes pipeline-node-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+@keyframes pipeline-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes pipeline-light {
+  to {
+    stroke: var(--primary);
+    fill: var(--surface-raised);
+  }
+}
+
+@keyframes pipeline-light-text {
+  to {
+    fill: var(--text);
+  }
+}
+
+/* Sem movimento: o desenho aparece direto no estado final. */
+@media (prefers-reduced-motion: reduce) {
+  .pipeline-node {
+    animation: none;
+  }
+
+  .pipeline-trace {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+
+  .pipeline-lit {
+    animation: none;
+    stroke: var(--primary);
+    fill: var(--surface-raised);
+  }
+
+  .pipeline-lit-text {
+    animation: none;
+    fill: var(--text);
+  }
+}
