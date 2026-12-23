@@ -755,6 +755,10 @@ export const pt = {
     "{algorithm} prevendo {target} ({problem}), treinado em {date}.",
   "{percent} empty": "{percent} vazias",
   "{name} metrics": "Métricas de {name}",
+  "{analysis} of {dataset}, {when}": "{analysis} de {dataset}, {when}",
+  "{analysis} of {dataset}": "{analysis} de {dataset}",
+  "{from} to {to}: {count}": "{from} a {to}: {count}",
+  "{dataset} in {project}, finished {date}": "{dataset} em {project}, concluída em {date}",
 } as const satisfies Record<string, string>;
 
 export type MessageKey = keyof typeof pt;
