@@ -167,7 +167,7 @@ export function ModelsView() {
                       <input
                         type="checkbox"
                         className="size-4 accent-primary"
-                        aria-label={`Compare ${modelLabel(model)}`}
+                        aria-label={t("Compare {name}", { name: modelLabel(model) })}
                         checked={checked}
                         disabled={blocked}
                         onChange={() => toggle(model)}

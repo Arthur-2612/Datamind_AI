@@ -33,7 +33,11 @@ test("create, rename and delete a project, and keep it hidden from other people"
   // 3. Outra pessoa abre o link do projeto e vê "não encontrado" (404),
   //    sem saber se o projeto existe.
   await renamed.click();
-  await expect(page.getByRole("heading", { name: "Vendas do primeiro semestre" })).toBeVisible();
+  // O cartão da lista também tem esse título: esperamos a página do projeto abrir.
+  await expect(page).toHaveURL(/\/projects\/[^/]+$/);
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Vendas do primeiro semestre" }),
+  ).toBeVisible();
   const projectUrl = page.url();
   const stranger = await browser.newContext();
   const strangerPage = await stranger.newPage();

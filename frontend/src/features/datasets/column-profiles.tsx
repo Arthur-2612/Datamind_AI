@@ -177,7 +177,7 @@ export function ColumnProfiles({
                   </span>
                 </>
               ) : (
-                ", none empty"
+                `, ${t("none empty")}`
               )}
             </p>
           </div>

@@ -61,7 +61,7 @@ export function SessionsList() {
                 <span className="text-sm text-fg-muted">
                   {session.ip_address ? `${session.ip_address}, ` : ""}
                   {session.current
-                    ? "active now"
+                    ? t("active now")
                     : t("last active {value}", { value: fmt.formatRelativeTime(lastActive) })}
                 </span>
               </div>

@@ -15,7 +15,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { StatList } from "@/components/ui/stat-list";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "@/components/ui/toaster";
-import { DatasetAnalyses } from "@/features/analyses/analyses-view";
+import { DatasetAnalyses } from "@/features/analyses/dataset-analyses";
 import { StartAnalysis } from "@/features/analyses/start-analysis";
 import { ApiError } from "@/services/api-client";
 
@@ -246,7 +246,7 @@ export function DatasetView({ datasetId }: { datasetId: string }) {
       <ConfirmationDialog
         open={deleting}
         onOpenChange={setDeleting}
-        title={`Delete ${data.original_filename}?`}
+        title={t("Delete {name}?", { name: data.original_filename })}
         description={t("The dataset will no longer be available in this project.")}
         confirmLabel={t("Delete dataset")}
         destructive

@@ -38,7 +38,7 @@ export function ChartView({ chart }: { chart: Chart }) {
   const plot = useRef<HTMLDivElement>(null);
   const [state, setState] = useState<DrawState>("loading");
   const { theme } = useTheme();
-  const data = chartTable(chart);
+  const data = chartTable(chart, t);
 
   useEffect(() => {
     const element = plot.current;
@@ -50,7 +50,7 @@ export function ChartView({ chart }: { chart: Chart }) {
       .then(async ({ default: Plotly }) => {
         if (cancelled) return;
         const colors = readChartTheme();
-        await Plotly.react(element, toTraces(chart, colors), toLayout(chart, colors), {
+        await Plotly.react(element, toTraces(chart, colors, t), toLayout(chart, colors), {
           // Sem barra de botões: ela teria botões focáveis dentro de uma área
           // aria-hidden e um botão que envia o gráfico para fora (Chart Studio).
           displayModeBar: false,
@@ -72,7 +72,7 @@ export function ChartView({ chart }: { chart: Chart }) {
         );
       }
     };
-  }, [chart, theme]);
+  }, [chart, theme, t]);
 
   return (
     <figure className="grid gap-2">

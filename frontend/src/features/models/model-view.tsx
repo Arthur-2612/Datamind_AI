@@ -53,7 +53,7 @@ function DeleteModel({ model }: { model: Model }) {
   async function confirm() {
     try {
       await remove.mutateAsync(model.id);
-      toast.success(`${modelLabel(model)} deleted`);
+      toast.success(t("{name} deleted", { name: modelLabel(model) }));
       router.push("/models");
     } catch (error) {
       toast.error(t("The model could not be deleted"), { description: describeError(error, t) });
@@ -69,7 +69,7 @@ function DeleteModel({ model }: { model: Model }) {
       <ConfirmationDialog
         open={open}
         onOpenChange={setOpen}
-        title={`Delete ${modelLabel(model)}?`}
+        title={t("Delete {name}?", { name: modelLabel(model) })}
         description={t(
           "Its file is removed and it can no longer make predictions. Other versions are kept.",
         )}
@@ -139,7 +139,12 @@ export function ModelView({ modelId }: { modelId: string }) {
         <BackLink />
         <PageHeader
           title={modelLabel(model)}
-          description={`${model.algorithm} predicting ${model.target_column} (${t(PROBLEM_LABEL[model.problem_type]).toLowerCase()}), trained ${fmt.formatDate(model.created_at)}.`}
+          description={t("{algorithm} predicting {target} ({problem}), trained {date}.", {
+            algorithm: model.algorithm,
+            target: model.target_column,
+            problem: t(PROBLEM_LABEL[model.problem_type]).toLowerCase(),
+            date: fmt.formatDate(model.created_at),
+          })}
           actions={<DeleteModel model={model} />}
         />
       </div>

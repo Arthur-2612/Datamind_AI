@@ -1,6 +1,6 @@
 "use client";
 
-import { FolderKanban, MoreHorizontal, Pencil, Plus, Trash2 } from "lucide-react";
+import { Folder, FolderKanban, MoreHorizontal, Pencil, Plus, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 
@@ -85,7 +85,7 @@ export function ProjectActions({
       <ConfirmationDialog
         open={deleting}
         onOpenChange={setDeleting}
-        title={`Delete ${project.name}?`}
+        title={t("Delete {name}?", { name: project.name })}
         description={t("The project and its datasets will no longer be available.")}
         confirmLabel={t("Delete project")}
         destructive
@@ -132,24 +132,36 @@ export function ProjectsView() {
     );
   } else {
     content = (
-      <ul className="divide-y divide-border rounded-xl border border-border bg-surface">
+      <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {projects.data.map((project) => (
-          <li key={project.id} className="flex items-center gap-4 px-4 py-3">
-            <div className="grid min-w-0 flex-1 gap-0.5">
-              <Link
-                href={`/projects/${project.id}`}
-                className="truncate font-medium text-fg hover:text-primary hover:underline"
-              >
-                {project.name}
-              </Link>
-              <p className="truncate text-sm text-fg-muted">
+          <li
+            key={project.id}
+            className="relative flex min-h-40 flex-col gap-4 rounded-xl border border-border bg-surface p-5 transition-colors hover:border-border-strong hover:bg-surface-hover has-[a:focus-visible]:ring-3 has-[a:focus-visible]:ring-focus/40"
+          >
+            <div className="flex items-start justify-between gap-3">
+              <Folder aria-hidden strokeWidth={1.5} className="size-8 shrink-0 text-primary" />
+              {/* O menu fica acima do link que cobre o cartão, para continuar clicável. */}
+              <div className="relative z-10">
+                <ProjectActions project={project} />
+              </div>
+            </div>
+            <div className="grid min-w-0 gap-1">
+              <h2 className="truncate type-display text-md font-semibold text-fg">
+                {/* O cartão inteiro abre o projeto: o link se estende pelo cartão. */}
+                <Link
+                  href={`/projects/${project.id}`}
+                  className="after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none"
+                >
+                  {project.name}
+                </Link>
+              </h2>
+              <p className="line-clamp-2 text-sm text-fg-muted">
                 {project.description ?? t("No description")}
               </p>
             </div>
-            <span className="hidden shrink-0 text-sm text-fg-muted sm:block">
+            <p className="mt-auto text-sm text-fg-faint">
               {t("Updated")} {fmt.formatRelativeTime(project.updated_at)}
-            </span>
-            <ProjectActions project={project} />
+            </p>
           </li>
         ))}
       </ul>

@@ -17,7 +17,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { isActive, useAnalysis } from "@/features/analyses/api";
 import { Interpretation } from "@/features/analyses/analysis-view";
-import { AGENT_LABEL, TYPE_LABEL } from "@/features/analyses/labels";
+import { AGENT_LABEL, REPORT_TITLE } from "@/features/analyses/labels";
 import { ReportView } from "@/features/analyses/report-view";
 import { ToolResultView } from "@/features/analyses/tool-result";
 import { ApiError } from "@/services/api-client";
@@ -106,7 +106,7 @@ export function ReportViewer({ analysisId }: { analysisId: string }) {
       <div className="grid gap-3">
         <BackLink />
         <PageHeader
-          title={`${t(TYPE_LABEL[data.analysis_type])} report`}
+          title={t(REPORT_TITLE[data.analysis_type])}
           description={`${data.dataset_name} in ${data.project_name}, finished ${fmt.formatDate(data.finished_at ?? data.created_at)}`}
           actions={
             <>

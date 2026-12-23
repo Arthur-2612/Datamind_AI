@@ -81,7 +81,7 @@ export function CleaningEditor({ datasetId, versions, nextNumber, onClose }: Cle
               {versions.map((v, i) => (
                 <option key={v.id} value={v.version_number}>
                   {t("Version")} {v.version_number}
-                  {i === 0 ? " (current)" : ""}
+                  {i === 0 ? ` (${t("current")})` : ""}
                 </option>
               ))}
             </Select>
@@ -431,7 +431,7 @@ function FillFields({
         ) : (
           <FormField
             label={t("Value")}
-            hint={kind === "datetime" ? "A date like 2026-01-31." : undefined}
+            hint={kind === "datetime" ? t("A date like 2026-01-31.") : undefined}
           >
             {(control) => (
               <Input

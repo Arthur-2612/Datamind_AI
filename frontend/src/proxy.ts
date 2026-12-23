@@ -29,7 +29,6 @@ export const config = {
     "/agents/:path*",
     "/models/:path*",
     "/reports/:path*",
-    "/history/:path*",
     "/settings/:path*",
   ],
 };
