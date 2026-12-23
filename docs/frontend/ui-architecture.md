@@ -102,7 +102,7 @@ tem nome na legenda e a tabela com os dados fica abaixo do gráfico.
 | `/agents` | Agent Monitoring | 5 |
 | `/models`, `/models/[id]` | Modelos e previsões | 6 |
 | `/reports`, `/reports/[id]` | Relatórios e exportação | 6 |
-| `/settings/*` | Perfil, preferências, tema, sessões | 1–2 |
+| `/settings` | Perfil, idioma, senha e sessões numa página só (sem abas) | 1–2 |
 
 O antigo `/history` foi fundido em `/analyses` (as duas telas mostravam a
 mesma lista) e redireciona para lá. Projetos aparecem em cartões; cada agente
@@ -118,7 +118,8 @@ Construídos na Fase 1 (base) e conforme cada tela exige:
   ambiente de build); ficam em `src/components/ui`. Select usa o `<select>`
   nativo.
 - **Layout:** AppSidebar, AppHeader (com LanguageSwitcher e ThemeToggle),
-  PageHeader, ProjectSwitcher.
+  PageHeader, SectionHeading (título de seção com ícone, usado em todas as
+  telas), ProjectSwitcher.
 - **Estados:** EmptyState, ErrorState, LoadingState, ConfirmationDialog.
 - **Dados:** MetricCard, DatasetTable, DataPreview (virtualizada, paginada no
   servidor), SchemaTable, ChartContainer (Plotly lazy + tabela alternativa).
