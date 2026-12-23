@@ -13,7 +13,6 @@ export function AuthLayout({ children }: { children: React.ReactNode }) {
         <main className="flex flex-1 items-center py-10">
           <div className="mx-auto w-full max-w-sm">{children}</div>
         </main>
-        <p className="text-sm text-fg-faint">Agents plan the work. Python computes every number.</p>
       </div>
       {/* O painel da direita é a vitrine: o que o produto faz, em uma frase e um desenho. */}
       <aside className="relative hidden overflow-hidden border-l border-border bg-bg-subtle lg:flex">

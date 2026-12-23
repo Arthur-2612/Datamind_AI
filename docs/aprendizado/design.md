@@ -23,7 +23,7 @@ só, o `tokens.css`:
 ```css
 [data-theme="dark"] {
   --bg: #0b0f1e;       /* fundo azul-meia-noite */
-  --primary: #f6b04a;  /* âmbar de mostrador */
+  --primary: #7c8cff;  /* azul-lavanda, a cor do "Mind" no logo */
 }
 ```
 
@@ -61,7 +61,7 @@ continua sendo o Python no servidor.
 
 ## 3. Uma animação que respeita quem não quer movimento
 
-Na tela de entrada, uma linha âmbar percorre o fluxo dos agentes uma vez e
+Na tela de entrada, uma linha azul percorre o fluxo dos agentes uma vez e
 acende cada etapa ao passar. Ela é feita só com CSS, sem JavaScript:
 
 1. A linha é um `<path>` do SVG com `pathLength={1}`: para o navegador, o
@@ -71,7 +71,7 @@ acende cada etapa ao passar. Ela é feita só com CSS, sem JavaScript:
 3. A animação leva o `stroke-dashoffset` de 1 a 0: a linha vai sendo
    desenhada.
 4. Cada etapa tem um `animation-delay` calculado pelo momento em que a linha
-   chega nela (`litAt`), e muda a borda para âmbar.
+   chega nela (`litAt`), e muda a borda para a cor de destaque.
 
 Algumas pessoas sentem enjoo ou se distraem com movimento e pedem ao sistema
 operacional para reduzi-lo. O CSS lê isso com
