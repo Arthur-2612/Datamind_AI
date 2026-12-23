@@ -76,3 +76,25 @@ async def test_default_conversation_title_is_translated(api: httpx.AsyncClient) 
         f"/api/v1/projects/{project.json()['id']}/conversations", headers=csrf_headers(api)
     )
     assert created.json()["title"] == "Nova conversa"
+
+
+async def test_a_portuguese_explanation_with_decimals_passes_the_number_check(
+    api: httpx.AsyncClient, app: FastAPI
+) -> None:
+    # "19,15" é 19.15 escrito em português. Sem o idioma, a conferência lia "19"
+    # e "15" como dois números que não estão no resultado e descartava a explicação.
+    explanation = "Norte tem a maior média de preço, 19,15; Sul fica com 0,45."
+    app.state.analysis_llm = FakeLlm(plans=[_group_plan()], interpretation=explanation)
+    await register(api)
+    csv = (
+        b"regiao,produto,preco,quantidade,data\n"
+        b"Norte,Cafe,19.15,1,2026-01-05\n"
+        b"Sul,Pao,0.45,2,2026-01-20\n"
+    )
+    dataset_id = await ready_dataset(api, csv)
+    api.cookies.set(LOCALE_COOKIE, "pt")
+
+    analysis = await detail(api, (await start(api, dataset_id, question="Preço?")).json()["id"])
+
+    [step] = analysis["tasks"]
+    assert step["interpretation"] == explanation
