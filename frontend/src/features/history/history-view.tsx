@@ -196,7 +196,7 @@ function HistoryTable({
                 <input
                   type="checkbox"
                   className="size-4 accent-primary"
-                  aria-label={`Compare ${name}`}
+                  aria-label={t("Compare {name}", { name })}
                   checked={checked}
                   disabled={full && !checked}
                   onChange={() => onToggle(analysis.id)}
@@ -234,6 +234,11 @@ function HistoryTable({
   );
 }
 
+/**
+ * A tela de análises: a lista de tudo que você rodou, com filtros e a
+ * comparação lado a lado. Antes havia uma tela "Análises" só com as 50 mais
+ * recentes e outra "Histórico" com filtros; eram a mesma lista, então ficou uma.
+ */
 export function HistoryView() {
   const { t } = useI18n();
   const [filters, setFilters] = useState<Filters>(NO_FILTERS);
@@ -270,7 +275,7 @@ export function HistoryView() {
   return (
     <div className="grid gap-8">
       <PageHeader
-        title={t("History")}
+        title={t("Analyses")}
         description={t(
           "Every analysis you ran. Filter the list, or pick two analyses to compare their results side by side.",
         )}
@@ -299,7 +304,7 @@ export function HistoryView() {
       )}
 
       {history.isPending ? (
-        <LoadingState label={t("Loading history")} rows={5} />
+        <LoadingState label={t("Loading analyses")} rows={5} />
       ) : history.isError ? (
         <ErrorState
           error={history.error}

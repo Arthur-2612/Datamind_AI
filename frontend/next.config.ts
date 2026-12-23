@@ -53,6 +53,10 @@ const nextConfig: NextConfig = {
       { source: "/health/:path*", destination: `${apiInternalUrl}/health/:path*` },
     ];
   },
+  // O antigo "Histórico" virou a tela de análises; links salvos continuam valendo.
+  async redirects() {
+    return [{ source: "/history", destination: "/analyses", permanent: true }];
+  },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },
