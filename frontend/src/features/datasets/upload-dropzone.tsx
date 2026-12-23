@@ -82,7 +82,7 @@ export function UploadDropzone({ projectId }: { projectId: string }) {
   if (current) {
     const percent = Math.round(current.progress * 100);
     return (
-      <div className="grid gap-3 rounded-lg border border-border px-5 py-4">
+      <div className="grid gap-3 rounded-xl border border-border bg-surface px-5 py-4">
         <div className="flex items-center gap-3">
           <FileUp aria-hidden className="size-4 shrink-0 text-fg-muted" />
           <span className="min-w-0 flex-1 truncate font-medium text-fg">{current.name}</span>
@@ -129,7 +129,7 @@ export function UploadDropzone({ projectId }: { projectId: string }) {
           onFiles(event.dataTransfer.files);
         }}
         className={cn(
-          "flex flex-col items-start gap-3 rounded-lg border border-dashed border-border-strong px-5 py-6 sm:flex-row sm:items-center",
+          "flex flex-col items-start gap-3 rounded-xl border border-dashed border-border-strong px-5 py-6 sm:flex-row sm:items-center",
           dragging && "border-primary bg-primary-subtle",
         )}
       >

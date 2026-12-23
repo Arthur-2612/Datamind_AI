@@ -12,6 +12,7 @@ import { describeError, ErrorState } from "@/components/states/error-state";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
+import { StatList } from "@/components/ui/stat-list";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "@/components/ui/toaster";
 import { formatBytes, formatInteger, formatRelativeTime } from "@/lib/format";
@@ -38,22 +39,13 @@ import { VersionsPanel } from "./versions-panel";
 function Summary({ profile, version }: { profile: DatasetProfile; version?: number }) {
   const items = [
     // O dataset mostra sempre a versão atual (ADR-0020).
-    ...(version ? ([["Version", formatInteger(version)]] as const) : []),
-    ["Rows", formatInteger(profile.row_count)],
-    ["Columns", formatInteger(profile.column_count)],
-    ["Empty cells", formatInteger(profile.missing_cells)],
-    ["Repeated rows", formatInteger(profile.duplicate_rows)],
-  ] as const;
-  return (
-    <dl className="flex flex-wrap gap-x-10 gap-y-3">
-      {items.map(([label, value]) => (
-        <div key={label} className="grid gap-0.5">
-          <dt className="text-sm text-fg-muted">{label}</dt>
-          <dd className="text-lg font-semibold text-fg tabular">{value}</dd>
-        </div>
-      ))}
-    </dl>
-  );
+    ...(version ? [{ label: "Version", value: formatInteger(version) }] : []),
+    { label: "Rows", value: formatInteger(profile.row_count) },
+    { label: "Columns", value: formatInteger(profile.column_count) },
+    { label: "Empty cells", value: formatInteger(profile.missing_cells) },
+    { label: "Repeated rows", value: formatInteger(profile.duplicate_rows) },
+  ];
+  return <StatList stats={items} />;
 }
 
 function QualityAlerts({ alerts }: { alerts: QualityAlert[] }) {
@@ -66,7 +58,7 @@ function QualityAlerts({ alerts }: { alerts: QualityAlert[] }) {
     );
   }
   return (
-    <ul className="divide-y divide-border rounded-lg border border-border">
+    <ul className="divide-y divide-border rounded-xl border border-border bg-surface">
       {alerts.map((alert, i) => (
         <li key={i} className="flex items-start gap-3 px-4 py-3">
           <TriangleAlert aria-hidden className="mt-0.5 size-4 shrink-0 text-warning" />
@@ -89,7 +81,7 @@ function DatasetBody({ dataset }: { dataset: DatasetDetail }) {
     return (
       <div
         role="status"
-        className="flex items-center gap-3 rounded-lg border border-border px-5 py-4"
+        className="flex items-center gap-3 rounded-xl border border-border bg-surface px-5 py-4"
       >
         <Spinner />
         <p className="text-fg">
@@ -102,7 +94,7 @@ function DatasetBody({ dataset }: { dataset: DatasetDetail }) {
     return (
       <div
         role="alert"
-        className="flex items-start gap-3 rounded-lg border border-danger/40 bg-danger-subtle px-5 py-4"
+        className="flex items-start gap-3 rounded-xl border border-danger/40 bg-danger-subtle px-5 py-4"
       >
         <CircleAlert aria-hidden className="mt-0.5 size-4 shrink-0 text-danger" />
         <div className="grid gap-1">

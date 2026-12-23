@@ -2,113 +2,124 @@
  * The agent pipeline a full analysis runs through, drawn from
  * docs/agents/agent-architecture.md. Product information, not decoration:
  * specialists call Python tools, so every number in a result is computed.
+ *
+ * Ao abrir a página, uma linha âmbar percorre uma vez o caminho da pergunta
+ * até o relatório e acende cada etapa quando passa por ela. Para quem pede
+ * menos movimento, o desenho já aparece pronto (veja globals.css).
  */
-const NODE_H = 32;
+const NODE_H = 34;
 
 interface Node {
   label: string;
   x: number;
   y: number;
   w: number;
-  emphasis?: boolean;
+  /** Momento (0 a 1) em que a linha chega à etapa; sem valor, ela não passa ali. */
+  litAt?: number;
 }
 
 const SPECIALISTS: Node[] = [
   { label: "Data analyst", x: 2, y: 216, w: 118 },
   { label: "Statistician", x: 130, y: 216, w: 118 },
-  { label: "Anomaly detection", x: 258, y: 216, w: 118 },
+  { label: "Anomaly detection", x: 258, y: 216, w: 118, litAt: 0.6 },
   { label: "ML engineer", x: 386, y: 216, w: 118 },
 ];
 
 const NODES: Node[] = [
-  { label: "Your question", x: 193, y: 8, w: 130 },
-  { label: "Orchestrator", x: 193, y: 72, w: 130, emphasis: true },
-  { label: "Data engineer", x: 193, y: 136, w: 130 },
+  { label: "Your question", x: 193, y: 8, w: 130, litAt: 0 },
+  { label: "Orchestrator", x: 193, y: 72, w: 130, litAt: 0.14 },
+  { label: "Data engineer", x: 193, y: 136, w: 130, litAt: 0.32 },
   ...SPECIALISTS,
-  { label: "Visualization", x: 193, y: 296, w: 130 },
-  { label: "Report", x: 193, y: 360, w: 130 },
+  { label: "Visualization", x: 193, y: 296, w: 130, litAt: 0.84 },
+  { label: "Report", x: 193, y: 360, w: 130, litAt: 1 },
 ];
 
 const CX = 258;
 const centerOf = (n: Node) => n.x + n.w / 2;
 
 const EDGES = [
-  `M${CX} 40V72`,
-  `M${CX} 104V136`,
-  ...SPECIALISTS.map((s) => `M${CX} 168C${CX} 192 ${centerOf(s)} 192 ${centerOf(s)} 216`),
-  ...SPECIALISTS.map((s) => `M${centerOf(s)} 248C${centerOf(s)} 272 ${CX} 272 ${CX} 296`),
-  `M${CX} 328V360`,
+  `M${CX} 42V72`,
+  `M${CX} 106V136`,
+  ...SPECIALISTS.map((s) => `M${CX} 170C${CX} 192 ${centerOf(s)} 192 ${centerOf(s)} 216`),
+  ...SPECIALISTS.map((s) => `M${centerOf(s)} 250C${centerOf(s)} 272 ${CX} 272 ${CX} 296`),
+  `M${CX} 330V360`,
 ];
 
-// One traversal from the question to the report, through one specialist; it rests on the report.
-const TRACE = `M${CX} 24V216C${CX} 192 ${centerOf(SPECIALISTS[2]!)} 192 ${centerOf(SPECIALISTS[2]!)} 232C${centerOf(SPECIALISTS[2]!)} 272 ${CX} 272 ${CX} 360`;
+// Um percurso da pergunta ao relatório, passando por um especialista.
+const SPECIALIST_X = centerOf(SPECIALISTS[2]!);
+const TRACE = `M${CX} 25V170C${CX} 192 ${SPECIALIST_X} 192 ${SPECIALIST_X} 216V250C${SPECIALIST_X} 272 ${CX} 272 ${CX} 296V377`;
+
+/** Quando a animação começa e quanto dura (em segundos). */
+const TRACE_DELAY = 0.9;
+const TRACE_DURATION = 2.6;
 
 export function PipelineSchematic() {
   return (
-    <figure className="grid w-full max-w-[30rem] gap-6">
-      <svg
-        viewBox="0 0 506 400"
-        role="img"
-        aria-labelledby="pipeline-title"
-        className="w-full overflow-visible"
-      >
-        <title id="pipeline-title">
-          Your question goes to the orchestrator, which plans the work. A data engineer prepares the
-          dataset; a data analyst, statistician, anomaly detection and ML engineer agents run Python
-          tools on it; results become visualizations and a report.
-        </title>
-        <g fill="none" className="stroke-border-strong" strokeWidth="1.25">
-          {EDGES.map((d) => (
-            <path key={d} d={d} />
-          ))}
-        </g>
-        {NODES.map((node) => (
-          <g key={node.label}>
+    <svg
+      viewBox="0 0 506 400"
+      role="img"
+      aria-labelledby="pipeline-title"
+      className="pipeline w-full overflow-visible"
+    >
+      <title id="pipeline-title">
+        Your question goes to the orchestrator, which plans the work. A data engineer prepares the
+        dataset; a data analyst, statistician, anomaly detection and ML engineer agents run Python
+        tools on it; results become visualizations and a report.
+      </title>
+      <g fill="none" className="stroke-border-strong" strokeWidth="1.25">
+        {EDGES.map((d) => (
+          <path key={d} d={d} />
+        ))}
+      </g>
+      <path
+        d={TRACE}
+        pathLength={1}
+        fill="none"
+        strokeWidth="2"
+        strokeLinecap="round"
+        className="pipeline-trace stroke-primary"
+        style={{
+          animationDelay: `${TRACE_DELAY}s`,
+          animationDuration: `${TRACE_DURATION}s`,
+        }}
+      />
+      {NODES.map((node, index) => {
+        const lit = node.litAt !== undefined;
+        const litDelay = lit ? TRACE_DELAY + node.litAt! * TRACE_DURATION : 0;
+        return (
+          <g
+            key={node.label}
+            className="pipeline-node"
+            // As etapas aparecem de cima para baixo antes de a linha passar.
+            style={{ animationDelay: `${0.05 * index}s` }}
+          >
             <rect
               x={node.x}
               y={node.y}
               width={node.w}
               height={NODE_H}
-              rx="6"
-              className={
-                node.emphasis ? "fill-surface stroke-primary" : "fill-surface stroke-border-strong"
-              }
+              rx="7"
               strokeWidth="1.25"
+              className={
+                lit
+                  ? "pipeline-lit fill-surface stroke-border-strong"
+                  : "fill-surface stroke-border-strong"
+              }
+              style={lit ? { animationDelay: `${litDelay}s` } : undefined}
             />
             <text
               x={node.x + node.w / 2}
               y={node.y + NODE_H / 2}
               textAnchor="middle"
               dominantBaseline="central"
-              className={node.emphasis ? "fill-fg" : "fill-fg-muted"}
-              style={{ fontSize: 12.5 }}
+              className={lit ? "pipeline-lit-text fill-fg-muted" : "fill-fg-faint"}
+              style={{ fontSize: 12.5, ...(lit ? { animationDelay: `${litDelay}s` } : {}) }}
             >
               {node.label}
             </text>
           </g>
-        ))}
-        <circle r="3.5" className="fill-primary motion-reduce:hidden">
-          <animateMotion
-            dur="2.8s"
-            begin="0.4s"
-            fill="freeze"
-            path={TRACE}
-            keyPoints="0;1"
-            keyTimes="0;1"
-            calcMode="spline"
-            keySplines="0.4 0 0.2 1"
-          />
-        </circle>
-      </svg>
-      <figcaption className="grid max-w-md gap-1.5 text-base">
-        <span className="font-medium text-fg">
-          Agents plan the work. Python computes the numbers.
-        </span>
-        <span className="text-fg-muted">
-          Every statistic, model metric and chart in DataMind comes from code that ran on your data,
-          and each result shows which tool produced it.
-        </span>
-      </figcaption>
-    </figure>
+        );
+      })}
+    </svg>
   );
 }

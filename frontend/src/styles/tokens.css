@@ -3,83 +3,92 @@
  * Dark is the default theme; [data-theme="light"] overrides colors only.
  * Components must use these tokens (via Tailwind theme names), never literal colors.
  * Contrast is verified by src/styles/tokens.test.ts.
+ *
+ * Identidade: um laboratório de medição à noite. O fundo é azul-meia-noite
+ * (não um "quase preto"), e o destaque é o âmbar de um mostrador de
+ * instrumento: é a cor do que o sistema mediu e do que a pessoa pode fazer.
  */
 :root,
 [data-theme="dark"] {
   color-scheme: dark;
 
-  --bg: #0b0d10;
-  --bg-subtle: #11151b;
-  --surface: #171c24;
-  --surface-raised: #1d2430;
-  --surface-hover: #1a202a;
-  --border: #29313d;
-  --border-strong: #38424f;
+  --bg: #0b0f1e;
+  --bg-subtle: #0f1427;
+  --surface: #141a31;
+  --surface-raised: #1a2140;
+  --surface-hover: #182039;
+  --border: #252d4d;
+  --border-strong: #354069;
 
-  --text: #f1f3f5;
-  --text-muted: #9aa4b2;
-  --text-faint: #7d8796;
+  --text: #eef0fa;
+  --text-muted: #a5acce;
+  --text-faint: #8d95bb;
 
-  --primary: #4f8cff;
-  --primary-hover: #6a9dff;
-  --primary-fg: #0b0d10;
-  --primary-subtle: #4f8cff1f;
+  --primary: #f6b04a;
+  --primary-hover: #ffc26a;
+  --primary-fg: #1a1205;
+  --primary-subtle: #f6b04a1f;
 
-  --success: #36b37e;
-  --success-subtle: #36b37e1f;
-  --warning: #e5a93d;
-  --warning-subtle: #e5a93d1f;
-  --danger: #e05b65;
-  --danger-hover: #e8737c;
-  --danger-subtle: #e05b651f;
+  --success: #4fd1a5;
+  --success-subtle: #4fd1a51f;
+  --warning: #ff9466;
+  --warning-subtle: #ff94661f;
+  --danger: #ff6b85;
+  --danger-hover: #ff8a9e;
+  --danger-subtle: #ff6b851f;
 
   /* Séries dos gráficos, na ordem de uso. */
-  --chart-1: #4f8cff;
-  --chart-2: #e5a93d;
-  --chart-3: #36b37e;
-  --chart-4: #b48cf2;
-  --chart-5: #e05b65;
+  --chart-1: #f6b04a;
+  --chart-2: #5cb8ff;
+  --chart-3: #4fd1a5;
+  --chart-4: #b89cff;
+  --chart-5: #ff6b85;
 
-  --focus-ring: #4f8cff;
-  --overlay: #05070acc;
-  --shadow-popover: 0 8px 24px -4px #00000080, 0 0 0 1px #29313d;
+  /* Linhas do papel milimetrado das telas de entrada. */
+  --grid-line: #1d2442;
+
+  --focus-ring: #f6b04a;
+  --overlay: #060914cc;
+  --shadow-popover: 0 12px 32px -8px #02040bcc, 0 0 0 1px #252d4d;
 }
 
 [data-theme="light"] {
   color-scheme: light;
 
-  --bg: #ffffff;
-  --bg-subtle: #f7f8fa;
+  --bg: #f5f6fb;
+  --bg-subtle: #eceef7;
   --surface: #ffffff;
   --surface-raised: #ffffff;
-  --surface-hover: #f2f4f7;
-  --border: #e3e6eb;
-  --border-strong: #cfd4dc;
+  --surface-hover: #f0f2f9;
+  --border: #dde0ee;
+  --border-strong: #c6cbe0;
 
-  --text: #0f1419;
-  --text-muted: #5b6573;
-  --text-faint: #6b7380;
+  --text: #121731;
+  --text-muted: #4f5677;
+  --text-faint: #5f6688;
 
-  --primary: #2563d9;
-  --primary-hover: #1f55bd;
+  --primary: #8f5300;
+  --primary-hover: #774500;
   --primary-fg: #ffffff;
-  --primary-subtle: #2563d914;
+  --primary-subtle: #8f530014;
 
-  --success: #18794e;
-  --success-subtle: #18794e14;
-  --warning: #8f5b00;
-  --warning-subtle: #8f5b0014;
-  --danger: #c42f3c;
-  --danger-hover: #a82632;
-  --danger-subtle: #c42f3c14;
+  --success: #11744f;
+  --success-subtle: #11744f14;
+  --warning: #a8441a;
+  --warning-subtle: #a8441a14;
+  --danger: #c0283f;
+  --danger-hover: #a51f34;
+  --danger-subtle: #c0283f14;
 
-  --chart-1: #2563d9;
-  --chart-2: #a86300;
-  --chart-3: #18794e;
-  --chart-4: #7c4dce;
-  --chart-5: #c42f3c;
+  --chart-1: #a36000;
+  --chart-2: #1f6fc2;
+  --chart-3: #11744f;
+  --chart-4: #6e4dce;
+  --chart-5: #c0283f;
 
-  --focus-ring: #2563d9;
-  --overlay: #0f141966;
-  --shadow-popover: 0 8px 24px -6px #0f141929, 0 0 0 1px #e3e6eb;
+  --grid-line: #e1e4f0;
+
+  --focus-ring: #8f5300;
+  --overlay: #12173166;
+  --shadow-popover: 0 12px 32px -10px #1217312e, 0 0 0 1px #dde0ee;
 }

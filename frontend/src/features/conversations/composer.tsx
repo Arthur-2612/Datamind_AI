@@ -75,7 +75,7 @@ export function Composer({
     <form
       onSubmit={submit}
       aria-label="New message"
-      className="grid gap-4 rounded-lg border border-border-strong bg-surface p-4"
+      className="grid gap-4 rounded-xl border border-border-strong bg-surface p-4"
     >
       <div className="grid gap-3 sm:grid-cols-2">
         <FormField label="Dataset">

@@ -51,7 +51,7 @@ export function ExecutionTimeline({
 
       <ol
         aria-label="Timeline"
-        className="grid gap-px overflow-hidden rounded-lg border border-border bg-border"
+        className="grid gap-px overflow-hidden rounded-xl border border-border bg-border"
       >
         {timeline.rows.map((row, index) => {
           const bar = origin !== null && finish !== null ? barGeometry(row, origin, finish) : null;
