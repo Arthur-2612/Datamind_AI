@@ -4,11 +4,21 @@
  * Página de um modelo (ModelCard, ADR-0018): de onde ele veio, as métricas
  * calculadas no treino, as colunas que ele usa e as previsões.
  */
-import { ArrowLeft, Boxes, Trash2 } from "lucide-react";
+import {
+  ArrowLeft,
+  Boxes,
+  FileSpreadsheet,
+  Gauge,
+  GraduationCap,
+  Trash2,
+  Wand2,
+  type LucideIcon,
+} from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
+import { SectionHeading } from "@/components/layout/section-heading";
 import { PageHeader } from "@/components/layout/page-header";
 import { ConfirmationDialog } from "@/components/states/confirmation-dialog";
 import { EmptyState } from "@/components/states/empty-state";
@@ -83,18 +93,20 @@ function DeleteModel({ model }: { model: Model }) {
 
 function Section({
   title,
+  icon,
   id,
   children,
 }: {
   title: string;
+  icon: LucideIcon;
   id: string;
   children: React.ReactNode;
 }) {
   return (
     <section aria-labelledby={id} className="grid content-start gap-4">
-      <h2 id={id} className="text-lg font-semibold text-fg">
+      <SectionHeading id={id} icon={icon}>
         {title}
-      </h2>
+      </SectionHeading>
       {children}
     </section>
   );
@@ -150,7 +162,7 @@ export function ModelView({ modelId }: { modelId: string }) {
       </div>
 
       <div className="grid gap-10 lg:grid-cols-2">
-        <Section title={t("Metrics")} id="model-metrics">
+        <Section title={t("Metrics")} icon={Gauge} id="model-metrics">
           <dl className="grid overflow-hidden rounded-xl border border-border bg-surface">
             {model.metrics.map((metric) => (
               <div
@@ -171,7 +183,7 @@ export function ModelView({ modelId }: { modelId: string }) {
           </dl>
         </Section>
 
-        <Section title={t("Training")} id="model-training">
+        <Section title={t("Training")} icon={GraduationCap} id="model-training">
           <dl className="grid gap-3">
             <div className="grid gap-0.5">
               <dt className="text-sm text-fg-muted">{t("Data")}</dt>
@@ -222,10 +234,10 @@ export function ModelView({ modelId }: { modelId: string }) {
       </div>
 
       <div className="grid gap-10 border-t border-border pt-8 lg:grid-cols-2">
-        <Section title={t("Predict one row")} id="predict-one">
+        <Section title={t("Predict one row")} icon={Wand2} id="predict-one">
           <PredictionForm model={model} />
         </Section>
-        <Section title={t("Predict a file")} id="predict-file">
+        <Section title={t("Predict a file")} icon={FileSpreadsheet} id="predict-file">
           <BatchPrediction model={model} />
         </Section>
       </div>

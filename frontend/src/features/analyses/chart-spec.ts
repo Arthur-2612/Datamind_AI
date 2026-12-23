@@ -135,7 +135,15 @@ export function toTraces(chart: Chart, theme: ChartTheme, t: I18n["t"] = ENGLISH
   }
 }
 
-export function toLayout(chart: Chart, theme: ChartTheme): Partial<Layout> {
+/**
+ * `separators` diz ao Plotly qual é a vírgula decimal e o separador de milhar
+ * dos eixos: ".," em inglês (1,234.5) e ",." em português (1.234,5).
+ */
+export function toLayout(
+  chart: Chart,
+  theme: ChartTheme,
+  separators: string = ".,",
+): Partial<Layout> {
   const axis = (title: string) => ({
     title: { text: plain(title) },
     color: theme.muted,
@@ -144,6 +152,7 @@ export function toLayout(chart: Chart, theme: ChartTheme): Partial<Layout> {
     automargin: true,
   });
   return {
+    separators,
     height: chart.kind === "heatmap" ? Math.max(280, 60 + chart.series.length * 36) : 300,
     margin: { t: 12, r: 12, b: 12, l: 12 },
     paper_bgcolor: "rgba(0,0,0,0)",

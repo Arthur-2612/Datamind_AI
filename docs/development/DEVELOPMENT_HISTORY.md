@@ -784,3 +784,10 @@ e a coluna `language` para o idioma do texto do LLM.
 - Verificado: `lint`, `typecheck`, `format:check`, 239 testes do Vitest,
   `build` e os 21 testes E2E. O teste E2E de projetos passou a esperar o
   endereço do projeto, porque o título agora também aparece no cartão.
+- Segunda rodada: títulos de seção com ícone (`SectionHeading`) nas telas
+  de projeto, dataset, espaço de trabalho, modelo, relatório e comparação;
+  Configurações sem abas, com perfil, idioma, senha e sessões em painéis.
+  Mais textos montados em inglês foram traduzidos (subtítulo do relatório,
+  rótulos "análise de dataset", dicas do histograma), e os eixos dos
+  gráficos usam a vírgula decimal em português. Verificado: 239 testes do
+  Vitest, `lint`, `typecheck`, `build` e os 21 testes E2E.

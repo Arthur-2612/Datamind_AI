@@ -46,7 +46,11 @@ export function Histogram({
         {counts.map((count, i) => (
           <div
             key={i}
-            title={`${fmt.formatNumber(edges[i] ?? 0)} to ${fmt.formatNumber(edges[i + 1] ?? 0)}: ${fmt.formatInteger(count)}`}
+            title={t("{from} to {to}: {count}", {
+              from: fmt.formatNumber(edges[i] ?? 0),
+              to: fmt.formatNumber(edges[i + 1] ?? 0),
+              count: fmt.formatInteger(count),
+            })}
             className="flex-1 rounded-t-[2px] bg-primary/70"
             // Uma faixa com valores nunca some por completo: mínimo de 2px.
             style={{ height: count === 0 ? 0 : `max(2px, ${(count / highest) * 100}%)` }}

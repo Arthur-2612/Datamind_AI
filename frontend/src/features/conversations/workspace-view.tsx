@@ -11,10 +11,11 @@
  * Quando a pessoa ainda não escolheu nada, usamos um padrão razoável: a
  * conversa mais recente, o dataset da última mensagem e a última análise.
  */
-import { ArrowLeft, Database, MessageSquarePlus, MessagesSquare } from "lucide-react";
+import { ArrowLeft, Database, MessageSquarePlus, MessagesSquare, Workflow } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
+import { SectionHeading } from "@/components/layout/section-heading";
 import { PageHeader } from "@/components/layout/page-header";
 import { EmptyState } from "@/components/states/empty-state";
 import { ErrorState } from "@/components/states/error-state";
@@ -331,15 +332,15 @@ function Workspace({ projectId, datasets }: { projectId: string; datasets: Datas
       </section>
       <div className="sticky top-6 grid max-h-[calc(100dvh-3rem)] gap-8 overflow-y-auto border-l border-border pl-8">
         <section aria-labelledby="execution-heading" className="grid gap-3">
-          <h2 id="execution-heading" className="text-md font-semibold text-fg">
+          <SectionHeading id="execution-heading" icon={Workflow} className="text-md">
             {t("Execution")}
-          </h2>
+          </SectionHeading>
           {execution}
         </section>
         <section aria-labelledby="dataset-heading" className="grid gap-3">
-          <h2 id="dataset-heading" className="text-md font-semibold text-fg">
+          <SectionHeading id="dataset-heading" icon={Database} className="text-md">
             {t("Dataset")}
-          </h2>
+          </SectionHeading>
           {context}
         </section>
       </div>
