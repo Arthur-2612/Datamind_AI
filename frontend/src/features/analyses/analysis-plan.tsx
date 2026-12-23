@@ -12,6 +12,7 @@ import { cn } from "@/lib/cn";
 import type { AnalysisTask } from "./api";
 import { AGENT_LABEL, TaskStatusBadge } from "./labels";
 import { layoutPlan, NODE_HEIGHT, NODE_WIDTH } from "./plan-layout";
+import { useI18n } from "@/i18n";
 
 const EDGE_CLASS: Partial<Record<AnalysisTask["status"], string>> = {
   completed: "stroke-success",
@@ -20,6 +21,7 @@ const EDGE_CLASS: Partial<Record<AnalysisTask["status"], string>> = {
 };
 
 export function AnalysisPlan({ tasks }: { tasks: AnalysisTask[] }) {
+  const { t, tx } = useI18n();
   const layout = layoutPlan(tasks);
   // Número de cada passo (1, 2, 3...) na ordem do plano, como na lista de etapas.
   const number = new Map(
@@ -30,7 +32,7 @@ export function AnalysisPlan({ tasks }: { tasks: AnalysisTask[] }) {
   return (
     <div
       role="region"
-      aria-label="Plan diagram"
+      aria-label={t("Plan diagram")}
       // tabIndex: quem usa teclado consegue rolar o grafo para os lados.
       tabIndex={0}
       className="overflow-x-auto rounded-xl border border-border bg-bg-subtle p-4"
@@ -74,10 +76,11 @@ export function AnalysisPlan({ tasks }: { tasks: AnalysisTask[] }) {
               </span>
               <span className="flex items-center justify-between gap-2 text-sm text-fg-muted">
                 <span className="truncate">
-                  {AGENT_LABEL[step.agent] ?? step.agent}
+                  {tx(AGENT_LABEL[step.agent] ?? step.agent)}
                   {step.depends_on.length > 0 ? (
                     <span className="sr-only">
-                      , after step{step.depends_on.length > 1 ? "s" : ""}{" "}
+                      {t(", after step")}
+                      {step.depends_on.length > 1 ? "s" : ""}{" "}
                       {step.depends_on.map((key) => number.get(key) ?? key).join(", ")}
                     </span>
                   ) : null}

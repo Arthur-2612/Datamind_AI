@@ -1,15 +1,23 @@
+"use client";
+
 import Link from "next/link";
 
+import { LanguageSwitcher } from "@/components/layout/language-switcher";
 import { Logo } from "@/components/layout/logo";
 import { PipelineSchematic } from "@/features/auth/components/pipeline-schematic";
+import { useI18n } from "@/i18n";
 
 export function AuthLayout({ children }: { children: React.ReactNode }) {
+  const { t } = useI18n();
   return (
     <div className="grid min-h-dvh lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]">
       <div className="flex flex-col px-6 py-6 sm:px-10">
-        <Link href="/login" className="self-start rounded-md">
-          <Logo />
-        </Link>
+        <div className="flex items-center justify-between gap-4">
+          <Link href="/login" className="rounded-md">
+            <Logo />
+          </Link>
+          <LanguageSwitcher />
+        </div>
         <main className="flex flex-1 items-center py-10">
           <div className="mx-auto w-full max-w-sm">{children}</div>
         </main>
@@ -24,11 +32,12 @@ export function AuthLayout({ children }: { children: React.ReactNode }) {
         <div className="relative mx-auto flex w-full max-w-xl flex-col justify-center gap-10 px-12 py-12 xl:px-14">
           <div className="grid gap-5">
             <p className="type-display text-3xl font-semibold text-balance text-fg">
-              Ask your data a question. Get answers you can check.
+              {t("Ask your data a question. Get answers you can check.")}
             </p>
             <p className="max-w-md text-md text-fg-muted">
-              A team of agents plans each analysis, and Python tools compute every statistic, model
-              metric and chart from your data. Each result shows which tool produced it.
+              {t(
+                "A team of agents plans each analysis, and Python tools compute every statistic, model metric and chart from your data. Each result shows which tool produced it.",
+              )}
             </p>
           </div>
           <PipelineSchematic />

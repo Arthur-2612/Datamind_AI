@@ -10,14 +10,15 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toaster";
 import { useRevokeSession, useSessions, type UserSession } from "@/features/auth/api";
-import { describeUserAgent, formatRelativeTime } from "@/lib/format";
+import { useI18n } from "@/i18n";
 
 export function SessionsList() {
+  const { t, fmt } = useI18n();
   const sessions = useSessions();
   const revoke = useRevokeSession();
   const [target, setTarget] = useState<UserSession | null>(null);
 
-  if (sessions.isPending) return <LoadingState label="Loading sessions" rows={3} />;
+  if (sessions.isPending) return <LoadingState label={t("Loading sessions")} rows={3} />;
   if (sessions.isError) {
     return (
       <ErrorState
@@ -34,9 +35,11 @@ export function SessionsList() {
     if (!target) return;
     try {
       await revoke.mutateAsync(target.id);
-      toast.success("Session signed out");
+      toast.success(t("Session signed out"));
     } catch (error) {
-      toast.error("The session could not be signed out", { description: describeError(error) });
+      toast.error(t("The session could not be signed out"), {
+        description: describeError(error, t),
+      });
       throw error;
     }
   }
@@ -45,7 +48,7 @@ export function SessionsList() {
     <>
       <ul className="divide-y divide-border rounded-xl border border-border bg-surface">
         {ordered.map((session) => {
-          const device = describeUserAgent(session.user_agent);
+          const device = fmt.describeUserAgent(session.user_agent);
           const lastActive = session.last_used_at ?? session.created_at;
           return (
             <li key={session.id} className="flex items-center gap-4 px-4 py-3">
@@ -53,16 +56,18 @@ export function SessionsList() {
               <div className="grid min-w-0 flex-1 gap-0.5">
                 <div className="flex items-center gap-2">
                   <span className="truncate font-medium text-fg">{device}</span>
-                  {session.current ? <Badge tone="info">This device</Badge> : null}
+                  {session.current ? <Badge tone="info">{t("This device")}</Badge> : null}
                 </div>
                 <span className="text-sm text-fg-muted">
                   {session.ip_address ? `${session.ip_address}, ` : ""}
-                  {session.current ? "active now" : `last active ${formatRelativeTime(lastActive)}`}
+                  {session.current
+                    ? t("active now")
+                    : t("last active {value}", { value: fmt.formatRelativeTime(lastActive) })}
                 </span>
               </div>
               {session.current ? null : (
                 <Button variant="secondary" size="sm" onClick={() => setTarget(session)}>
-                  Sign out
+                  {t("Sign out")}
                 </Button>
               )}
             </li>
@@ -72,11 +77,15 @@ export function SessionsList() {
       <ConfirmationDialog
         open={target !== null}
         onOpenChange={(open) => (open ? undefined : setTarget(null))}
-        title="Sign out this session?"
+        title={t("Sign out this session?")}
         description={
-          target ? `${describeUserAgent(target.user_agent)} will need to sign in again.` : undefined
+          target
+            ? t("{value} will need to sign in again.", {
+                value: fmt.describeUserAgent(target.user_agent),
+              })
+            : undefined
         }
-        confirmLabel="Sign out session"
+        confirmLabel={t("Sign out session")}
         destructive
         onConfirm={confirmRevoke}
       />

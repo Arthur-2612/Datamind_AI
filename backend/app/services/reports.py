@@ -12,9 +12,11 @@ import uuid
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.analysis.localize import localize_report, protected_columns
 from app.analysis.report import Report
 from app.analysis.results import ToolResult
 from app.core.errors import NotFoundError
+from app.i18n import Locale, localize
 from app.models import Analysis, DatasetVersion, User
 from app.reports import pdf
 from app.reports.csv_export import to_csv
@@ -57,21 +59,26 @@ async def get_report(db: AsyncSession, user: User, analysis_id: uuid.UUID) -> An
     return analysis
 
 
-async def build_document(db: AsyncSession, analysis: Analysis) -> pdf.ReportDocument:
-    """Junta tudo que o PDF mostra, sem nenhum cálculo novo."""
+async def build_document(
+    db: AsyncSession, analysis: Analysis, locale: Locale = "en"
+) -> pdf.ReportDocument:
+    """Junta tudo que o PDF mostra, sem nenhum cálculo novo, no idioma pedido."""
     version = await db.get(DatasetVersion, analysis.dataset_version_id)
     assert version is not None  # a chave estrangeira garante que existe
+    protected = protected_columns(version.profile)
+    title = f"{pdf.TYPE_LABEL.get(analysis.analysis_type, 'Analysis')} report"
     return pdf.ReportDocument(
-        title=f"{pdf.TYPE_LABEL.get(analysis.analysis_type, 'Analysis')} report",
+        title=localize(title, locale),
         project=analysis.project_name,
         dataset=analysis.dataset_name,
         dataset_version=version.version_number,
         question=analysis.question,
         created_at=analysis.created_at,
         finished_at=analysis.finished_at,
-        report=Report.model_validate(analysis.report),
+        report=localize_report(Report.model_validate(analysis.report), locale, protected),
+        locale=locale,
         sections=[
-            pdf.section(task)
+            pdf.section(task, locale, protected)
             for task in analysis.tasks
             if task.status == TaskStatus.COMPLETED and task.result is not None
         ],

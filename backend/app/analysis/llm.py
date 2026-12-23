@@ -14,6 +14,7 @@ from app.analysis.plan import AnalysisType, ExecutionPlan
 from app.analysis.report import Report
 from app.analysis.results import ToolResult
 from app.analysis.usage import TokenUsage
+from app.i18n import Locale
 from app.schemas.dataset import DatasetProfile
 
 
@@ -31,6 +32,7 @@ class AnalysisLlm(Protocol):
         feedback: list[str] | None = None,
         target: str | None = None,
         usage: list[TokenUsage] | None = None,
+        language: Locale = "en",
     ) -> ExecutionPlan:
         """Monta um plano para a pergunta.
 
@@ -46,6 +48,7 @@ class AnalysisLlm(Protocol):
         result: ToolResult,
         question: str | None,
         usage: list[TokenUsage] | None = None,
+        language: Locale = "en",
     ) -> str:
         """O ``agent`` dono da tarefa explica o resultado, sem criar números novos."""
         ...
@@ -56,6 +59,7 @@ class AnalysisLlm(Protocol):
         report: Report,
         feedback: list[str] | None = None,
         usage: list[TokenUsage] | None = None,
+        language: Locale = "en",
     ) -> str:
         """Resumo executivo a partir dos destaques. ``feedback`` lista números recusados."""
         ...

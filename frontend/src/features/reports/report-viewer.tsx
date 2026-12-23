@@ -17,32 +17,34 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { isActive, useAnalysis } from "@/features/analyses/api";
 import { Interpretation } from "@/features/analyses/analysis-view";
-import { AGENT_LABEL, TYPE_LABEL } from "@/features/analyses/labels";
+import { AGENT_LABEL, REPORT_TITLE } from "@/features/analyses/labels";
 import { ReportView } from "@/features/analyses/report-view";
 import { ToolResultView } from "@/features/analyses/tool-result";
-import { formatDate } from "@/lib/format";
 import { ApiError } from "@/services/api-client";
 
 import { DownloadButton } from "./download-button";
+import { useI18n } from "@/i18n";
 
 function BackLink() {
+  const { t } = useI18n();
   return (
     <Link
       href="/reports"
       className="inline-flex items-center gap-1.5 text-sm text-fg-muted hover:text-fg"
     >
       <ArrowLeft aria-hidden className="size-4" />
-      Reports
+      {t("Reports")}
     </Link>
   );
 }
 
 export function ReportViewer({ analysisId }: { analysisId: string }) {
+  const { t, tx, fmt } = useI18n();
   const analysis = useAnalysis(analysisId);
 
   if (analysis.isPending) {
     return (
-      <div role="status" aria-label="Loading report" className="grid gap-4">
+      <div role="status" aria-label={t("Loading report")} className="grid gap-4">
         <Skeleton className="h-4 w-24" />
         <Skeleton className="h-8 w-72" />
         <Skeleton className="h-40" />
@@ -55,11 +57,11 @@ export function ReportViewer({ analysisId }: { analysisId: string }) {
       <EmptyState
         icon={FileText}
         headingLevel={1}
-        title="Report not found"
-        description="It may belong to a deleted dataset, or the link is wrong."
+        title={t("Report not found")}
+        description={t("It may belong to a deleted dataset, or the link is wrong.")}
         action={
           <Button asChild variant="secondary">
-            <Link href="/reports">All reports</Link>
+            <Link href="/reports">{t("All reports")}</Link>
           </Button>
         }
       />
@@ -79,15 +81,15 @@ export function ReportViewer({ analysisId }: { analysisId: string }) {
         <BackLink />
         <EmptyState
           icon={FileText}
-          title="No report yet"
+          title={t("No report yet")}
           description={
             isActive(data)
-              ? "This analysis is still running. Its report appears here when it finishes."
-              : "This analysis did not finish, so it has no report."
+              ? t("This analysis is still running. Its report appears here when it finishes.")
+              : t("This analysis did not finish, so it has no report.")
           }
           action={
             <Button asChild variant="secondary">
-              <Link href={`/analyses/${data.id}`}>Open analysis</Link>
+              <Link href={`/analyses/${data.id}`}>{t("Open analysis")}</Link>
             </Button>
           }
         />
@@ -104,16 +106,16 @@ export function ReportViewer({ analysisId }: { analysisId: string }) {
       <div className="grid gap-3">
         <BackLink />
         <PageHeader
-          title={`${TYPE_LABEL[data.analysis_type]} report`}
-          description={`${data.dataset_name} in ${data.project_name}, finished ${formatDate(data.finished_at ?? data.created_at)}`}
+          title={t(REPORT_TITLE[data.analysis_type])}
+          description={`${data.dataset_name} in ${data.project_name}, finished ${fmt.formatDate(data.finished_at ?? data.created_at)}`}
           actions={
             <>
               <Button asChild variant="secondary" size="sm">
-                <Link href={`/analyses/${data.id}`}>Open analysis</Link>
+                <Link href={`/analyses/${data.id}`}>{t("Open analysis")}</Link>
               </Button>
               <DownloadButton
                 file={{ analysisId: data.id, format: "pdf" }}
-                label="Download PDF"
+                label={t("Download PDF")}
                 variant="primary"
               />
             </>
@@ -131,7 +133,7 @@ export function ReportViewer({ analysisId }: { analysisId: string }) {
       {steps.length > 0 ? (
         <section aria-labelledby="steps-heading" className="grid gap-8">
           <h2 id="steps-heading" className="text-lg font-semibold text-fg">
-            Results by step
+            {t("Results by step")}
           </h2>
           {steps.map((task) => (
             <section
@@ -143,7 +145,7 @@ export function ReportViewer({ analysisId }: { analysisId: string }) {
                 <h3 id={`step-${task.key}`} className="text-md font-semibold text-fg">
                   {task.title}
                 </h3>
-                <p className="text-sm text-fg-muted">{AGENT_LABEL[task.agent] ?? task.agent}</p>
+                <p className="text-sm text-fg-muted">{tx(AGENT_LABEL[task.agent] ?? task.agent)}</p>
               </div>
               <Interpretation task={task} model={data.llm_model} />
               <ToolResultView
@@ -151,8 +153,8 @@ export function ReportViewer({ analysisId }: { analysisId: string }) {
                 tableAction={(index, title) => (
                   <DownloadButton
                     file={{ analysisId: data.id, format: "csv", task: task.key, table: index }}
-                    label="CSV"
-                    accessibleLabel={`CSV download of ${title}`}
+                    label={t("CSV")}
+                    accessibleLabel={t("CSV download of {title}", { title })}
                     variant="ghost"
                   />
                 )}

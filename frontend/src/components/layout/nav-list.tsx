@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { isActive, type NavItem } from "@/components/layout/navigation";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/cn";
+import { useI18n } from "@/i18n";
 
 interface NavListProps {
   items: readonly NavItem[];
@@ -17,6 +18,7 @@ const itemBase =
   "relative flex h-11 items-center gap-3.5 rounded-lg px-3 text-md transition-colors duration-150 [&_svg]:size-5 [&_svg]:shrink-0";
 
 export function NavList({ items, collapsed = false, onNavigate }: NavListProps) {
+  const { t } = useI18n();
   const pathname = usePathname();
 
   return (
@@ -27,7 +29,7 @@ export function NavList({ items, collapsed = false, onNavigate }: NavListProps) 
         const content = (
           <>
             <Icon aria-hidden />
-            <span className={cn("truncate", collapsed && "sr-only")}>{item.label}</span>
+            <span className={cn("truncate", collapsed && "sr-only")}>{t(item.label)}</span>
           </>
         );
 
@@ -53,15 +55,15 @@ export function NavList({ items, collapsed = false, onNavigate }: NavListProps) 
             className={cn(itemBase, "cursor-not-allowed text-fg-muted opacity-45")}
           >
             {content}
-            <span className="sr-only">, not available yet</span>
+            <span className="sr-only">{t(", not available yet")}</span>
           </span>
         );
 
         const tooltip = collapsed
-          ? item.label + (item.available ? "" : " (not available yet)")
+          ? t(item.label) + (item.available ? "" : ` (${t("not available yet")})`)
           : item.available
             ? null
-            : "Not available yet";
+            : t("Not available yet");
 
         return (
           <li key={item.href}>

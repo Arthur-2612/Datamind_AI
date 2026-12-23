@@ -23,18 +23,19 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { TYPE_LABEL } from "@/features/analyses/labels";
+import { REPORT_TITLE } from "@/features/analyses/labels";
 import { useProjects } from "@/features/projects/api";
-import { formatDate } from "@/lib/format";
 
 import type { ReportFilters } from "./api";
 import { useReports } from "./api";
 import { DownloadButton } from "./download-button";
+import { useI18n } from "@/i18n";
 
 export const PAGE_SIZE = 50;
 export const MAX_ROWS = 200; // maior página que o servidor aceita
 
 export function ReportsView() {
+  const { t, fmt } = useI18n();
   const [project, setProject] = useState("");
   const [limit, setLimit] = useState(PAGE_SIZE);
   const projects = useProjects();
@@ -45,13 +46,15 @@ export function ReportsView() {
   return (
     <div className="grid gap-8">
       <PageHeader
-        title="Reports"
-        description="The report of every finished analysis. Read it here, or download it as a PDF to share."
+        title={t("Reports")}
+        description={t(
+          "The report of every finished analysis. Read it here, or download it as a PDF to share.",
+        )}
       />
 
       <div className="grid max-w-xs gap-1.5">
         <label htmlFor="reports-project" className="text-sm font-medium text-fg">
-          Project
+          {t("Project")}
         </label>
         <Select
           id="reports-project"
@@ -61,7 +64,7 @@ export function ReportsView() {
             setLimit(PAGE_SIZE);
           }}
         >
-          <option value="">All projects</option>
+          <option value="">{t("All projects")}</option>
           {projects.data?.map((item) => (
             <option key={item.id} value={item.id}>
               {item.name}
@@ -71,7 +74,7 @@ export function ReportsView() {
       </div>
 
       {reports.isPending ? (
-        <LoadingState label="Loading reports" rows={4} />
+        <LoadingState label={t("Loading reports")} rows={4} />
       ) : reports.isError ? (
         <ErrorState
           error={reports.error}
@@ -82,22 +85,24 @@ export function ReportsView() {
         project ? (
           <EmptyState
             icon={FileText}
-            title="No reports in this project"
-            description="Reports appear when an analysis of one of its datasets finishes."
+            title={t("No reports in this project")}
+            description={t("Reports appear when an analysis of one of its datasets finishes.")}
             action={
               <Button variant="secondary" onClick={() => setProject("")}>
-                Show all projects
+                {t("Show all projects")}
               </Button>
             }
           />
         ) : (
           <EmptyState
             icon={FileText}
-            title="No reports yet"
-            description="Run an analysis on a dataset. When it finishes, its report is listed here."
+            title={t("No reports yet")}
+            description={t(
+              "Run an analysis on a dataset. When it finishes, its report is listed here.",
+            )}
             action={
               <Button asChild>
-                <Link href="/datasets">Go to datasets</Link>
+                <Link href="/datasets">{t("Go to datasets")}</Link>
               </Button>
             }
           />
@@ -107,17 +112,17 @@ export function ReportsView() {
           <Table>
             <TableHeader>
               <TableRow className="hover:bg-transparent">
-                <TableHead>Report</TableHead>
-                <TableHead>Dataset</TableHead>
-                <TableHead className="text-right">Finished</TableHead>
+                <TableHead>{t("Report")}</TableHead>
+                <TableHead>{t("Dataset")}</TableHead>
+                <TableHead className="text-right">{t("Finished")}</TableHead>
                 <TableHead className="w-40 text-right">
-                  <span className="sr-only">Download</span>
+                  <span className="sr-only">{t("Download")}</span>
                 </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {reports.data.map((report) => {
-                const name = `${TYPE_LABEL[report.analysis_type]} report`;
+                const name = t(REPORT_TITLE[report.analysis_type]);
                 return (
                   <TableRow key={report.id}>
                     <TableCell className="max-w-80">
@@ -136,13 +141,16 @@ export function ReportsView() {
                       <span className="block truncate text-sm">{report.project_name}</span>
                     </TableCell>
                     <TableCell className="text-right whitespace-nowrap text-fg-muted">
-                      {formatDate(report.finished_at ?? report.created_at)}
+                      {fmt.formatDate(report.finished_at ?? report.created_at)}
                     </TableCell>
                     <TableCell className="text-right">
                       <DownloadButton
                         file={{ analysisId: report.id, format: "pdf" }}
-                        label="PDF"
-                        accessibleLabel={`PDF of ${name} for ${report.dataset_name}`}
+                        label={t("PDF")}
+                        accessibleLabel={t("PDF of {name} for {dataset_name}", {
+                          name,
+                          dataset_name: report.dataset_name,
+                        })}
                         variant="ghost"
                       />
                     </TableCell>
@@ -153,7 +161,8 @@ export function ReportsView() {
           </Table>
           {reports.data.length >= MAX_ROWS ? (
             <p className="text-sm text-fg-muted">
-              Showing the {MAX_ROWS} most recent. Pick a project to find older reports.
+              {t("Showing the")} {MAX_ROWS}{" "}
+              {t("most recent. Pick a project to find older reports.")}
             </p>
           ) : reports.data.length >= limit ? (
             <Button
@@ -163,7 +172,7 @@ export function ReportsView() {
               disabled={reports.isFetching}
             >
               {reports.isFetching ? <Spinner /> : null}
-              Show more
+              {t("Show more")}
             </Button>
           ) : null}
         </div>

@@ -9,6 +9,7 @@ pede nota a outro LLM nem a uma pessoa.
 | Caminho                         | Conteúdo                                          |
 | ------------------------------- | ------------------------------------------------- |
 | `backend/evals/v1/cases.yaml`   | os casos do conjunto v1                           |
+| `backend/evals/v2/cases.yaml`   | v1 mais casos em português (ADR-0022); o padrão   |
 | `backend/app/evals/datasets.py` | os datasets sintéticos, gerados com semente fixa  |
 | `backend/app/evals/runner.py`   | executa um caso e calcula as métricas             |
 | `backend/evals/results/`        | relatórios gerados (JSON e Markdown), fora do Git |
@@ -20,14 +21,14 @@ com execuções antigas. Para mudar casos, crie `evals/v2/`.
 
 ```bash
 cd backend
-uv run python -m app.evals run --set v1
+uv run python -m app.evals run --set v2
 ```
 
 Esse é o modo `template`, com o plano fixo e sem LLM. Ele roda no CI pelo teste
 `tests/unit/test_evals.py`.
 
 ```bash
-uv run python -m app.evals run --set v1 --planner llm
+uv run python -m app.evals run --set v2 --planner llm
 ```
 
 O modo `llm` usa o modelo de `LLM_DEFAULT_MODEL` com a chave do provedor
@@ -35,7 +36,11 @@ O modo `llm` usa o modelo de `LLM_DEFAULT_MODEL` com a chave do provedor
 recusa com uma mensagem e não simula respostas. Ele gasta tokens de verdade, por
 isso roda só à mão. Use `--case <id>` para rodar um caso só.
 
-O comando termina com código 1 se algum caso falhar.
+O comando termina com código 1 se algum caso falhar. Sem `--set`, roda o v2.
+
+Os casos com `language: pt` pedem ao LLM que planeje e escreva em português;
+os números do texto (`0,45`, `1.234,5`) passam pela mesma conferência dos
+casos em inglês.
 
 ## O que cada caso mede
 

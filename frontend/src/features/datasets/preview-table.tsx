@@ -17,7 +17,6 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { cn } from "@/lib/cn";
-import { formatInteger } from "@/lib/format";
 
 import {
   useDatasetPreview,
@@ -25,6 +24,7 @@ import {
   type DatasetProfile,
   type DatasetVersion,
 } from "./api";
+import { useI18n } from "@/i18n";
 
 export const PAGE_SIZE = 50;
 
@@ -61,6 +61,7 @@ export function RowsTab({
   /** Versões prontas, da mais nova (a atual) para a mais antiga. */
   versions: readonly DatasetVersion[];
 }) {
+  const { t } = useI18n();
   const [chosen, setChosen] = useState<number | null>(null);
   const current = versions[0]?.version_number;
   // Uma versão antiga tem as próprias colunas; o perfil dela diz quais são números.
@@ -71,7 +72,7 @@ export function RowsTab({
   return (
     <div className="grid gap-4">
       {versions.length > 1 ? (
-        <FormField label="Show version" className="max-w-xs">
+        <FormField label={t("Show version")} className="max-w-xs">
           {(control) => (
             <Select
               {...control}
@@ -80,8 +81,8 @@ export function RowsTab({
             >
               {versions.map((v, i) => (
                 <option key={v.id} value={v.version_number}>
-                  Version {v.version_number}
-                  {i === 0 ? " (current)" : ""}
+                  {t("Version")} {v.version_number}
+                  {i === 0 ? ` (${t("current")})` : ""}
                 </option>
               ))}
             </Select>
@@ -108,10 +109,11 @@ interface PreviewTableProps {
 }
 
 export function PreviewTable({ datasetId, version, numericColumns }: PreviewTableProps) {
+  const { t, fmt } = useI18n();
   const [page, setPage] = useState(0);
   const preview = useDatasetPreview(datasetId, page * PAGE_SIZE, PAGE_SIZE, true, version);
 
-  if (preview.isPending) return <LoadingState label="Loading rows" rows={6} />;
+  if (preview.isPending) return <LoadingState label={t("Loading rows")} rows={6} />;
   if (preview.isError) {
     return (
       <ErrorState
@@ -167,7 +169,8 @@ export function PreviewTable({ datasetId, version, numericColumns }: PreviewTabl
       </div>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-fg-muted tabular" aria-live="polite">
-          Rows {formatInteger(first)}–{formatInteger(last)} of {formatInteger(total)}
+          {t("Rows")} {fmt.formatInteger(first)}–{fmt.formatInteger(last)} {t("of")}{" "}
+          {fmt.formatInteger(total)}
         </p>
         <div className="flex gap-2">
           <Button
@@ -177,7 +180,7 @@ export function PreviewTable({ datasetId, version, numericColumns }: PreviewTabl
             onClick={() => setPage((p) => p - 1)}
           >
             <ChevronLeft aria-hidden />
-            Previous
+            {t("Previous")}
           </Button>
           <Button
             variant="secondary"
@@ -185,7 +188,7 @@ export function PreviewTable({ datasetId, version, numericColumns }: PreviewTabl
             disabled={page >= lastPage}
             onClick={() => setPage((p) => p + 1)}
           >
-            Next
+            {t("Next")}
             <ChevronRight aria-hidden />
           </Button>
         </div>

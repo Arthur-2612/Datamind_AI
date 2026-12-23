@@ -122,8 +122,27 @@ def _matches(value: float, decimals: int, known: float) -> bool:
     return any(abs(abs(value) - abs(candidate)) <= tolerance for candidate in (known, known * 100))
 
 
-def unsupported_numbers(text: str, known: list[float]) -> list[str]:
-    """Números do texto que não vêm dos resultados."""
+# Um número em português: 1.234,5  0,45  12,5% (milhar com ponto, decimal com vírgula).
+PORTUGUESE_NUMBER = re.compile(r"(?<![\w.,])-?(?:\d{1,3}(?:\.\d{3})+(?:,\d+)?|\d+,\d+)")
+
+
+def english_numbers(text: str) -> str:
+    """Reescreve os números de um texto em português no formato inglês.
+
+    Assim a mesma conferência vale para as duas línguas: "0,45" vira "0.45" e
+    "1.234,5" vira "1,234.5". Sem isso, "0,45" seria lido como dois números.
+    """
+
+    def swap(match: re.Match[str]) -> str:
+        return match.group(0).replace(".", "\0").replace(",", ".").replace("\0", ",")
+
+    return PORTUGUESE_NUMBER.sub(swap, text)
+
+
+def unsupported_numbers(text: str, known: list[float], language: str = "en") -> list[str]:
+    """Números do texto que não vêm dos resultados (``language``: idioma do texto)."""
+    if language == "pt":
+        text = english_numbers(text)
     bad = []
     for raw in _numbers(text):
         value = _as_float(raw)

@@ -8,6 +8,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { toast } from "@/components/ui/toaster";
 
 import { useDownloadReport, type ReportFile } from "./api";
+import { useI18n } from "@/i18n";
 
 /**
  * Botão de download do relatório (PDF) ou de uma tabela (CSV).
@@ -28,6 +29,7 @@ export function DownloadButton({
   size?: "sm" | "md";
   variant?: "primary" | "secondary" | "ghost";
 }) {
+  const { t } = useI18n();
   const download = useDownloadReport();
   const Icon = file.format === "pdf" ? FileText : Download;
 
@@ -40,12 +42,12 @@ export function DownloadButton({
       onClick={() =>
         download.mutate(file, {
           onError: (error) =>
-            toast.error("The download did not start", { description: describeError(error) }),
+            toast.error(t("The download did not start"), { description: describeError(error, t) }),
         })
       }
     >
       {download.isPending ? <Spinner /> : <Icon aria-hidden />}
-      {download.isPending ? "Preparing…" : label}
+      {download.isPending ? t("Preparing…") : label}
     </Button>
   );
 }

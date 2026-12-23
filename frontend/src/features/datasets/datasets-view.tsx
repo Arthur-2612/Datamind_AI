@@ -11,13 +11,15 @@ import { Button } from "@/components/ui/button";
 
 import { useDatasets } from "./api";
 import { DatasetList } from "./dataset-list";
+import { useI18n } from "@/i18n";
 
 export function DatasetsView() {
+  const { t } = useI18n();
   const datasets = useDatasets();
 
   let content: React.ReactNode;
   if (datasets.isPending) {
-    content = <LoadingState label="Loading datasets" rows={5} />;
+    content = <LoadingState label={t("Loading datasets")} rows={5} />;
   } else if (datasets.isError) {
     content = (
       <ErrorState
@@ -30,11 +32,13 @@ export function DatasetsView() {
     content = (
       <EmptyState
         icon={Database}
-        title="No datasets yet"
-        description="Datasets are uploaded inside a project. Open a project to add the first file."
+        title={t("No datasets yet")}
+        description={t(
+          "Datasets are uploaded inside a project. Open a project to add the first file.",
+        )}
         action={
           <Button asChild>
-            <Link href="/projects">Go to projects</Link>
+            <Link href="/projects">{t("Go to projects")}</Link>
           </Button>
         }
       />
@@ -45,7 +49,10 @@ export function DatasetsView() {
 
   return (
     <div className="grid gap-8">
-      <PageHeader title="Datasets" description="Every file uploaded across your projects." />
+      <PageHeader
+        title={t("Datasets")}
+        description={t("Every file uploaded across your projects.")}
+      />
       {content}
     </div>
   );

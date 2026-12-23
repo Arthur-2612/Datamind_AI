@@ -13,9 +13,17 @@ from fastapi import APIRouter, BackgroundTasks, Depends, Header, Query, Request,
 from fastapi.responses import StreamingResponse
 
 from app.analysis import engine
+from app.analysis.localize import localize_analysis, protected_columns, read_analysis
 from app.analysis.plan import AnalysisType
 from app.analysis.stream import StreamLimits, event_stream, parse_last_event_id
-from app.api.deps import ANALYSIS_LIMIT, CurrentUser, DbSession, SettingsDep, verify_csrf
+from app.api.deps import (
+    ANALYSIS_LIMIT,
+    CurrentUser,
+    DbSession,
+    RequestLocale,
+    SettingsDep,
+    verify_csrf,
+)
 from app.api.v1.datasets import StorageDep
 from app.core.config import get_settings
 from app.core.errors import ErrorResponse
@@ -47,28 +55,30 @@ async def create_analysis(
     user: CurrentUser,
     db: DbSession,
     storage: StorageDep,
+    locale: RequestLocale,
 ) -> AnalysisRead:
     # None quando não há LLM configurado (ADR-0006): o template faz o plano.
     llm = request.app.state.analysis_llm
-    analysis = await service.create_analysis(db, user, dataset_id, data, llm is not None)
+    analysis = await service.create_analysis(db, user, dataset_id, data, llm is not None, locale)
     background.add_task(
         engine.run_analysis, request.app.state.session_factory, storage, llm, analysis.id
     )
-    return AnalysisRead.model_validate(analysis)
+    return read_analysis(analysis, locale)
 
 
 @router.get("/datasets/{dataset_id}/analyses", response_model=list[AnalysisRead], responses=_ERRORS)
 async def list_dataset_analyses(
-    dataset_id: uuid.UUID, user: CurrentUser, db: DbSession
+    dataset_id: uuid.UUID, user: CurrentUser, db: DbSession, locale: RequestLocale
 ) -> list[AnalysisRead]:
     items = await service.list_analyses(db, user, dataset_id)
-    return [AnalysisRead.model_validate(a) for a in items]
+    return [read_analysis(a, locale) for a in items]
 
 
 @router.get("/analyses", response_model=list[AnalysisRead], responses=_ERRORS)
 async def list_analyses(
     user: CurrentUser,
     db: DbSession,
+    locale: RequestLocale,
     project_id: uuid.UUID | None = None,
     dataset_id: uuid.UUID | None = None,
     analysis_type: AnalysisType | None = None,
@@ -87,15 +97,20 @@ async def list_analyses(
         offset=offset,
     )
     items = await service.search_analyses(db, user, filters)
-    return [AnalysisRead.model_validate(a) for a in items]
+    return [read_analysis(a, locale) for a in items]
 
 
 @router.get("/analyses/{analysis_id}", response_model=AnalysisDetail, responses=_ERRORS)
 async def get_analysis(
-    analysis_id: uuid.UUID, user: CurrentUser, db: DbSession, settings: SettingsDep
+    analysis_id: uuid.UUID,
+    user: CurrentUser,
+    db: DbSession,
+    settings: SettingsDep,
+    locale: RequestLocale,
 ) -> AnalysisDetail:
     analysis = await service.get_analysis(db, user, analysis_id)
-    return await service.analysis_detail(db, analysis, settings)
+    detail = await service.analysis_detail(db, analysis, settings)
+    return localize_analysis(detail, locale, protected_columns(analysis.dataset_version.profile))
 
 
 @router.post(
@@ -104,9 +119,11 @@ async def get_analysis(
     responses={**_ERRORS, 409: {"model": ErrorResponse}},
     dependencies=[Depends(verify_csrf)],
 )
-async def cancel_analysis(analysis_id: uuid.UUID, user: CurrentUser, db: DbSession) -> AnalysisRead:
+async def cancel_analysis(
+    analysis_id: uuid.UUID, user: CurrentUser, db: DbSession, locale: RequestLocale
+) -> AnalysisRead:
     analysis = await service.cancel_analysis(db, user, analysis_id)
-    return AnalysisRead.model_validate(analysis)
+    return read_analysis(analysis, locale)
 
 
 @router.get(

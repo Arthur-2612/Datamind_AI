@@ -35,6 +35,7 @@ class FakeLlm:
         # Tokens (entrada, saída) informados em cada chamada; None = provedor
         # que não informa tokens.
         self.tokens = tokens
+        self.languages: list[str] = []  # idioma pedido em cada chamada (ADR-0022)
 
     def _spend(self, usage: list[TokenUsage] | None) -> None:
         if usage is not None and self.tokens is not None:
@@ -52,7 +53,9 @@ class FakeLlm:
         feedback: list[str] | None = None,
         target: str | None = None,
         usage: list[TokenUsage] | None = None,
+        language: str = "en",
     ) -> ExecutionPlan:
+        self.languages.append(language)
         self.plan_calls.append(feedback)
         self._spend(usage)
         answer = self.plans.pop(0)
@@ -67,7 +70,9 @@ class FakeLlm:
         result: ToolResult,
         question: str | None,
         usage: list[TokenUsage] | None = None,
+        language: str = "en",
     ) -> str:
+        self.languages.append(language)
         self.interpreted.append(title)
         self._spend(usage)
         if self.on_interpret:
@@ -82,7 +87,9 @@ class FakeLlm:
         report: Report,
         feedback: list[str] | None = None,
         usage: list[TokenUsage] | None = None,
+        language: str = "en",
     ) -> str:
+        self.languages.append(language)
         self.summary_calls.append(feedback)
         self._spend(usage)
         answer = self.summaries.pop(0) if len(self.summaries) > 1 else self.summaries[0]

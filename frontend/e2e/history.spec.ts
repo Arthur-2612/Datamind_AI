@@ -46,10 +46,10 @@ test("filter the history and compare two analyses", async ({ page }) => {
     });
   }
 
-  // 2. O histórico lista as duas e filtra pelo tipo
+  // 2. A tela de análises lista as duas e filtra pelo tipo
   await page
     .getByRole("navigation", { name: "Main" })
-    .getByRole("link", { name: "History" })
+    .getByRole("link", { name: "Analyses" })
     .click();
   const table = page.getByRole("table");
   await expect(table.getByRole("row")).toHaveCount(3); // cabeçalho + 2

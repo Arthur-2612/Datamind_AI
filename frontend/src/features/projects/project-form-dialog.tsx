@@ -24,14 +24,24 @@ import { applyServerErrors } from "@/features/auth/server-errors";
 import { ApiError } from "@/services/api-client";
 
 import type { Project, ProjectInput } from "./api";
+import { translate, useI18n, type I18n } from "@/i18n";
 
 // As mesmas regras do servidor, para avisar antes de enviar. O servidor
 // confere de novo de qualquer forma: a validação do navegador é só conforto.
-export const projectSchema = z.object({
-  name: z.string().trim().min(1, "Enter a project name.").max(120, "Use at most 120 characters."),
-  description: z.string().trim().max(1000, "Use at most 1,000 characters."),
-});
-type ProjectValues = z.infer<typeof projectSchema>;
+export function projectSchema(t: I18n["t"] = (key, params) => translate("en", key, params)) {
+  return z.object({
+    name: z
+      .string()
+      .trim()
+      .min(1, t("Enter a project name."))
+      .max(120, t("Use at most {count} characters.", { count: 120 })),
+    description: z
+      .string()
+      .trim()
+      .max(1000, t("Use at most {count} characters.", { count: "1,000" })),
+  });
+}
+type ProjectValues = z.infer<ReturnType<typeof projectSchema>>;
 
 interface ProjectFormDialogProps {
   open: boolean;
@@ -47,9 +57,10 @@ export function ProjectFormDialog({
   project,
   onSubmit,
 }: ProjectFormDialogProps) {
+  const { t } = useI18n();
   const editing = project !== undefined;
   const form = useForm<ProjectValues>({
-    resolver: zodResolver(projectSchema),
+    resolver: zodResolver(projectSchema(t)),
     values: { name: project?.name ?? "", description: project?.description ?? "" },
   });
   const { errors, isSubmitting } = form.formState;
@@ -58,7 +69,7 @@ export function ProjectFormDialog({
     try {
       // Descrição vazia vira null: "sem descrição".
       await onSubmit({ name: values.name, description: values.description || null });
-      toast.success(editing ? "Project saved" : "Project created");
+      toast.success(editing ? t("Project saved") : t("Project created"));
       form.reset();
       onOpenChange(false);
     } catch (error) {
@@ -67,7 +78,7 @@ export function ProjectFormDialog({
         return;
       }
       if (!applyServerErrors(error, form.setError, ["name", "description"])) {
-        form.setError("root.server", { message: describeError(error) });
+        form.setError("root.server", { message: describeError(error, t) });
       }
     }
   }
@@ -84,18 +95,18 @@ export function ProjectFormDialog({
       <DialogContent>
         <form noValidate onSubmit={form.handleSubmit(submit)} className="grid gap-5">
           <DialogHeader>
-            <DialogTitle>{editing ? "Edit project" : "New project"}</DialogTitle>
+            <DialogTitle>{editing ? t("Edit project") : t("New project")}</DialogTitle>
             <DialogDescription>
-              A project groups the datasets and analyses of one piece of work.
+              {t("A project groups the datasets and analyses of one piece of work.")}
             </DialogDescription>
           </DialogHeader>
           <FormAlert message={errors.root?.server?.message} />
-          <FormField label="Name" error={errors.name?.message}>
+          <FormField label={t("Name")} error={errors.name?.message}>
             {(control) => <Input {...control} {...form.register("name")} autoComplete="off" />}
           </FormField>
           <FormField
-            label="Description"
-            hint="Optional. What question is this project trying to answer?"
+            label={t("Description")}
+            hint={t("Optional. What question is this project trying to answer?")}
             error={errors.description?.message}
           >
             {(control) => <Textarea {...control} {...form.register("description")} rows={3} />}
@@ -103,11 +114,11 @@ export function ProjectFormDialog({
           <DialogFooter>
             <DialogClose asChild>
               <Button type="button" variant="secondary" disabled={isSubmitting}>
-                Cancel
+                {t("Cancel")}
               </Button>
             </DialogClose>
             <Button type="submit" loading={isSubmitting}>
-              {editing ? "Save project" : "Create project"}
+              {editing ? t("Save project") : t("Create project")}
             </Button>
           </DialogFooter>
         </form>

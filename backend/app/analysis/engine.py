@@ -52,6 +52,7 @@ from app.core.config import get_settings
 from app.core.ids import uuid7
 from app.core.logging import get_logger
 from app.database.base import utcnow
+from app.i18n import Locale
 from app.infrastructure.storage import LocalStorage
 from app.ml.artifacts import SavedModel, model_key
 from app.models import Analysis, AnalysisTask, DatasetVersion, LlmCall, MlModel
@@ -94,6 +95,8 @@ class _LlmMeter:
         self._llm = llm
         self.budget = budget
         self.used = 0
+        # O texto do LLM sai no idioma em que a análise foi pedida (ADR-0022).
+        self.language: Locale = "pt" if analysis.language == "pt" else "en"
 
     @property
     def model(self) -> str:
@@ -132,7 +135,13 @@ class _LlmMeter:
         usage: list[TokenUsage] = []
         try:
             return await self._llm.plan(
-                question, analysis_type, profile, feedback, target, usage=usage
+                question,
+                analysis_type,
+                profile,
+                feedback,
+                target,
+                usage=usage,
+                language=self.language,
             )
         finally:
             # Grava mesmo quando o plano vem inválido: os tokens foram gastos.
@@ -141,7 +150,9 @@ class _LlmMeter:
     async def interpret(self, task: AnalysisTask, result: ToolResult, question: str | None) -> str:
         usage: list[TokenUsage] = []
         try:
-            return await self._llm.interpret(task.agent, task.title, result, question, usage=usage)
+            return await self._llm.interpret(
+                task.agent, task.title, result, question, usage=usage, language=self.language
+            )
         finally:
             self._record("interpret", task.agent, task.key, usage)
 
@@ -150,7 +161,9 @@ class _LlmMeter:
     ) -> str:
         usage: list[TokenUsage] = []
         try:
-            return await self._llm.summarize(question, report, feedback, usage=usage)
+            return await self._llm.summarize(
+                question, report, feedback, usage=usage, language=self.language
+            )
         finally:
             self._record("summarize", "report_writer", None, usage)
 
@@ -502,7 +515,7 @@ async def _report(llm: _LlmMeter | None, analysis: Analysis, tasks: list[Analysi
             logger.warning("llm_summary_failed", analysis_id=str(analysis.id), exc_info=True)
             report.summary_note = FAILED_SUMMARY
             return report
-        bad = unsupported_numbers(text, known)
+        bad = unsupported_numbers(text, known, llm.language)
         link = has_link(text)
         if text and not bad and not link:
             report.summary = text[:MAX_SUMMARY_CHARS]

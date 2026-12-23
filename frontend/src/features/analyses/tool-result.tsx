@@ -1,3 +1,5 @@
+"use client";
+
 /**
  * Mostra o resultado de uma ferramenta: fatos (rótulo e valor), gráficos,
  * tabelas e notas.
@@ -13,6 +15,7 @@ import { StatList } from "@/components/ui/stat-list";
 import type { ToolResult } from "./api";
 import { ChartView } from "./chart-view";
 import { ResultTable, valueText } from "./result-table";
+import { useI18n } from "@/i18n";
 
 export { numericColumnIndexes, valueText } from "./result-table";
 
@@ -24,6 +27,8 @@ export function ToolResultView({
   /** Algo ao lado do título de cada tabela (o relatório põe o download em CSV). */
   tableAction?: (index: number, title: string) => ReactNode;
 }) {
+  const i18n = useI18n();
+  const { t } = i18n;
   const facts = result.facts ?? [];
   const tables = result.tables ?? [];
   const charts = result.charts ?? [];
@@ -33,7 +38,7 @@ export function ToolResultView({
     <div className="grid gap-5">
       {facts.length > 0 ? (
         <StatList
-          stats={facts.map((fact) => ({ label: fact.label, value: valueText(fact.value) }))}
+          stats={facts.map((fact) => ({ label: fact.label, value: valueText(fact.value, i18n) }))}
         />
       ) : null}
 
@@ -52,7 +57,7 @@ export function ToolResultView({
             {tableAction?.(index, table.title)}
           </div>
           {table.rows.length === 0 ? (
-            <p className="text-sm text-fg-muted">No rows.</p>
+            <p className="text-sm text-fg-muted">{t("No rows.")}</p>
           ) : (
             <ResultTable columns={table.columns} rows={table.rows} />
           )}

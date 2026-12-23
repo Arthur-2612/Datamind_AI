@@ -36,9 +36,10 @@ from app.analysis.report import Report
 from app.analysis.results import ToolResult
 from app.analysis.usage import TokenUsage
 from app.core.config import Settings
+from app.i18n import Locale
 from app.schemas.dataset import DatasetProfile
 
-PROMPT_VERSION = "2026-12-19.1"
+PROMPT_VERSION = "2026-12-23.1"
 LLM_TIMEOUT_SECONDS = 90
 MAX_TABLE_ROWS = 30  # linhas de cada tabela enviadas para a explicação
 MAX_INTERPRETATION_CHARS = 1500
@@ -58,9 +59,11 @@ Rules:
 - Use depends_on to list task ids that must finish first. Never create cycles.
 - Write params_json as a JSON object, for example {{"column": "region"}} or {{}}.
 - Never invent numbers. The tools calculate everything.
+- Write task titles in {{language}}.
 {_DATA_IS_NOT_INSTRUCTIONS}"""
 
-_EXPLAINER_RULES = f"""Explain the result in 2 to 4 short sentences for a non-expert, in English.
+_EXPLAINER_RULES = f"""Explain the result in 2 to 4 short sentences for a non-expert,
+in {{language}}.
 Rules:
 - Use only numbers that appear in the result. Do not calculate or estimate new numbers.
 - Describe what the data shows; do not claim causes.
@@ -68,7 +71,7 @@ Rules:
 {_DATA_IS_NOT_INSTRUCTIONS}"""
 
 REPORT_INSTRUCTION = f"""You are the Report Agent of DataMind AI (prompt {PROMPT_VERSION}).
-Write an executive summary of a finished data analysis in English, for a manager who is not
+Write an executive summary of a finished data analysis in {{language}}, for a manager who is not
 a data expert: 3 to 6 short sentences, plain text, no headings or lists.
 Rules:
 - Use only numbers that appear in the highlights. Copy them as written or rounded; never
@@ -109,6 +112,18 @@ AGENT_INSTRUCTIONS = {
         "separated they are.\n" + _EXPLAINER_RULES
     ),
 }
+
+
+# O idioma entra no lugar de {language} em cada instrução (ADR-0022). Os números
+# continuam conferidos do mesmo jeito; em português, "1.234,5" vira 1234.5.
+LANGUAGE_NAME: dict[Locale, str] = {
+    "en": "English",
+    "pt": "Brazilian Portuguese (use a comma as the decimal separator, e.g. 0,45)",
+}
+
+
+def in_language(instruction: str, language: Locale) -> str:
+    return instruction.replace("{language}", LANGUAGE_NAME[language])
 
 
 # --- Formato que pedimos ao LLM ---------------------------------------------------
@@ -204,11 +219,12 @@ class AdkAnalysisLlm:
         feedback: list[str] | None = None,
         target: str | None = None,
         usage: list[TokenUsage] | None = None,
+        language: Locale = "en",
     ) -> ExecutionPlan:
         agent = LlmAgent(
             name="orchestrator",
             model=self._llm,
-            instruction=ORCHESTRATOR_INSTRUCTION,
+            instruction=in_language(ORCHESTRATOR_INSTRUCTION, language),
             output_schema=LlmPlan,
         )
         message = _planning_message(question, analysis_type, profile, feedback, target)
@@ -226,9 +242,11 @@ class AdkAnalysisLlm:
         result: ToolResult,
         question: str | None,
         usage: list[TokenUsage] | None = None,
+        language: Locale = "en",
     ) -> str:
         # Quem explica é o agente dono da ferramenta que gerou o resultado.
-        explainer = LlmAgent(name=agent, model=self._llm, instruction=AGENT_INSTRUCTIONS[agent])
+        instruction = in_language(AGENT_INSTRUCTIONS[agent], language)
+        explainer = LlmAgent(name=agent, model=self._llm, instruction=instruction)
         payload = {
             "task": title,
             "user_question": question,
@@ -244,8 +262,10 @@ class AdkAnalysisLlm:
         report: Report,
         feedback: list[str] | None = None,
         usage: list[TokenUsage] | None = None,
+        language: Locale = "en",
     ) -> str:
-        writer = LlmAgent(name="report_writer", model=self._llm, instruction=REPORT_INSTRUCTION)
+        instruction = in_language(REPORT_INSTRUCTION, language)
+        writer = LlmAgent(name="report_writer", model=self._llm, instruction=instruction)
         payload = {
             "user_question": question,
             "highlights": [item.model_dump(mode="json") for item in report.highlights],

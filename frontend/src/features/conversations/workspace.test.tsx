@@ -113,6 +113,7 @@ function analysis(overrides: Partial<AnalysisDetail> = {}): AnalysisDetail {
     planner: "template",
     plan_note: null,
     llm_model: null,
+    language: "en",
     error_message: null,
     dataset_id: "d1",
     dataset_name: "vendas.csv",

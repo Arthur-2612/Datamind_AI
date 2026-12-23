@@ -1,3 +1,5 @@
+"use client";
+
 /**
  * Relatório no topo da análise: o resumo executivo (quando há LLM) e os
  * principais números de cada etapa.
@@ -10,17 +12,20 @@ import { CircleAlert, ShieldCheck } from "lucide-react";
 import type { AnalysisDetail } from "./api";
 import { AGENT_LABEL } from "./labels";
 import { valueText } from "./result-table";
+import { useI18n } from "@/i18n";
 
 type Report = NonNullable<AnalysisDetail["report"]>;
 
 export function ReportView({ report, model }: { report: Report; model: string | null }) {
+  const i18n = useI18n();
+  const { t, tx } = i18n;
   const highlights = report.highlights ?? [];
   const problems = report.problems ?? [];
 
   return (
     <section aria-labelledby="report-heading" className="grid gap-5">
       <h2 id="report-heading" className="text-lg font-semibold text-fg">
-        Report
+        {t("Report")}
       </h2>
 
       {report.summary ? (
@@ -30,7 +35,8 @@ export function ReportView({ report, model }: { report: Report; model: string | 
           </p>
           <p className="flex items-center gap-1.5 text-sm text-fg-muted">
             <ShieldCheck aria-hidden className="size-3.5" />
-            Written by {model ?? "the AI"}. Every number was checked against the results.
+            {t("Written by")} {model ?? t("the AI")}
+            {t(". Every number was checked against the results.")}
           </p>
         </div>
       ) : model && report.summary_note ? (
@@ -48,7 +54,7 @@ export function ReportView({ report, model }: { report: Report; model: string | 
               <dt className="grid content-start gap-0.5">
                 <span className="font-medium text-fg">{item.task}</span>
                 <span className="text-sm text-fg-muted">
-                  {AGENT_LABEL[item.agent] ?? item.agent}
+                  {tx(AGENT_LABEL[item.agent] ?? item.agent)}
                 </span>
               </dt>
               <dd className="flex flex-wrap gap-x-8 gap-y-2">
@@ -56,7 +62,7 @@ export function ReportView({ report, model }: { report: Report; model: string | 
                   <span key={fact.label} className="grid gap-0.5">
                     <span className="text-sm text-fg-muted">{fact.label}</span>
                     <span className="type-display text-md font-semibold text-fg tabular">
-                      {valueText(fact.value)}
+                      {valueText(fact.value, i18n)}
                     </span>
                   </span>
                 ))}
@@ -70,7 +76,7 @@ export function ReportView({ report, model }: { report: Report; model: string | 
         <div className="grid gap-2 rounded-xl border border-warning/40 bg-warning-subtle px-5 py-4">
           <p className="flex items-center gap-2 font-medium text-fg">
             <CircleAlert aria-hidden className="size-4 text-warning" />
-            Steps without results
+            {t("Steps without results")}
           </p>
           <ul className="grid list-disc gap-1 pl-6 text-fg">
             {problems.map((problem) => (

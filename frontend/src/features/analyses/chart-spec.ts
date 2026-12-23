@@ -7,9 +7,18 @@
  */
 import type { Data, Layout } from "plotly.js";
 
+import type { I18n } from "@/i18n";
+import { ENGLISH } from "@/i18n";
+
 import type { Chart, ResultValue } from "./api";
 
-export const BOX_POINTS = ["Minimum", "25th percentile", "Median", "75th percentile", "Maximum"];
+export const BOX_POINTS = [
+  "Minimum",
+  "25th percentile",
+  "Median",
+  "75th percentile",
+  "Maximum",
+] as const;
 export const TABLE_ROW_LIMIT = 200;
 
 /** Cores lidas do tema (tokens.css). */
@@ -34,8 +43,8 @@ export function plain(text: string): string {
   return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
 
-function datum(value: ResultValue): Datum {
-  if (typeof value === "boolean") return value ? "Yes" : "No";
+function toDatum(value: ResultValue, t: I18n["t"]): Datum {
+  if (typeof value === "boolean") return value ? t("Yes") : t("No");
   if (typeof value === "string") return plain(value);
   return value;
 }
@@ -47,7 +56,8 @@ function isCorrelation(chart: Chart): boolean {
   );
 }
 
-export function toTraces(chart: Chart, theme: ChartTheme): Data[] {
+export function toTraces(chart: Chart, theme: ChartTheme, t: I18n["t"] = ENGLISH.t): Data[] {
+  const datum = (value: ResultValue) => toDatum(value, t);
   const color = (i: number) => theme.series[i % theme.series.length]!;
   const series = chart.series;
 
@@ -150,8 +160,15 @@ export function toLayout(chart: Chart, theme: ChartTheme): Partial<Layout> {
   };
 }
 
-/** A mesma informação do gráfico como tabela (para leitores de tela e para conferir). */
-export function chartTable(chart: Chart): {
+/**
+ * A mesma informação do gráfico como tabela (para leitores de tela e para conferir).
+ * Só os cabeçalhos que nós escrevemos passam por `t`; nomes de colunas e
+ * valores do dataset ficam como estão.
+ */
+export function chartTable(
+  chart: Chart,
+  t: I18n["t"] = ENGLISH.t,
+): {
   columns: string[];
   rows: ResultValue[][];
   total: number;
@@ -163,15 +180,15 @@ export function chartTable(chart: Chart): {
   let rows: ResultValue[][];
 
   if (chart.kind === "box") {
-    columns = ["Group", ...BOX_POINTS];
+    columns = [t("Group"), ...BOX_POINTS.map((point) => t(point))];
     rows = series.map((s) => [s.name, ...(s.y ?? [])]);
   } else if (chart.kind === "heatmap") {
     columns = ["", ...(series[0]?.x ?? []).map(String)];
     rows = series.map((s) => [s.name, ...(s.y ?? [])]);
   } else {
-    const xName = chart.kind === "histogram" ? `${x} (bin center)` : x;
+    const xName = chart.kind === "histogram" ? t("{name} (bin center)", { name: x }) : x;
     const grouped = series.length > 1;
-    columns = grouped ? ["Series", xName, y] : [xName, y];
+    columns = grouped ? [t("Series"), xName, y] : [xName, y];
     rows = series.flatMap((s) =>
       (s.x ?? []).map((value, i) => {
         const point = [value, s.y?.[i] ?? null];

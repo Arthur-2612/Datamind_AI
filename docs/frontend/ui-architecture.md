@@ -98,12 +98,15 @@ tem nome na legenda e a tabela com os dados fica abaixo do gráfico.
 | `/projects`, `/projects/[id]` | Projetos | 2 |
 | `/datasets`, `/datasets/[id]` | Dataset Explorer (preview, schema, perfil, qualidade) | 2 |
 | `/projects/[id]/workspace` | AI Analysis Workspace (chat, contexto, execução) | 5 |
-| `/analyses`, `/analyses/[id]` | Resultados em abas | 5 |
+| `/analyses`, `/analyses/[id]` | Lista com filtros e comparação lado a lado; resultados em abas | 5–6 |
 | `/agents` | Agent Monitoring | 5 |
 | `/models`, `/models/[id]` | Modelos e previsões | 6 |
 | `/reports`, `/reports/[id]` | Relatórios e exportação | 6 |
-| `/history` | Histórico e comparação de análises | 5–6 |
 | `/settings/*` | Perfil, preferências, tema, sessões | 1–2 |
+
+O antigo `/history` foi fundido em `/analyses` (as duas telas mostravam a
+mesma lista) e redireciona para lá. Projetos aparecem em cartões; cada agente
+tem um ícone próprio e uma barra na taxa de sucesso.
 
 ## 5. Componentes
 
@@ -114,7 +117,8 @@ Construídos na Fase 1 (base) e conforme cada tela exige:
   sobre Radix no padrão do shadcn (o registro do shadcn não era acessível no
   ambiente de build); ficam em `src/components/ui`. Select usa o `<select>`
   nativo.
-- **Layout:** AppSidebar, AppHeader, PageHeader, ProjectSwitcher.
+- **Layout:** AppSidebar, AppHeader (com LanguageSwitcher e ThemeToggle),
+  PageHeader, ProjectSwitcher.
 - **Estados:** EmptyState, ErrorState, LoadingState, ConfirmationDialog.
 - **Dados:** MetricCard, DatasetTable, DataPreview (virtualizada, paginada no
   servidor), SchemaTable, ChartContainer (Plotly lazy + tabela alternativa).
@@ -124,7 +128,21 @@ Construídos na Fase 1 (base) e conforme cada tela exige:
   gráficos referenciando resultados).
 - **Saídas:** ReportViewer, ModelCard.
 
-## 6. Acessibilidade
+## 6. Idiomas (ADR-0022)
+
+- Toda a interface existe em inglês e em português. O texto em inglês é a
+  chave (`t("Cancel")`) e `src/i18n/pt.ts` traz a tradução; o tipo
+  `MessageKey` faz o `typecheck` falhar se faltar uma frase.
+- O idioma vem do cookie `dm-locale` ou, na primeira visita, do
+  `Accept-Language`. O seletor **EN | PT** (`LanguageSwitcher`) fica no
+  cabeçalho, nas telas de entrada e em Configurações.
+- Datas, números e tamanhos usam `fmt` de `useI18n()` (Intl em `pt-BR` ou
+  `en`). O `<html lang>` acompanha a escolha.
+- Textos escritos pelo backend (resultados, erros, PDF) chegam traduzidos
+  pela API; ao trocar o idioma, as consultas são refeitas.
+- Detalhes e exemplos: `docs/aprendizado/idiomas.md`.
+
+## 7. Acessibilidade
 
 - Navegação completa por teclado; foco visível com anel `--primary`.
 - Componentes Radix para semântica ARIA correta.

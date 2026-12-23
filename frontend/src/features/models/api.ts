@@ -10,6 +10,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tansta
 
 import { api, unwrap } from "@/services/api-client";
 import type { components, paths } from "@/types/api";
+import type { MessageKey } from "@/i18n";
 
 export type Model = components["schemas"]["ModelRead"];
 export type ModelMetric = components["schemas"]["Metric"];
@@ -25,10 +26,10 @@ export const modelKeys = {
   detail: (id: string) => ["models", "detail", id] as const,
 };
 
-export const PROBLEM_LABEL: Record<Model["problem_type"], string> = {
+export const PROBLEM_LABEL = {
   classification: "Classification",
   regression: "Regression",
-};
+} satisfies Record<Model["problem_type"], MessageKey>;
 
 export function useModels(filters: ModelFilters) {
   return useQuery({

@@ -12,13 +12,14 @@ from sqlalchemy import and_, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.analysis.tools import TOOLS, Agent
+from app.i18n import Locale, localize
 from app.models import Analysis, AnalysisTask, Dataset, Project, User
 from app.schemas.agent import AgentStats, AgentTool
 
 _FINISHED = ("completed", "failed")
 
 
-async def agent_stats(db: AsyncSession, user: User) -> list[AgentStats]:
+async def agent_stats(db: AsyncSession, user: User, locale: Locale = "en") -> list[AgentStats]:
     # Duração em milissegundos (extract epoch dá segundos, com fração).
     duration = func.extract("epoch", AnalysisTask.finished_at - AnalysisTask.started_at) * 1000
     timed = and_(
@@ -61,8 +62,8 @@ async def agent_stats(db: AsyncSession, user: User) -> list[AgentStats]:
                 tools=[
                     AgentTool(
                         name=tool.name,
-                        title=tool.title,
-                        description=tool.description,
+                        title=localize(tool.title, locale),
+                        description=localize(tool.description, locale),
                         heavy=tool.heavy,
                     )
                     for tool in TOOLS.values()

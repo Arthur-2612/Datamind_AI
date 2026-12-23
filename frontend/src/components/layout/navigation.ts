@@ -5,14 +5,15 @@ import {
   Database,
   FileText,
   Folder,
-  History,
   LayoutGrid,
   Settings,
   type LucideIcon,
 } from "lucide-react";
 
+import type { MessageKey } from "@/i18n";
+
 export interface NavItem {
-  label: string;
+  label: MessageKey;
   href: string;
   icon: LucideIcon;
   /** Sections whose phase has not shipped yet are listed but not linked. */
@@ -27,7 +28,6 @@ export const PRIMARY_NAV: readonly NavItem[] = [
   { label: "AI agents", href: "/agents", icon: Bot, available: true },
   { label: "Models", href: "/models", icon: Box, available: true },
   { label: "Reports", href: "/reports", icon: FileText, available: true },
-  { label: "History", href: "/history", icon: History, available: true },
 ];
 
 export const SECONDARY_NAV: readonly NavItem[] = [

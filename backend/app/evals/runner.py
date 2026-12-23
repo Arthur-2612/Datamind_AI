@@ -34,6 +34,7 @@ from app.analysis.tools import ToolError
 from app.analysis.usage import TokenUsage, summarize
 from app.core.config import LlmPrice
 from app.evals.datasets import DATASETS
+from app.i18n import Locale
 from app.schemas.analysis import TaskStatus
 from app.schemas.dataset import DatasetProfile
 from app.services.ingest import normalize, write_parquet
@@ -58,6 +59,9 @@ class EvalCase(BaseModel):
     analysis_type: AnalysisType
     question: str
     target_column: str | None = None
+    # Idioma da análise (ADR-0022): o LLM escreve nele, e os números do texto
+    # são conferidos no formato desse idioma. Os casos do v1 são em inglês.
+    language: Locale = "en"
     expect: Expectation = Field(default_factory=Expectation)
 
 
@@ -176,6 +180,7 @@ async def _plan(
                     feedback,
                     case.target_column,
                     usage=usage,
+                    language=case.language,
                 )
                 return "ai", attempt == 1, attempt, validate_plan(plan, profile), []
             except PlanError as exc:
@@ -229,19 +234,27 @@ async def _execute(
         )
         if llm is not None:
             text = await llm.interpret(
-                item.spec.agent.value, item.task.title, tool_result, case.question, usage=usage
+                item.spec.agent.value,
+                item.task.title,
+                tool_result,
+                case.question,
+                usage=usage,
+                language=case.language,
             )
             texts.append(text)
             result.interpretations += 1
-            if unsupported_numbers(text, known_numbers([tool_result])) or has_link(text):
+            known_here = known_numbers([tool_result])
+            if unsupported_numbers(text, known_here, case.language) or has_link(text):
                 result.interpretations_rejected += 1
 
     if llm is not None and finished:
         report = build_report(finished)
         known = known_numbers(f.parsed for f in finished)
-        text = (await llm.summarize(case.question, report, None, usage=usage)).strip()
+        text = (
+            await llm.summarize(case.question, report, None, usage=usage, language=case.language)
+        ).strip()
         texts.append(text)
-        rejected = bool(unsupported_numbers(text, known)) or has_link(text)
+        rejected = bool(unsupported_numbers(text, known, case.language)) or has_link(text)
         result.summary = "rejected" if rejected else "accepted"
     return texts
 

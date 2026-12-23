@@ -45,7 +45,7 @@ describe("registerSchema", () => {
 
 describe("loginSchema", () => {
   it("requires an email and a password", () => {
-    expect(messages(loginSchema.safeParse({ email: "nope", password: "" }))).toEqual([
+    expect(messages(loginSchema().safeParse({ email: "nope", password: "" }))).toEqual([
       "Enter a valid email address.",
       "Enter your password.",
     ]);

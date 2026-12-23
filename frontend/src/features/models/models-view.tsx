@@ -25,23 +25,24 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { useProjects } from "@/features/projects/api";
-import { formatDate, formatNumber } from "@/lib/format";
 
 import { PROBLEM_LABEL, useModels, type Model, type ModelFilters } from "./api";
 import { canCompareWith } from "./compare";
 import { ModelComparison, modelLabel } from "./model-comparison";
+import { useI18n, type I18n } from "@/i18n";
 
 export const PAGE_SIZE = 50;
 export const MAX_ROWS = 200;
 export const MAX_COMPARED = 4;
 
 /** A primeira métrica guardada é a da validação cruzada, a usada para recomendar. */
-function mainMetric(model: Model): string {
+function mainMetric(model: Model, fmt: I18n["fmt"]): string {
   const metric = model.metrics[0];
-  return metric ? `${metric.name} ${formatNumber(metric.value)}` : "—";
+  return metric ? `${metric.name} ${fmt.formatNumber(metric.value)}` : "—";
 }
 
 export function ModelsView() {
+  const { t, fmt } = useI18n();
   const [project, setProject] = useState("");
   const [limit, setLimit] = useState(PAGE_SIZE);
   const [selected, setSelected] = useState<Model[]>([]);
@@ -63,21 +64,25 @@ export function ModelsView() {
 
   const selectionHint =
     selected.length === 0
-      ? "Pick two or more models of the same problem type to compare their metrics."
+      ? t("Pick two or more models of the same problem type to compare their metrics.")
       : selected.length === 1
-        ? `1 ${PROBLEM_LABEL[selected[0]!.problem_type].toLowerCase()} model selected. Pick at least one more.`
+        ? t("1 {problem} model selected. Pick at least one more.", {
+            problem: t(PROBLEM_LABEL[selected[0]!.problem_type]).toLowerCase(),
+          })
         : null;
 
   return (
     <div className="grid gap-8">
       <PageHeader
-        title="Models"
-        description="Each training keeps its recommended model here, with a new version every time. Open one to make predictions."
+        title={t("Models")}
+        description={t(
+          "Each training keeps its recommended model here, with a new version every time. Open one to make predictions.",
+        )}
       />
 
       <div className="grid max-w-xs gap-1.5">
         <label htmlFor="models-project" className="text-sm font-medium text-fg">
-          Project
+          {t("Project")}
         </label>
         <Select
           id="models-project"
@@ -88,7 +93,7 @@ export function ModelsView() {
             setSelected([]);
           }}
         >
-          <option value="">All projects</option>
+          <option value="">{t("All projects")}</option>
           {projects.data?.map((item) => (
             <option key={item.id} value={item.id}>
               {item.name}
@@ -101,11 +106,11 @@ export function ModelsView() {
         <section ref={comparison} aria-labelledby="model-comparison" className="grid gap-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 id="model-comparison" className="text-lg font-semibold text-fg">
-              Comparison
+              {t("Comparison")}
             </h2>
             <Button variant="secondary" size="sm" onClick={() => setSelected([])}>
               <X aria-hidden />
-              Clear comparison
+              {t("Clear comparison")}
             </Button>
           </div>
           <ModelComparison models={selected} />
@@ -113,7 +118,7 @@ export function ModelsView() {
       ) : null}
 
       {models.isPending ? (
-        <LoadingState label="Loading models" rows={4} />
+        <LoadingState label={t("Loading models")} rows={4} />
       ) : models.isError ? (
         <ErrorState
           error={models.error}
@@ -123,11 +128,13 @@ export function ModelsView() {
       ) : models.data.length === 0 ? (
         <EmptyState
           icon={Boxes}
-          title={project ? "No models in this project" : "No models yet"}
-          description="Run a machine learning analysis with a column to predict. When a model beats the baseline, it is saved here."
+          title={project ? t("No models in this project") : t("No models yet")}
+          description={t(
+            "Run a machine learning analysis with a column to predict. When a model beats the baseline, it is saved here.",
+          )}
           action={
             <Button asChild>
-              <Link href="/datasets">Go to datasets</Link>
+              <Link href="/datasets">{t("Go to datasets")}</Link>
             </Button>
           }
         />
@@ -141,12 +148,12 @@ export function ModelsView() {
           <Table>
             <TableHeader>
               <TableRow className="hover:bg-transparent">
-                <TableHead className="w-24">Compare</TableHead>
-                <TableHead>Model</TableHead>
-                <TableHead>Problem</TableHead>
-                <TableHead>Trained on</TableHead>
-                <TableHead className="text-right">Main metric</TableHead>
-                <TableHead className="text-right">Trained</TableHead>
+                <TableHead className="w-24">{t("Compare")}</TableHead>
+                <TableHead>{t("Model")}</TableHead>
+                <TableHead>{t("Problem")}</TableHead>
+                <TableHead>{t("Trained on")}</TableHead>
+                <TableHead className="text-right">{t("Main metric")}</TableHead>
+                <TableHead className="text-right">{t("Trained")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -160,7 +167,7 @@ export function ModelsView() {
                       <input
                         type="checkbox"
                         className="size-4 accent-primary"
-                        aria-label={`Compare ${modelLabel(model)}`}
+                        aria-label={t("Compare {name}", { name: modelLabel(model) })}
                         checked={checked}
                         disabled={blocked}
                         onChange={() => toggle(model)}
@@ -178,19 +185,20 @@ export function ModelsView() {
                       </span>
                     </TableCell>
                     <TableCell className="text-fg-muted">
-                      {PROBLEM_LABEL[model.problem_type]}
+                      {t(PROBLEM_LABEL[model.problem_type])}
                     </TableCell>
                     <TableCell className="max-w-56 text-fg-muted">
                       <span className="block truncate">
-                        {model.dataset_name}, version {model.dataset_version_number}
+                        {model.dataset_name}
+                        {t(", version")} {model.dataset_version_number}
                       </span>
                       <span className="block truncate text-sm">{model.project_name}</span>
                     </TableCell>
                     <TableCell className="text-right whitespace-nowrap text-fg tabular">
-                      {mainMetric(model)}
+                      {mainMetric(model, fmt)}
                     </TableCell>
                     <TableCell className="text-right whitespace-nowrap text-fg-muted">
-                      {formatDate(model.created_at)}
+                      {fmt.formatDate(model.created_at)}
                     </TableCell>
                   </TableRow>
                 );
@@ -199,7 +207,7 @@ export function ModelsView() {
           </Table>
           {models.data.length >= MAX_ROWS ? (
             <p className="text-sm text-fg-muted">
-              Showing the {MAX_ROWS} most recent. Pick a project to find older models.
+              {t("Showing the")} {MAX_ROWS} {t("most recent. Pick a project to find older models.")}
             </p>
           ) : models.data.length >= limit ? (
             <Button
@@ -209,7 +217,7 @@ export function ModelsView() {
               disabled={models.isFetching}
             >
               {models.isFetching ? <Spinner /> : null}
-              Show more
+              {t("Show more")}
             </Button>
           ) : null}
         </div>

@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import NotFoundError
 from app.database.base import utcnow
+from app.i18n import Locale
 from app.models import Analysis, Conversation, Message, Project, User
 from app.schemas.analysis import AnalysisCreate
 from app.schemas.conversation import MessageCreate
@@ -64,6 +65,7 @@ async def send_message(
     conversation_id: uuid.UUID,
     data: MessageCreate,
     llm_available: bool,
+    language: Locale = "en",
 ) -> tuple[Message, Analysis]:
     """Grava a mensagem e a análise que ela inicia, na mesma transação."""
     conversation = await get_conversation(db, user, conversation_id)
@@ -78,7 +80,9 @@ async def send_message(
         question=data.content if llm_available else None,
         target_column=data.target_column,
     )
-    analysis = await analyses.prepare_analysis(db, user, dataset.id, request, llm_available)
+    analysis = await analyses.prepare_analysis(
+        db, user, dataset.id, request, llm_available, language
+    )
     message = Message(
         conversation_id=conversation.id,
         content=data.content,
