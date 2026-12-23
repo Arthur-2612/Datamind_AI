@@ -16,6 +16,7 @@ Os capítulos de cada fase ficam nesta pasta:
 - [Limpeza de dados e versões do dataset (ADR-0020)](limpeza.md)
 - [Fase 8: Docker de produção, HTTPS, backup e restauração](fase-8.md)
 - [A identidade visual: cores, fontes e a vitrine da entrada](design.md)
+- [O site em português e em inglês (ADR-0022)](idiomas.md)
 
 ---
 

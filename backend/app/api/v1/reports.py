@@ -10,7 +10,8 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Query
 from fastapi.responses import Response
 
-from app.api.deps import EXPORT_LIMIT, CurrentUser, DbSession
+from app.analysis.localize import read_analysis
+from app.api.deps import EXPORT_LIMIT, CurrentUser, DbSession, RequestLocale
 from app.api.v1.analyses import MAX_PAGE
 from app.core.errors import AppError, ErrorResponse
 from app.reports import pdf
@@ -40,13 +41,14 @@ class MissingTableError(AppError):
 async def list_reports(
     user: CurrentUser,
     db: DbSession,
+    locale: RequestLocale,
     project_id: uuid.UUID | None = None,
     limit: Annotated[int, Query(ge=1, le=MAX_PAGE)] = 50,
     offset: Annotated[int, Query(ge=0)] = 0,
 ) -> list[AnalysisRead]:
     """Relatórios do usuário. O id de cada relatório é o id da análise."""
     items = await service.list_reports(db, user, project_id, limit, offset)
-    return [AnalysisRead.model_validate(a) for a in items]
+    return [read_analysis(a, locale) for a in items]
 
 
 @router.get(
@@ -63,6 +65,7 @@ async def download_report(
     analysis_id: uuid.UUID,
     user: CurrentUser,
     db: DbSession,
+    locale: RequestLocale,
     export_format: Annotated[ExportFormat, Query(alias="format")] = ExportFormat.PDF,
     task: Annotated[str | None, Query(max_length=32)] = None,
     table: Annotated[int | None, Query(ge=0)] = None,
@@ -75,7 +78,7 @@ async def download_report(
         content, title = service.table_csv(analysis, task, table)
         return _attachment(content.encode("utf-8"), "text/csv; charset=utf-8", title, "csv")
 
-    document = await service.build_document(db, analysis)
+    document = await service.build_document(db, analysis, locale)
     # O WeasyPrint trabalha sem pausas (CPU): num thread, a API continua
     # atendendo outros pedidos enquanto o PDF é montado.
     content_pdf = await asyncio.to_thread(pdf.render_pdf, document)

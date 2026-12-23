@@ -11,12 +11,14 @@ from app.api.deps import (
     PREDICTION_LIMIT,
     CurrentUser,
     DbSession,
+    RequestLocale,
     SettingsDep,
     verify_csrf,
 )
 from app.api.v1.analyses import MAX_PAGE
 from app.api.v1.datasets import StorageDep
 from app.core.errors import ErrorResponse
+from app.i18n import Locale, localize
 from app.schemas.ml_model import (
     BatchPredictionResult,
     ModelRead,
@@ -28,6 +30,26 @@ from app.services import predictions
 
 router = APIRouter(tags=["models"])
 
+
+def _localized(model: ModelRead, locale: Locale) -> ModelRead:
+    """Nomes das métricas e do algoritmo no idioma pedido (ADR-0022)."""
+    if locale == "en":
+        return model
+    model = model.model_copy(deep=True)
+    model.algorithm = localize(model.algorithm, locale)
+    for metric in model.metrics:
+        metric.name = localize(metric.name, locale)
+    return model
+
+
+def _warnings[R: PredictionResult | BatchPredictionResult](
+    result: R, locale: Locale, columns: list[str]
+) -> R:
+    """Avisos da previsão traduzidos; os nomes das colunas ficam como estão."""
+    result.warnings = [localize(w, locale, columns) for w in result.warnings]
+    return result
+
+
 _ERRORS: dict[int | str, dict[str, object]] = {
     401: {"model": ErrorResponse},
     404: {"model": ErrorResponse},
@@ -38,17 +60,21 @@ _ERRORS: dict[int | str, dict[str, object]] = {
 async def list_models(
     user: CurrentUser,
     db: DbSession,
+    locale: RequestLocale,
     project_id: uuid.UUID | None = None,
     limit: Annotated[int, Query(ge=1, le=MAX_PAGE)] = 50,
     offset: Annotated[int, Query(ge=0)] = 0,
 ) -> list[ModelRead]:
     items = await service.list_models(db, user, project_id, limit, offset)
-    return [ModelRead.model_validate(m) for m in items]
+    return [_localized(ModelRead.model_validate(m), locale) for m in items]
 
 
 @router.get("/models/{model_id}", response_model=ModelRead, responses=_ERRORS)
-async def get_model(model_id: uuid.UUID, user: CurrentUser, db: DbSession) -> ModelRead:
-    return ModelRead.model_validate(await service.get_model(db, user, model_id))
+async def get_model(
+    model_id: uuid.UUID, user: CurrentUser, db: DbSession, locale: RequestLocale
+) -> ModelRead:
+    model = ModelRead.model_validate(await service.get_model(db, user, model_id))
+    return _localized(model, locale)
 
 
 @router.delete(
@@ -75,9 +101,11 @@ async def predict(
     user: CurrentUser,
     db: DbSession,
     storage: StorageDep,
+    locale: RequestLocale,
 ) -> PredictionResult:
     """Previsão de um registro. Nada é gravado: repetir dá o mesmo resultado."""
-    return await predictions.predict_record(db, storage, user, model_id, data.values)
+    result = await predictions.predict_record(db, storage, user, model_id, data.values)
+    return _warnings(result, locale, list(data.values))
 
 
 @router.post(
@@ -98,6 +126,7 @@ async def predict_batch(
     db: DbSession,
     storage: StorageDep,
     settings: SettingsDep,
+    locale: RequestLocale,
 ) -> BatchPredictionResult:
     """Previsões para cada linha de um CSV (UTF-8, com cabeçalho)."""
     limit = settings.predict_max_bytes
@@ -107,6 +136,8 @@ async def predict_batch(
         raise predictions.PredictionFileTooLargeError(
             f"The file is larger than {limit // (1024 * 1024)} MB."
         )
-    return await predictions.predict_batch(
+    result = await predictions.predict_batch(
         db, storage, user, model_id, content, settings.predict_max_rows
     )
+    model = await service.get_model(db, user, model_id)
+    return _warnings(result, locale, [str(column["name"]) for column in model.input_schema])

@@ -17,12 +17,14 @@ import { useAnalysisEvents } from "@/features/analyses/events";
 import { AnalysisPlan } from "@/features/analyses/analysis-plan";
 import { ExecutionTimeline } from "@/features/analyses/execution-timeline";
 import { AnalysisStatusBadge, TYPE_LABEL } from "@/features/analyses/labels";
+import { useI18n } from "@/i18n";
 
 function Execution({ analysisId }: { analysisId: string }) {
+  const { t } = useI18n();
   const stream = useAnalysisEvents(analysisId);
   const analysis = useAnalysis(analysisId, { poll: stream.state !== "live" });
 
-  if (analysis.isPending) return <LoadingState label="Loading steps" rows={3} />;
+  if (analysis.isPending) return <LoadingState label={t("Loading steps")} rows={3} />;
   if (analysis.isError) {
     return (
       <ErrorState
@@ -40,11 +42,11 @@ function Execution({ analysisId }: { analysisId: string }) {
     <div className="grid gap-4">
       <div className="grid gap-1.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="font-medium text-fg">{TYPE_LABEL[data.analysis_type]}</p>
+          <p className="font-medium text-fg">{t(TYPE_LABEL[data.analysis_type])}</p>
           <AnalysisStatusBadge status={data.status} />
         </div>
         <p className="text-sm text-fg-muted">
-          {plannerText(data)}
+          {plannerText(data, t)}
           {isActive(data) ? (
             <>
               {" "}
@@ -56,13 +58,13 @@ function Execution({ analysisId }: { analysisId: string }) {
 
       {tasks.length === 0 ? (
         <p className="text-sm text-fg-muted">
-          {isActive(data) ? "The plan is being prepared." : "This analysis has no steps."}
+          {isActive(data) ? t("The plan is being prepared.") : t("This analysis has no steps.")}
         </p>
       ) : (
         <>
           <ExecutionTimeline tasks={tasks} events={stream.events} />
           <div className="grid gap-2">
-            <h3 className="text-sm font-medium text-fg">Plan</h3>
+            <h3 className="text-sm font-medium text-fg">{t("Plan")}</h3>
             <AnalysisPlan tasks={tasks} />
           </div>
         </>
@@ -72,19 +74,20 @@ function Execution({ analysisId }: { analysisId: string }) {
         href={`/analyses/${data.id}`}
         className="text-sm text-primary underline-offset-4 hover:underline"
       >
-        Open the full results
+        {t("Open the full results")}
       </Link>
     </div>
   );
 }
 
 export function ExecutionPane({ analysisId }: { analysisId: string | null }) {
+  const { t } = useI18n();
   if (!analysisId) {
     return (
       <EmptyState
         icon={Workflow}
-        title="No analysis selected"
-        description="Send a message and the steps of its analysis appear here as they run."
+        title={t("No analysis selected")}
+        description={t("Send a message and the steps of its analysis appear here as they run.")}
       />
     );
   }

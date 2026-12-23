@@ -10,9 +10,9 @@ import { useRef, useState } from "react";
 import { describeError } from "@/components/states/error-state";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
-import { formatInteger } from "@/lib/format";
 
 import { inputProblems, usePredictFile, type Model } from "./api";
+import { useI18n } from "@/i18n";
 
 function saveText(text: string, name: string) {
   const url = URL.createObjectURL(new Blob([text], { type: "text/csv;charset=utf-8" }));
@@ -26,6 +26,7 @@ function saveText(text: string, name: string) {
 }
 
 export function BatchPrediction({ model }: { model: Model }) {
+  const { t, fmt } = useI18n();
   const inputRef = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
   const predict = usePredictFile(model.id);
@@ -34,17 +35,17 @@ export function BatchPrediction({ model }: { model: Model }) {
   return (
     <div className="grid gap-4">
       <p className="text-fg-muted">
-        A CSV file with a header row and these columns:{" "}
-        <span className="text-fg">{model.features.join(", ")}</span>. Other columns are kept in the
-        result and ignored by the model.
+        {t("A CSV file with a header row and these columns:")}{" "}
+        <span className="text-fg">{model.features.join(", ")}</span>
+        {t(". Other columns are kept in the result and ignored by the model.")}
       </p>
       <div className="flex flex-wrap items-center gap-3">
         <Button variant="secondary" onClick={() => inputRef.current?.click()}>
           <FileUp aria-hidden />
-          Choose CSV
+          {t("Choose CSV")}
         </Button>
         <span className="truncate text-sm text-fg-muted">
-          {file ? file.name : "No file chosen"}
+          {file ? file.name : t("No file chosen")}
         </span>
         <input
           ref={inputRef}
@@ -52,7 +53,7 @@ export function BatchPrediction({ model }: { model: Model }) {
           accept=".csv,text/csv"
           className="sr-only"
           tabIndex={-1}
-          aria-label="CSV file to predict"
+          aria-label={t("CSV file to predict")}
           onChange={(event) => {
             setFile(event.target.files?.[0] ?? null);
             predict.reset();
@@ -66,7 +67,7 @@ export function BatchPrediction({ model }: { model: Model }) {
         onClick={() => file && predict.mutate(file)}
       >
         {predict.isPending ? <Spinner /> : null}
-        Predict file
+        {t("Predict file")}
       </Button>
 
       {predict.isError ? (
@@ -82,7 +83,7 @@ export function BatchPrediction({ model }: { model: Model }) {
               ))}
             </ul>
           ) : (
-            <p className="text-fg">{describeError(predict.error)}</p>
+            <p className="text-fg">{describeError(predict.error, t)}</p>
           )}
         </div>
       ) : predict.data ? (
@@ -91,7 +92,8 @@ export function BatchPrediction({ model }: { model: Model }) {
           className="grid gap-3 rounded-xl border border-border bg-surface px-5 py-4"
         >
           <p className="text-fg">
-            Predicted {formatInteger(predict.data.rows)} {predict.data.rows === 1 ? "row" : "rows"}.
+            {t("Predicted")} {fmt.formatInteger(predict.data.rows)}{" "}
+            {predict.data.rows === 1 ? "row" : "rows"}.
           </p>
           {predict.data.warnings.length > 0 ? (
             <ul className="grid list-disc gap-1 pl-5 text-sm text-fg-muted">
@@ -106,7 +108,7 @@ export function BatchPrediction({ model }: { model: Model }) {
             onClick={() => saveText(predict.data.csv, predict.data.file_name)}
           >
             <Download aria-hidden />
-            Download predictions
+            {t("Download predictions")}
           </Button>
         </div>
       ) : null}

@@ -41,6 +41,7 @@ ANALYSIS_TYPES = (
     "machine_learning",
 )
 LLM_PURPOSES = ("plan", "interpret", "summarize")
+LANGUAGES = ("en", "pt")
 TASK_STATUSES = ("pending", "running", "completed", "failed", "skipped", "cancelled")
 
 
@@ -77,6 +78,8 @@ class Analysis(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     report: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
     # Modelo de LLM usado (para auditoria); vazio quando não houve LLM.
     llm_model: Mapped[str | None] = mapped_column(String(100))
+    # Idioma de quem pediu: o texto do LLM é escrito nele (ADR-0022).
+    language: Mapped[str] = mapped_column(String(2), nullable=False, server_default="en")
 
     error_message: Mapped[str | None] = mapped_column(String(500))
     cancel_requested_at: Mapped[datetime | None] = mapped_column()
@@ -92,6 +95,7 @@ class Analysis(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     __table_args__ = (
         CheckConstraint(_in("status", ANALYSIS_STATUSES), name="status_valid"),
         CheckConstraint(_in("analysis_type", ANALYSIS_TYPES), name="type_valid"),
+        CheckConstraint(_in("language", LANGUAGES), name="language_valid"),
         Index("ix_analyses_dataset_id_created_at", "dataset_id", "created_at"),
     )
 

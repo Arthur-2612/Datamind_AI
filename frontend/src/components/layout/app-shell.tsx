@@ -4,6 +4,7 @@ import { AppHeader } from "@/components/layout/app-header";
 import { AppSidebar } from "@/components/layout/app-sidebar";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { usePersistedBoolean } from "@/hooks/use-persisted-boolean";
+import { useI18n } from "@/i18n";
 
 export function AppShell({
   accountMenu,
@@ -12,6 +13,7 @@ export function AppShell({
   accountMenu?: React.ReactNode;
   children: React.ReactNode;
 }) {
+  const { t } = useI18n();
   const [collapsed, setCollapsed] = usePersistedBoolean("dm-sidebar-collapsed", false);
 
   return (
@@ -20,7 +22,7 @@ export function AppShell({
         href="#main"
         className="sr-only z-50 rounded-md bg-primary px-3 py-2 text-primary-fg focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
       >
-        Skip to content
+        {t("Skip to content")}
       </a>
       <div className="flex min-h-dvh">
         <AppSidebar collapsed={collapsed} onCollapsedChange={setCollapsed} />

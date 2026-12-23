@@ -20,13 +20,15 @@ import {
 } from "@/features/auth/schemas";
 import { applyServerErrors } from "@/features/auth/server-errors";
 import { useCapabilities } from "@/features/system/capabilities";
+import { useI18n } from "@/i18n";
 
 export function RegisterForm() {
+  const { t } = useI18n();
   const router = useRouter();
   const register = useRegister();
   const capabilities = useCapabilities();
   const minLength = capabilities.data?.auth.password_min_length ?? DEFAULT_PASSWORD_MIN_LENGTH;
-  const schema = useMemo(() => registerSchema(minLength), [minLength]);
+  const schema = useMemo(() => registerSchema(minLength, t), [minLength, t]);
 
   const form = useForm<RegisterValues>({
     resolver: zodResolver(schema),
@@ -40,7 +42,7 @@ export function RegisterForm() {
       router.replace("/overview");
     } catch (error) {
       if (!applyServerErrors(error, form.setError, ["name", "email", "password"])) {
-        form.setError("root.server", { message: describeError(error) });
+        form.setError("root.server", { message: describeError(error, t) });
       }
     }
   }
@@ -48,25 +50,25 @@ export function RegisterForm() {
   return (
     <>
       <AuthHeading
-        title="Create your account"
-        description="Upload a dataset and ask questions about it in plain language."
+        title={t("Create your account")}
+        description={t("Upload a dataset and ask questions about it in plain language.")}
       />
       <form noValidate onSubmit={form.handleSubmit(onSubmit)} className="grid gap-5">
         <FormAlert message={errors.root?.server?.message} />
-        <FormField label="Name" error={errors.name?.message}>
+        <FormField label={t("Name")} error={errors.name?.message}>
           {(control) => (
             <Input {...control} {...form.register("name")} autoComplete="name" autoFocus />
           )}
         </FormField>
-        <FormField label="Email" error={errors.email?.message}>
+        <FormField label={t("Email")} error={errors.email?.message}>
           {(control) => (
             <Input {...control} {...form.register("email")} type="email" autoComplete="email" />
           )}
         </FormField>
         <FormField
-          label="Password"
+          label={t("Password")}
           error={errors.password?.message}
-          hint={`At least ${minLength} characters. A short sentence works well.`}
+          hint={t("At least {minLength} characters. A short sentence works well.", { minLength })}
         >
           {(control) => (
             <PasswordInput
@@ -77,13 +79,13 @@ export function RegisterForm() {
           )}
         </FormField>
         <Button type="submit" size="lg" loading={isSubmitting} className="mt-1 w-full">
-          Create account
+          {t("Create account")}
         </Button>
       </form>
       <p className="mt-8 text-base text-fg-muted">
-        Already have an account?{" "}
+        {t("Already have an account?")}{" "}
         <Link href="/login" className="font-medium text-primary hover:underline">
-          Sign in
+          {t("Sign in")}
         </Link>
       </p>
     </>

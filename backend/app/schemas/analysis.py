@@ -5,7 +5,7 @@ from __future__ import annotations
 import uuid
 from datetime import datetime
 from enum import StrEnum
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -70,6 +70,8 @@ class AnalysisRead(BaseModel):
     planner: str | None
     plan_note: str | None
     llm_model: str | None
+    # Idioma do texto escrito pelo LLM nesta análise (ADR-0022).
+    language: Literal["en", "pt"]
     error_message: str | None
     created_at: datetime
     started_at: datetime | None

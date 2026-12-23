@@ -8,15 +8,17 @@ import { Logo } from "@/components/layout/logo";
 import { NavList } from "@/components/layout/nav-list";
 import { PRIMARY_NAV, SECONDARY_NAV } from "@/components/layout/navigation";
 import { Button } from "@/components/ui/button";
+import { useI18n } from "@/i18n";
 
 export function MobileNav() {
+  const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
 
   return (
     <DialogPrimitive.Root open={open} onOpenChange={setOpen}>
       <DialogPrimitive.Trigger asChild>
-        <Button variant="ghost" size="icon" className="md:hidden" aria-label="Open navigation">
+        <Button variant="ghost" size="icon" className="md:hidden" aria-label={t("Open navigation")}>
           <Menu aria-hidden />
         </Button>
       </DialogPrimitive.Trigger>
@@ -26,17 +28,17 @@ export function MobileNav() {
           <div className="flex h-14 items-center justify-between px-4">
             <Logo />
             <DialogPrimitive.Close asChild>
-              <Button variant="ghost" size="icon-sm" aria-label="Close navigation">
+              <Button variant="ghost" size="icon-sm" aria-label={t("Close navigation")}>
                 <X aria-hidden />
               </Button>
             </DialogPrimitive.Close>
           </div>
-          <DialogPrimitive.Title className="sr-only">Navigation</DialogPrimitive.Title>
+          <DialogPrimitive.Title className="sr-only">{t("Navigation")}</DialogPrimitive.Title>
           <DialogPrimitive.Description className="sr-only">
-            Move between sections of DataMind AI.
+            {t("Move between sections of DataMind AI.")}
           </DialogPrimitive.Description>
           <nav
-            aria-label="Main"
+            aria-label={t("Main")}
             className="flex flex-1 flex-col justify-between overflow-y-auto px-2 pb-3"
           >
             <NavList items={PRIMARY_NAV} onNavigate={close} />

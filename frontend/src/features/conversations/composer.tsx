@@ -23,6 +23,7 @@ import { useDataset, type Dataset } from "@/features/datasets/api";
 import { useCapabilities } from "@/features/system/capabilities";
 
 import { MESSAGE_MAX_LENGTH, type MessageInput } from "./api";
+import { useI18n } from "@/i18n";
 
 export function Composer({
   datasets,
@@ -39,6 +40,7 @@ export function Composer({
   sending: boolean;
   error: unknown;
 }) {
+  const { t } = useI18n();
   const capabilities = useCapabilities();
   const dataset = useDataset(datasetId);
   const [type, setType] = useState<AnalysisType>("exploratory");
@@ -65,7 +67,7 @@ export function Composer({
 
   function onKeyDown(event: React.KeyboardEvent<HTMLTextAreaElement>) {
     // Ctrl+Enter (ou Cmd+Enter no Mac) envia sem tirar a mão do teclado.
-    if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
+    if (event.key === t("Enter") && (event.ctrlKey || event.metaKey)) {
       event.preventDefault();
       event.currentTarget.form?.requestSubmit();
     }
@@ -74,11 +76,11 @@ export function Composer({
   return (
     <form
       onSubmit={submit}
-      aria-label="New message"
+      aria-label={t("New message")}
       className="grid gap-4 rounded-xl border border-border-strong bg-surface p-4"
     >
       <div className="grid gap-3 sm:grid-cols-2">
-        <FormField label="Dataset">
+        <FormField label={t("Dataset")}>
           {(control) => (
             <Select
               {...control}
@@ -96,7 +98,7 @@ export function Composer({
             </Select>
           )}
         </FormField>
-        <FormField label="Analysis">
+        <FormField label={t("Analysis")}>
           {(control) => (
             <Select
               {...control}
@@ -105,7 +107,7 @@ export function Composer({
             >
               {ANALYSIS_TYPES.map((value) => (
                 <option key={value} value={value}>
-                  {TYPE_LABEL[value]}
+                  {t(TYPE_LABEL[value])}
                 </option>
               ))}
             </Select>
@@ -115,12 +117,12 @@ export function Composer({
 
       {type === "machine_learning" ? (
         <FormField
-          label="Column to predict"
-          hint="Choose none to find groups of similar rows instead."
+          label={t("Column to predict")}
+          hint={t("Choose none to find groups of similar rows instead.")}
         >
           {(control) => (
             <Select {...control} value={target} onChange={(event) => setTarget(event.target.value)}>
-              <option value="">None: find groups</option>
+              <option value="">{t("None: find groups")}</option>
               {targets.map((column) => (
                 <option key={column.name} value={column.name}>
                   {column.name}
@@ -132,15 +134,23 @@ export function Composer({
       ) : null}
 
       <FormField
-        label="Message"
+        label={t("Message")}
         hint={
           llmConfigured
-            ? "The AI planner picks the steps that answer it. All numbers are computed by Python."
+            ? t(
+                "The AI planner picks the steps that answer it. All numbers are computed by Python.",
+              )
             : capabilities.isSuccess
-              ? "No language model is configured: the analysis follows the fixed plan for its type and your message is kept as a note."
+              ? t(
+                  "No language model is configured: the analysis follows the fixed plan for its type and your message is kept as a note.",
+                )
               : undefined
         }
-        error={tooLong ? `Keep the message under ${MESSAGE_MAX_LENGTH} characters.` : undefined}
+        error={
+          tooLong
+            ? t("Keep the message under {MESSAGE_MAX_LENGTH} characters.", { MESSAGE_MAX_LENGTH })
+            : undefined
+        }
       >
         {(control) => (
           <Textarea
@@ -149,7 +159,7 @@ export function Composer({
             value={content}
             onChange={(event) => setContent(event.target.value)}
             onKeyDown={onKeyDown}
-            placeholder="Which region has the highest average price?"
+            placeholder={t("Which region has the highest average price?")}
           />
         )}
       </FormField>
@@ -157,12 +167,12 @@ export function Composer({
       <div className="flex flex-wrap items-center gap-3">
         <Button type="submit" disabled={sending || blank || tooLong}>
           {sending ? <Spinner /> : <Send aria-hidden />}
-          Run analysis
+          {t("Run analysis")}
         </Button>
-        <span className="text-sm text-fg-muted">Ctrl + Enter also sends.</span>
+        <span className="text-sm text-fg-muted">{t("Ctrl + Enter also sends.")}</span>
         {error ? (
           <p role="alert" className="basis-full text-sm text-danger">
-            {describeError(error)}
+            {describeError(error, t)}
           </p>
         ) : null}
       </div>

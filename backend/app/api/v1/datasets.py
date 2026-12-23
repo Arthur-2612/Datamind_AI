@@ -27,10 +27,12 @@ from app.api.deps import (
     UPLOAD_LIMIT,
     CurrentUser,
     DbSession,
+    RequestLocale,
     SettingsDep,
     verify_csrf,
 )
 from app.core.errors import ErrorResponse
+from app.i18n import Locale, localize
 from app.infrastructure.storage import LocalStorage
 from app.schemas.dataset import DatasetDetail, DatasetPreview, DatasetRead, OverviewStats
 from app.schemas.dataset_version import DatasetVersionDetail, DatasetVersionRead, VersionCreate
@@ -44,6 +46,24 @@ _ERRORS: dict[int | str, dict[str, object]] = {
     401: {"model": ErrorResponse},
     404: {"model": ErrorResponse},
 }
+
+
+def _localized[M: DatasetRead | DatasetVersionRead](item: M, locale: Locale) -> M:
+    """Mensagens do processamento e alertas do perfil no idioma pedido (ADR-0022).
+
+    Os nomes de colunas dentro dos alertas são protegidos: só a frase muda.
+    """
+    if locale == "en":
+        return item
+    item = item.model_copy(deep=True)  # type: ignore[assignment]  # a cópia é do mesmo tipo
+    if item.error_message:
+        item.error_message = localize(item.error_message, locale)
+    profile = getattr(item, "profile", None)
+    if profile is not None:
+        names = {column.name for column in profile.columns}
+        for alert in profile.alerts:
+            alert.message = localize(alert.message, locale, names)
+    return item
 
 
 def get_storage(request: Request) -> LocalStorage:
@@ -94,22 +114,26 @@ async def upload_dataset(
 
 @router.get("/projects/{project_id}/datasets", response_model=list[DatasetRead], responses=_ERRORS)
 async def list_project_datasets(
-    project_id: uuid.UUID, user: CurrentUser, db: DbSession
+    project_id: uuid.UUID, user: CurrentUser, db: DbSession, locale: RequestLocale
 ) -> list[DatasetRead]:
     items = await service.list_datasets(db, user, project_id)
-    return [DatasetRead.model_validate(d) for d in items]
+    return [_localized(DatasetRead.model_validate(d), locale) for d in items]
 
 
 @router.get("/datasets", response_model=list[DatasetRead], responses=_ERRORS)
-async def list_datasets(user: CurrentUser, db: DbSession) -> list[DatasetRead]:
+async def list_datasets(
+    user: CurrentUser, db: DbSession, locale: RequestLocale
+) -> list[DatasetRead]:
     items = await service.list_datasets(db, user)
-    return [DatasetRead.model_validate(d) for d in items]
+    return [_localized(DatasetRead.model_validate(d), locale) for d in items]
 
 
 @router.get("/datasets/{dataset_id}", response_model=DatasetDetail, responses=_ERRORS)
-async def get_dataset(dataset_id: uuid.UUID, user: CurrentUser, db: DbSession) -> DatasetDetail:
+async def get_dataset(
+    dataset_id: uuid.UUID, user: CurrentUser, db: DbSession, locale: RequestLocale
+) -> DatasetDetail:
     dataset = await service.get_dataset(db, user, dataset_id)
-    return DatasetDetail.model_validate(dataset)
+    return _localized(DatasetDetail.model_validate(dataset), locale)
 
 
 @router.get(
@@ -139,10 +163,10 @@ async def preview_dataset(
     responses=_ERRORS,
 )
 async def list_versions(
-    dataset_id: uuid.UUID, user: CurrentUser, db: DbSession
+    dataset_id: uuid.UUID, user: CurrentUser, db: DbSession, locale: RequestLocale
 ) -> list[DatasetVersionRead]:
     items = await dataset_versions.list_versions(db, user, dataset_id)
-    return [DatasetVersionRead.from_version(v) for v in items]
+    return [_localized(DatasetVersionRead.from_version(v), locale) for v in items]
 
 
 @router.get(
@@ -155,9 +179,10 @@ async def get_version(
     number: Annotated[int, Path(ge=1)],
     user: CurrentUser,
     db: DbSession,
+    locale: RequestLocale,
 ) -> DatasetVersionDetail:
     version = await dataset_versions.get_version(db, user, dataset_id, number)
-    return DatasetVersionDetail.from_version(version)
+    return _localized(DatasetVersionDetail.from_version(version), locale)
 
 
 @router.post(

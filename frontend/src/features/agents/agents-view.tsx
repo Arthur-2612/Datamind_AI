@@ -14,9 +14,9 @@ import { ErrorState } from "@/components/states/error-state";
 import { LoadingState } from "@/components/states/loading-state";
 import { Badge } from "@/components/ui/badge";
 import { AGENT_DESCRIPTION, AGENT_LABEL } from "@/features/analyses/labels";
-import { formatDuration, formatInteger, formatPercent, formatRelativeTime } from "@/lib/format";
 
 import { useAgentStats, type AgentStats } from "./api";
+import { useI18n } from "@/i18n";
 
 function Metric({ label, value }: { label: string; value: string }) {
   return (
@@ -28,59 +28,67 @@ function Metric({ label, value }: { label: string; value: string }) {
 }
 
 function AgentRow({ stats }: { stats: AgentStats }) {
+  const { t, tx, fmt } = useI18n();
   const executed = stats.tasks_completed + stats.tasks_failed;
-  const name = AGENT_LABEL[stats.agent] ?? stats.agent;
+  const name = tx(AGENT_LABEL[stats.agent] ?? stats.agent);
 
   return (
     <li className="grid gap-x-10 gap-y-4 border-b border-border px-5 py-5 last:border-b-0 lg:grid-cols-[minmax(14rem,18rem)_1fr]">
       <div className="grid content-start gap-1">
         <h2 className="text-md font-semibold text-fg">{name}</h2>
-        <p className="text-sm text-fg-muted">{AGENT_DESCRIPTION[stats.agent]}</p>
+        <p className="text-sm text-fg-muted">{tx(AGENT_DESCRIPTION[stats.agent] ?? "")}</p>
       </div>
 
       <div className="grid gap-4">
         {executed > 0 ? (
           <dl aria-label={`${name} metrics`} className="flex flex-wrap gap-x-8 gap-y-3">
-            <Metric label="Steps run" value={formatInteger(executed)} />
+            <Metric label={t("Steps run")} value={fmt.formatInteger(executed)} />
             <Metric
-              label="Success rate"
-              value={stats.success_rate !== null ? formatPercent(stats.success_rate * 100) : "—"}
-            />
-            <Metric
-              label="Mean duration"
-              value={stats.mean_duration_ms !== null ? formatDuration(stats.mean_duration_ms) : "—"}
-            />
-            <Metric
-              label="Median duration"
+              label={t("Success rate")}
               value={
-                stats.median_duration_ms !== null ? formatDuration(stats.median_duration_ms) : "—"
+                stats.success_rate !== null ? fmt.formatPercent(stats.success_rate * 100) : "—"
               }
             />
             <Metric
-              label="Last run"
-              value={stats.last_run_at ? formatRelativeTime(stats.last_run_at) : "—"}
+              label={t("Mean duration")}
+              value={
+                stats.mean_duration_ms !== null ? fmt.formatDuration(stats.mean_duration_ms) : "—"
+              }
+            />
+            <Metric
+              label={t("Median duration")}
+              value={
+                stats.median_duration_ms !== null
+                  ? fmt.formatDuration(stats.median_duration_ms)
+                  : "—"
+              }
+            />
+            <Metric
+              label={t("Last run")}
+              value={stats.last_run_at ? fmt.formatRelativeTime(stats.last_run_at) : "—"}
             />
           </dl>
         ) : (
-          <p className="text-fg-muted">Not run yet.</p>
+          <p className="text-fg-muted">{t("Not run yet.")}</p>
         )}
         {stats.tasks_failed > 0 || stats.tasks_skipped > 0 ? (
           <p className="text-sm text-fg-muted tabular">
-            {formatInteger(stats.tasks_failed)} failed, {formatInteger(stats.tasks_skipped)} skipped
-            because a step they needed did not finish.
+            {fmt.formatInteger(stats.tasks_failed)} {t("failed,")}{" "}
+            {fmt.formatInteger(stats.tasks_skipped)}{" "}
+            {t("skipped because a step they needed did not finish.")}
           </p>
         ) : null}
 
         <details className="group">
           <summary className="cursor-pointer text-sm text-primary underline-offset-4 hover:underline">
-            {stats.tools.length} tools
+            {stats.tools.length} {t("tools")}
           </summary>
           <ul className="mt-3 grid gap-2">
             {stats.tools.map((tool) => (
               <li key={tool.name} className="grid gap-0.5">
                 <span className="flex flex-wrap items-center gap-2 text-fg">
                   {tool.title}
-                  {tool.heavy ? <Badge>Separate process</Badge> : null}
+                  {tool.heavy ? <Badge>{t("Separate process")}</Badge> : null}
                 </span>
                 <span className="text-sm text-fg-muted">{tool.description}</span>
               </li>
@@ -93,16 +101,19 @@ function AgentRow({ stats }: { stats: AgentStats }) {
 }
 
 export function AgentsView() {
+  const { t } = useI18n();
   const stats = useAgentStats();
 
   return (
     <div className="grid gap-8">
       <PageHeader
-        title="AI agents"
-        description="What each specialist has run in your analyses. Durations come from the recorded start and end of every step."
+        title={t("AI agents")}
+        description={t(
+          "What each specialist has run in your analyses. Durations come from the recorded start and end of every step.",
+        )}
       />
       {stats.isPending ? (
-        <LoadingState label="Loading agents" rows={5} />
+        <LoadingState label={t("Loading agents")} rows={5} />
       ) : stats.isError ? (
         <ErrorState
           error={stats.error}
@@ -113,11 +124,11 @@ export function AgentsView() {
         <>
           {stats.data.every((item) => item.tasks_completed + item.tasks_failed === 0) ? (
             <p className="rounded-xl border border-border bg-surface-raised px-5 py-4 text-fg">
-              No step has run yet. Start an analysis from a{" "}
+              {t("No step has run yet. Start an analysis from a")}{" "}
               <Link href="/datasets" className="text-primary underline-offset-4 hover:underline">
-                dataset
+                {t("dataset")}
               </Link>{" "}
-              and the numbers appear here.
+              {t("and the numbers appear here.")}
             </p>
           ) : null}
           <ul className="rounded-xl border border-border bg-surface">

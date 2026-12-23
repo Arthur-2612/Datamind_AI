@@ -8,6 +8,7 @@ import { NavList } from "@/components/layout/nav-list";
 import { PRIMARY_NAV, SECONDARY_NAV } from "@/components/layout/navigation";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
+import { useI18n } from "@/i18n";
 
 interface AppSidebarProps {
   collapsed: boolean;
@@ -15,6 +16,7 @@ interface AppSidebarProps {
 }
 
 export function AppSidebar({ collapsed, onCollapsedChange }: AppSidebarProps) {
+  const { t } = useI18n();
   return (
     <aside
       data-collapsed={collapsed}
@@ -29,7 +31,7 @@ export function AppSidebar({ collapsed, onCollapsedChange }: AppSidebarProps) {
         </Link>
       </div>
       <nav
-        aria-label="Main"
+        aria-label={t("Main")}
         className="flex flex-1 flex-col justify-between overflow-y-auto px-3 pt-2 pb-3"
       >
         <NavList items={PRIMARY_NAV} collapsed={collapsed} />
@@ -39,7 +41,7 @@ export function AppSidebar({ collapsed, onCollapsedChange }: AppSidebarProps) {
             variant="ghost"
             size="lg"
             onClick={() => onCollapsedChange(!collapsed)}
-            aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            aria-label={collapsed ? t("Expand sidebar") : t("Collapse sidebar")}
             aria-expanded={!collapsed}
             className={cn(
               "h-11 justify-start gap-3.5 px-3 text-md [&_svg]:size-5",
@@ -47,7 +49,7 @@ export function AppSidebar({ collapsed, onCollapsedChange }: AppSidebarProps) {
             )}
           >
             {collapsed ? <ArrowRight aria-hidden /> : <ArrowLeft aria-hidden />}
-            {collapsed ? null : <span className="font-normal">Collapse</span>}
+            {collapsed ? null : <span className="font-normal">{t("Collapse")}</span>}
           </Button>
         </div>
       </nav>

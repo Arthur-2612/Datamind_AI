@@ -1,8 +1,12 @@
 import type { Metadata } from "next";
 
+import { pageMetadata } from "@/i18n/server";
+
 import { ProjectView } from "@/features/projects/project-view";
 
-export const metadata: Metadata = { title: "Project" };
+export function generateMetadata(): Promise<Metadata> {
+  return pageMetadata("Project");
+}
 
 // O id vem da URL (/projects/<id>). Os dados são buscados no navegador, com a
 // sessão do usuário, então a página em si não precisa consultar a API.

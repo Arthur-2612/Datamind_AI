@@ -17,8 +17,10 @@ from typing import Any
 
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 
+from app.analysis.localize import localize_result
 from app.analysis.report import Report
 from app.analysis.results import JsonValue, Table, ToolResult
+from app.i18n import Locale, localize, portuguese_number
 
 MAX_PDF_ROWS = 50  # linhas por tabela no PDF; a tabela inteira sai no CSV
 
@@ -45,24 +47,30 @@ _TEMPLATES = Environment(
 )
 
 
-def format_value(value: JsonValue) -> str:
-    """Mesmo formato da tela (``frontend/src/lib/format.ts``): só arredonda para ler."""
+def format_value(value: JsonValue, locale: Locale = "en") -> str:
+    """Mesmo formato da tela (``frontend/src/lib/format.ts``): só arredonda para ler.
+
+    Em português, os separadores trocam de lugar (1.234,5) e Yes/No vira Sim/Não.
+    """
     if value is None:
         return "—"
     if isinstance(value, bool):
-        return "Yes" if value else "No"
+        return localize("Yes" if value else "No", locale)
     if isinstance(value, int):
-        return f"{value:,}"
-    if isinstance(value, float):
+        text = f"{value:,}"
+    elif isinstance(value, float):
         if not math.isfinite(value):
             return "—"
         if value != 0 and abs(value) < 0.0001:
-            return f"{value:.2e}"
-        if value != 0 and abs(value) < 1:
-            return f"{value:.3g}"
-        # Até 2 casas, sem zeros sobrando: 12.50 -> "12.5", 3.00 -> "3".
-        return f"{value:,.2f}".rstrip("0").rstrip(".")
-    return str(value)
+            text = f"{value:.2e}"
+        elif value != 0 and abs(value) < 1:
+            text = f"{value:.3g}"
+        else:
+            # Até 2 casas, sem zeros sobrando: 12.50 -> "12.5", 3.00 -> "3".
+            text = f"{value:,.2f}".rstrip("0").rstrip(".")
+    else:
+        return str(value)
+    return portuguese_number(text) if locale == "pt" else text
 
 
 @dataclass
@@ -97,35 +105,53 @@ class ReportDocument:
     finished_at: datetime | None
     report: Report
     sections: list[PdfSection] = field(default_factory=list)
+    locale: Locale = "en"
 
 
-def pdf_table(table: Table) -> PdfTable:
+def pdf_table(table: Table, locale: Locale = "en") -> PdfTable:
     shown = table.rows[:MAX_PDF_ROWS]
     return PdfTable(
         title=table.title,
         columns=table.columns,
-        rows=[[format_value(v) for v in row] for row in shown],
+        rows=[[format_value(v, locale) for v in row] for row in shown],
         hidden_rows=len(table.rows) - len(shown),
     )
 
 
-def section(task: Any) -> PdfSection:
+def section(task: Any, locale: Locale = "en", protected: set[str] | None = None) -> PdfSection:
     """Converte uma tarefa concluída (com ``result``) numa seção do PDF."""
-    result = ToolResult.model_validate(task.result)
+    protected = protected or set()
+    result = localize_result(ToolResult.model_validate(task.result), locale, protected)
     return PdfSection(
-        title=task.title,
-        agent=AGENT_LABEL.get(task.agent, task.agent),
+        title=localize(task.title, locale, protected),
+        agent=localize(AGENT_LABEL.get(task.agent, task.agent), locale),
         interpretation=task.interpretation,
-        facts=[(f.label, format_value(f.value)) for f in result.facts],
+        facts=[(f.label, format_value(f.value, locale)) for f in result.facts],
         notes=result.notes,
-        tables=[pdf_table(t) for t in result.tables],
+        tables=[pdf_table(t, locale) for t in result.tables],
         chart_titles=[c.title for c in result.charts],
     )
 
 
 def render_html(document: ReportDocument) -> str:
+    locale = document.locale
+
+    def t(text: str, **params: Any) -> str:
+        """Texto fixo do template no idioma do documento."""
+        english = text.format(**params) if params else text
+        return localize(english, locale)
+
+    def stamp(moment: datetime) -> str:
+        pattern = "%d/%m/%Y %H:%M UTC" if locale == "pt" else "%b %d, %Y %H:%M UTC"
+        return moment.strftime(pattern)
+
     return _TEMPLATES.get_template("report.html").render(
-        doc=document, format_value=format_value, max_rows=MAX_PDF_ROWS
+        doc=document,
+        format_value=lambda value: format_value(value, locale),
+        max_rows=MAX_PDF_ROWS,
+        t=t,
+        stamp=stamp,
+        lang="pt-BR" if locale == "pt" else "en",
     )
 
 

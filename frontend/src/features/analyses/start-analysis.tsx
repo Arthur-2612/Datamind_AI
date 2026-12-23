@@ -33,6 +33,7 @@ import { cn } from "@/lib/cn";
 
 import { useStartAnalysis, type AnalysisType } from "./api";
 import { TYPE_DESCRIPTION, TYPE_LABEL } from "./labels";
+import { useI18n } from "@/i18n";
 
 export const QUESTION_MAX_LENGTH = 1000;
 export const ANALYSIS_TYPES: readonly AnalysisType[] = [
@@ -56,6 +57,7 @@ export function StartAnalysis({
   /** Versões prontas, da mais nova (a atual) para a mais antiga. */
   versions?: readonly DatasetVersion[];
 }) {
+  const { t } = useI18n();
   const router = useRouter();
   const capabilities = useCapabilities();
   const start = useStartAnalysis(datasetId);
@@ -93,7 +95,7 @@ export function StartAnalysis({
   return (
     <form onSubmit={submit} className="grid gap-5 rounded-xl border border-border bg-surface p-5">
       <fieldset className="grid gap-2">
-        <legend className="mb-2 font-medium text-fg">What should DataMind look at?</legend>
+        <legend className="mb-2 font-medium text-fg">{t("What should DataMind look at?")}</legend>
         <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
           {ANALYSIS_TYPES.map((value) => (
             <label
@@ -112,8 +114,8 @@ export function StartAnalysis({
                 className="mt-1 accent-primary"
               />
               <span className="grid gap-0.5">
-                <span className="font-medium text-fg">{TYPE_LABEL[value]}</span>
-                <span className="text-sm text-fg-muted">{TYPE_DESCRIPTION[value]}</span>
+                <span className="font-medium text-fg">{t(TYPE_LABEL[value])}</span>
+                <span className="text-sm text-fg-muted">{t(TYPE_DESCRIPTION[value])}</span>
               </span>
             </label>
           ))}
@@ -121,7 +123,7 @@ export function StartAnalysis({
       </fieldset>
 
       {versions.length > 1 ? (
-        <FormField label="Dataset version" className="max-w-xs">
+        <FormField label={t("Dataset version")} className="max-w-xs">
           {(control) => (
             <Select
               {...control}
@@ -133,7 +135,7 @@ export function StartAnalysis({
             >
               {versions.map((v, i) => (
                 <option key={v.id} value={v.version_number}>
-                  Version {v.version_number}
+                  {t("Version")} {v.version_number}
                   {i === 0 ? " (current)" : ""}
                 </option>
               ))}
@@ -144,12 +146,12 @@ export function StartAnalysis({
 
       {type === "machine_learning" ? (
         <FormField
-          label="Column to predict"
-          hint="Choose none to find groups of similar rows instead."
+          label={t("Column to predict")}
+          hint={t("Choose none to find groups of similar rows instead.")}
         >
           {(control) => (
             <Select {...control} value={target} onChange={(event) => setTarget(event.target.value)}>
-              <option value="">None: find groups</option>
+              <option value="">{t("None: find groups")}</option>
               {targets.map((column) => (
                 <option key={column.name} value={column.name}>
                   {column.name}
@@ -162,9 +164,17 @@ export function StartAnalysis({
 
       {llmConfigured ? (
         <FormField
-          label="Question (optional)"
-          hint="The AI planner picks the steps that answer it. All numbers are still computed by Python."
-          error={tooLong ? `Keep the question under ${QUESTION_MAX_LENGTH} characters.` : undefined}
+          label={t("Question (optional)")}
+          hint={t(
+            "The AI planner picks the steps that answer it. All numbers are still computed by Python.",
+          )}
+          error={
+            tooLong
+              ? t("Keep the question under {QUESTION_MAX_LENGTH} characters.", {
+                  QUESTION_MAX_LENGTH,
+                })
+              : undefined
+          }
         >
           {(control) => (
             <Textarea
@@ -172,25 +182,26 @@ export function StartAnalysis({
               rows={3}
               value={question}
               onChange={(event) => setQuestion(event.target.value)}
-              placeholder="Which region has the highest average price?"
+              placeholder={t("Which region has the highest average price?")}
             />
           )}
         </FormField>
       ) : capabilities.isSuccess ? (
         <p className="text-sm text-fg-muted">
-          No language model is configured, so the analysis follows a fixed plan and has no written
-          interpretation.
+          {t(
+            "No language model is configured, so the analysis follows a fixed plan and has no written interpretation.",
+          )}
         </p>
       ) : null}
 
       <div className="flex flex-wrap items-center gap-3">
         <Button type="submit" disabled={start.isPending || tooLong}>
           {start.isPending ? <Spinner /> : <Play aria-hidden />}
-          Run analysis
+          {t("Run analysis")}
         </Button>
         {start.isError ? (
           <p role="alert" className="text-sm text-danger">
-            {describeError(start.error)}
+            {describeError(start.error, t)}
           </p>
         ) : null}
       </div>

@@ -21,6 +21,7 @@ import {
 import { applyServerErrors } from "@/features/auth/server-errors";
 import { useCapabilities } from "@/features/system/capabilities";
 import { ApiError } from "@/services/api-client";
+import { useI18n } from "@/i18n";
 
 /** Reads the one-time token and removes it from the address bar and history. */
 function useResetToken(): string | null {
@@ -33,11 +34,12 @@ function useResetToken(): string | null {
 }
 
 export function ResetPasswordForm() {
+  const { t } = useI18n();
   const token = useResetToken();
   const reset = useResetPassword();
   const capabilities = useCapabilities();
   const minLength = capabilities.data?.auth.password_min_length ?? DEFAULT_PASSWORD_MIN_LENGTH;
-  const schema = useMemo(() => resetPasswordSchema(minLength), [minLength]);
+  const schema = useMemo(() => resetPasswordSchema(minLength, t), [minLength, t]);
   const [done, setDone] = useState(false);
   const [linkInvalid, setLinkInvalid] = useState(false);
 
@@ -56,7 +58,7 @@ export function ResetPasswordForm() {
       if (error instanceof ApiError && error.code === "invalid_reset_token") {
         setLinkInvalid(true);
       } else if (!applyServerErrors(error, form.setError, ["password"])) {
-        form.setError("root.server", { message: describeError(error) });
+        form.setError("root.server", { message: describeError(error, t) });
       }
     }
   }
@@ -65,15 +67,17 @@ export function ResetPasswordForm() {
     return (
       <>
         <AuthHeading
-          title={token ? "This link has expired" : "This link is incomplete"}
+          title={token ? t("This link has expired") : t("This link is incomplete")}
           description={
             token
-              ? "Reset links work once and expire after a short time. Request a new one to continue."
-              : "Open the link from the email again, or request a new one."
+              ? t(
+                  "Reset links work once and expire after a short time. Request a new one to continue.",
+                )
+              : t("Open the link from the email again, or request a new one.")
           }
         />
         <Button asChild size="lg" className="w-full">
-          <Link href="/forgot-password">Request a new link</Link>
+          <Link href="/forgot-password">{t("Request a new link")}</Link>
         </Button>
       </>
     );
@@ -84,11 +88,11 @@ export function ResetPasswordForm() {
       <>
         <CircleCheck aria-hidden className="mb-4 size-6 text-success" />
         <AuthHeading
-          title="Password updated"
-          description="You were signed out on every device. Sign in with your new password."
+          title={t("Password updated")}
+          description={t("You were signed out on every device. Sign in with your new password.")}
         />
         <Button asChild size="lg" className="w-full">
-          <Link href="/login">Sign in</Link>
+          <Link href="/login">{t("Sign in")}</Link>
         </Button>
       </>
     );
@@ -97,13 +101,13 @@ export function ResetPasswordForm() {
   return (
     <>
       <AuthHeading
-        title="Choose a new password"
-        description="After this, you will be signed out everywhere."
+        title={t("Choose a new password")}
+        description={t("After this, you will be signed out everywhere.")}
       />
       <form noValidate onSubmit={form.handleSubmit(onSubmit)} className="grid gap-5">
         <FormAlert message={errors.root?.server?.message} />
         <FormField
-          label="New password"
+          label={t("New password")}
           error={errors.password?.message}
           hint={`At least ${minLength} characters.`}
         >
@@ -116,13 +120,13 @@ export function ResetPasswordForm() {
             />
           )}
         </FormField>
-        <FormField label="Confirm new password" error={errors.confirm?.message}>
+        <FormField label={t("Confirm new password")} error={errors.confirm?.message}>
           {(control) => (
             <PasswordInput {...control} {...form.register("confirm")} autoComplete="new-password" />
           )}
         </FormField>
         <Button type="submit" size="lg" loading={isSubmitting} className="mt-1 w-full">
-          Update password
+          {t("Update password")}
         </Button>
       </form>
     </>

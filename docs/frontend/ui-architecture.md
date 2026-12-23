@@ -114,7 +114,8 @@ Construídos na Fase 1 (base) e conforme cada tela exige:
   sobre Radix no padrão do shadcn (o registro do shadcn não era acessível no
   ambiente de build); ficam em `src/components/ui`. Select usa o `<select>`
   nativo.
-- **Layout:** AppSidebar, AppHeader, PageHeader, ProjectSwitcher.
+- **Layout:** AppSidebar, AppHeader (com LanguageSwitcher e ThemeToggle),
+  PageHeader, ProjectSwitcher.
 - **Estados:** EmptyState, ErrorState, LoadingState, ConfirmationDialog.
 - **Dados:** MetricCard, DatasetTable, DataPreview (virtualizada, paginada no
   servidor), SchemaTable, ChartContainer (Plotly lazy + tabela alternativa).
@@ -124,7 +125,21 @@ Construídos na Fase 1 (base) e conforme cada tela exige:
   gráficos referenciando resultados).
 - **Saídas:** ReportViewer, ModelCard.
 
-## 6. Acessibilidade
+## 6. Idiomas (ADR-0022)
+
+- Toda a interface existe em inglês e em português. O texto em inglês é a
+  chave (`t("Cancel")`) e `src/i18n/pt.ts` traz a tradução; o tipo
+  `MessageKey` faz o `typecheck` falhar se faltar uma frase.
+- O idioma vem do cookie `dm-locale` ou, na primeira visita, do
+  `Accept-Language`. O seletor **EN | PT** (`LanguageSwitcher`) fica no
+  cabeçalho, nas telas de entrada e em Configurações.
+- Datas, números e tamanhos usam `fmt` de `useI18n()` (Intl em `pt-BR` ou
+  `en`). O `<html lang>` acompanha a escolha.
+- Textos escritos pelo backend (resultados, erros, PDF) chegam traduzidos
+  pela API; ao trocar o idioma, as consultas são refeitas.
+- Detalhes e exemplos: `docs/aprendizado/idiomas.md`.
+
+## 7. Acessibilidade
 
 - Navegação completa por teclado; foco visível com anel `--primary`.
 - Componentes Radix para semântica ARIA correta.

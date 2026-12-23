@@ -721,3 +721,53 @@ fase. Nada é registrado aqui antes de ser verificado.
 - Além do previsto: `smoke-test.sh` (usado pela CI e por quem instala) e a
   verificação do `X-Forwarded-For` falso.
 
+
+## Português e inglês (ADR-0022)
+
+Pedido do dono: o site inteiro em português ou em inglês, à escolha. A
+ADR-0022 foi aprovada em 2026-12-23.
+
+### O que foi feito
+
+- **Interface:** todo texto das telas passa por `t()`, com o inglês como
+  chave e o dicionário `frontend/src/i18n/pt.ts` (599 frases). O tipo das
+  chaves faz o `typecheck` falhar se faltar tradução. Datas, números e
+  tamanhos seguem o idioma (`Intl` em `pt-BR`). Seletor **EN | PT** no
+  cabeçalho, nas telas de entrada e em Configurações; o idioma fica no
+  cookie `dm-locale` e, sem ele, segue o `Accept-Language`. O servidor do
+  Next.js já desenha a página no idioma certo, com `<html lang>` e o título
+  da aba traduzidos.
+- **Backend:** catálogo `backend/app/i18n.py` com a frase em inglês como
+  chave e modelos para as frases com partes variáveis. A API traduz na
+  resposta os resultados das ferramentas, títulos dos passos, notas,
+  destaques do relatório, alertas do perfil, erros de processamento,
+  descrições das ferramentas, nomes das métricas dos modelos, avisos das
+  previsões, mensagens de erro e o PDF. Os nomes das colunas do dataset são
+  protegidos.
+- **LLM:** a análise grava o idioma do pedido (coluna `language`, migração
+  0014); o plano, as explicações e o resumo saem nesse idioma, e a tela
+  avisa quando ele é diferente do idioma atual. A conferência de números
+  entende o formato brasileiro. Conjunto de avaliação v2 com três casos em
+  português.
+
+### Verificado
+
+- Backend: `ruff check`, `ruff format --check` e `mypy` sem erros;
+  `pytest` com 402 testes passando. Entre eles, um teste roda o plano
+  padrão dos cinco tipos de análise e confere que toda frase escrita pelas
+  ferramentas tem tradução, e quatro testes de integração cobrem resultados
+  traduzidos com dados intactos, erros pelo `Accept-Language` e pelo cookie,
+  o LLM recebendo o idioma `pt` e o título padrão da conversa.
+- Frontend: `lint`, `typecheck` e `format:check` sem erros; 239 testes do
+  Vitest passando; `build` sem erros.
+- E2E: os 20 testes existentes passaram, e o novo `e2e/i18n.spec.ts` troca
+  o site para português, confere os resultados calculados traduzidos, os
+  nomes das colunas intactos, o `lang="pt-BR"`, a acessibilidade (axe) e a
+  escolha mantida depois de recarregar.
+
+### Diferenças em relação ao texto da ADR-0022
+
+Registradas na seção "Notas de implementação" da própria ADR: sem `en.ts`
+(o inglês é a chave), tradução dos resultados por modelos de frase em vez
+de campos `key`/`params`, erros traduzidos pela mensagem em vez do código,
+e a coluna `language` para o idioma do texto do LLM.

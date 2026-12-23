@@ -15,14 +15,16 @@ import { PasswordInput } from "@/features/auth/components/password-input";
 import { loginSchema, safeNextPath, type LoginValues } from "@/features/auth/schemas";
 import { applyServerErrors } from "@/features/auth/server-errors";
 import { useCapabilities } from "@/features/system/capabilities";
+import { useI18n } from "@/i18n";
 
 export function LoginForm() {
+  const { t } = useI18n();
   const router = useRouter();
   const searchParams = useSearchParams();
   const login = useLogin();
   const capabilities = useCapabilities();
   const form = useForm<LoginValues>({
-    resolver: zodResolver(loginSchema),
+    resolver: zodResolver(loginSchema(t)),
     defaultValues: { email: "", password: "" },
   });
   const { errors, isSubmitting } = form.formState;
@@ -33,7 +35,7 @@ export function LoginForm() {
       router.replace(safeNextPath(searchParams.get("next")));
     } catch (error) {
       if (!applyServerErrors(error, form.setError, ["email", "password"])) {
-        form.setError("root.server", { message: describeError(error) });
+        form.setError("root.server", { message: describeError(error, t) });
       }
     }
   }
@@ -44,8 +46,8 @@ export function LoginForm() {
   return (
     <>
       <AuthHeading
-        title="Sign in to DataMind"
-        description="Continue to your projects and analyses."
+        title={t("Sign in to DataMind")}
+        description={t("Continue to your projects and analyses.")}
       />
       <form noValidate onSubmit={form.handleSubmit(onSubmit)} className="grid gap-5">
         {sessionEnded && !errors.root?.server ? (
@@ -53,11 +55,11 @@ export function LoginForm() {
             role="status"
             className="rounded-md border border-border bg-surface px-3 py-2.5 text-base text-fg-muted"
           >
-            Your session ended. Sign in again to continue.
+            {t("Your session ended. Sign in again to continue.")}
           </p>
         ) : null}
         <FormAlert message={errors.root?.server?.message} />
-        <FormField label="Email" error={errors.email?.message}>
+        <FormField label={t("Email")} error={errors.email?.message}>
           {(control) => (
             <Input
               {...control}
@@ -69,12 +71,12 @@ export function LoginForm() {
           )}
         </FormField>
         <FormField
-          label="Password"
+          label={t("Password")}
           error={errors.password?.message}
           labelAside={
             recoveryAvailable ? (
               <Link href="/forgot-password" className="text-sm text-primary hover:underline">
-                Forgot password?
+                {t("Forgot password?")}
               </Link>
             ) : null
           }
@@ -88,13 +90,13 @@ export function LoginForm() {
           )}
         </FormField>
         <Button type="submit" size="lg" loading={isSubmitting} className="mt-1 w-full">
-          Sign in
+          {t("Sign in")}
         </Button>
       </form>
       <p className="mt-8 text-base text-fg-muted">
-        New to DataMind?{" "}
+        {t("New to DataMind?")}{" "}
         <Link href="/register" className="font-medium text-primary hover:underline">
-          Create an account
+          {t("Create an account")}
         </Link>
       </p>
     </>

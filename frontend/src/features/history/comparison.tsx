@@ -20,11 +20,12 @@ import { useAnalysis, type AnalysisDetail } from "@/features/analyses/api";
 import { AnalysisStatusBadge, TYPE_LABEL } from "@/features/analyses/labels";
 import { valueText } from "@/features/analyses/result-table";
 import { cn } from "@/lib/cn";
-import { formatDate } from "@/lib/format";
 
 import { compareReports, sameValue } from "./compare";
+import { useI18n } from "@/i18n";
 
 function Side({ analysis, label }: { analysis: AnalysisDetail; label: string }) {
+  const { t, fmt } = useI18n();
   return (
     <div className="grid content-start gap-1">
       <span className="text-sm text-fg-muted">{label}</span>
@@ -32,27 +33,29 @@ function Side({ analysis, label }: { analysis: AnalysisDetail; label: string }) 
         href={`/analyses/${analysis.id}`}
         className="font-medium text-fg hover:text-primary hover:underline"
       >
-        {TYPE_LABEL[analysis.analysis_type]}
+        {t(TYPE_LABEL[analysis.analysis_type])}
       </Link>
       <span className="text-sm text-fg-muted">
-        {analysis.dataset_name}, {analysis.project_name}, {formatDate(analysis.created_at)}
+        {analysis.dataset_name}, {analysis.project_name}, {fmt.formatDate(analysis.created_at)}
       </span>
       <span>
         <AnalysisStatusBadge status={analysis.status} />
       </span>
       {analysis.report ? null : (
-        <span className="text-sm text-fg-muted">This analysis has no report yet.</span>
+        <span className="text-sm text-fg-muted">{t("This analysis has no report yet.")}</span>
       )}
     </div>
   );
 }
 
 export function Comparison({ leftId, rightId }: { leftId: string; rightId: string }) {
+  const i18n = useI18n();
+  const { t } = i18n;
   const left = useAnalysis(leftId);
   const right = useAnalysis(rightId);
 
   if (left.isPending || right.isPending)
-    return <LoadingState label="Loading comparison" rows={3} />;
+    return <LoadingState label={t("Loading comparison")} rows={3} />;
   if (left.isError || right.isError) {
     return (
       <ErrorState
@@ -71,19 +74,21 @@ export function Comparison({ leftId, rightId }: { leftId: string; rightId: strin
   return (
     <div className="grid gap-5 rounded-xl border border-border bg-surface p-5">
       <div className="grid gap-5 sm:grid-cols-2">
-        <Side analysis={left.data} label="First" />
-        <Side analysis={right.data} label="Second" />
+        <Side analysis={left.data} label={t("First")} />
+        <Side analysis={right.data} label={t("Second")} />
       </div>
 
       {rows.length === 0 ? (
-        <p className="text-fg-muted">Neither analysis has computed results to compare yet.</p>
+        <p className="text-fg-muted">
+          {t("Neither analysis has computed results to compare yet.")}
+        </p>
       ) : (
         <Table>
           <TableHeader>
             <TableRow className="hover:bg-transparent">
-              <TableHead>Result</TableHead>
-              <TableHead className="text-right">First</TableHead>
-              <TableHead className="text-right">Second</TableHead>
+              <TableHead>{t("Result")}</TableHead>
+              <TableHead className="text-right">{t("First")}</TableHead>
+              <TableHead className="text-right">{t("Second")}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -104,7 +109,7 @@ export function Comparison({ leftId, rightId }: { leftId: string; rightId: strin
                         same || value === undefined ? "text-fg-muted" : "font-semibold text-fg",
                       )}
                     >
-                      {value === undefined ? "Not in this report" : valueText(value)}
+                      {value === undefined ? t("Not in this report") : valueText(value, i18n)}
                     </TableCell>
                   ))}
                 </TableRow>
@@ -115,7 +120,7 @@ export function Comparison({ leftId, rightId }: { leftId: string; rightId: strin
       )}
       {rows.length > 0 ? (
         <p className="text-sm text-fg-muted">
-          Values that differ are in bold. Equal values are dimmed.
+          {t("Values that differ are in bold. Equal values are dimmed.")}
         </p>
       ) : null}
     </div>

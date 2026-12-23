@@ -46,7 +46,8 @@ export function Logo({ collapsed = false }: { collapsed?: boolean }) {
         <span className="sr-only">DataMind AI</span>
       ) : (
         <span className="type-display text-lg font-semibold">
-          Data<span className="text-primary">Mind</span>
+          Data
+          <span className="text-primary">Mind</span>
         </span>
       )}
     </span>

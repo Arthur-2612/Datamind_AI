@@ -1,3 +1,7 @@
+"use client";
+
+import { useI18n } from "@/i18n";
+import type { MessageKey } from "@/i18n";
 /**
  * The agent pipeline a full analysis runs through, drawn from
  * docs/agents/agent-architecture.md. Product information, not decoration:
@@ -10,7 +14,7 @@
 const NODE_H = 34;
 
 interface Node {
-  label: string;
+  label: MessageKey;
   x: number;
   y: number;
   w: number;
@@ -54,6 +58,7 @@ const TRACE_DELAY = 0.9;
 const TRACE_DURATION = 2.6;
 
 export function PipelineSchematic() {
+  const { t } = useI18n();
   return (
     <svg
       viewBox="0 0 506 400"
@@ -62,9 +67,9 @@ export function PipelineSchematic() {
       className="pipeline w-full overflow-visible"
     >
       <title id="pipeline-title">
-        Your question goes to the orchestrator, which plans the work. A data engineer prepares the
-        dataset; a data analyst, statistician, anomaly detection and ML engineer agents run Python
-        tools on it; results become visualizations and a report.
+        {t(
+          "Your question goes to the orchestrator, which plans the work. A data engineer prepares the dataset; a data analyst, statistician, anomaly detection and ML engineer agents run Python tools on it; results become visualizations and a report.",
+        )}
       </title>
       <g fill="none" className="stroke-border-strong" strokeWidth="1.25">
         {EDGES.map((d) => (
@@ -113,9 +118,14 @@ export function PipelineSchematic() {
               textAnchor="middle"
               dominantBaseline="central"
               className={lit ? "pipeline-lit-text fill-fg-muted" : "fill-fg-faint"}
-              style={{ fontSize: 12.5, ...(lit ? { animationDelay: `${litDelay}s` } : {}) }}
+              style={{
+                // Nomes longos (em português, "Detecção de anomalias") ganham
+                // letra menor para caber na caixa; cada letra ocupa ~0,55 da altura.
+                fontSize: Math.min(12.5, (node.w - 14) / (t(node.label).length * 0.55)),
+                ...(lit ? { animationDelay: `${litDelay}s` } : {}),
+              }}
             >
-              {node.label}
+              {t(node.label)}
             </text>
           </g>
         );

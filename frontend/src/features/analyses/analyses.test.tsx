@@ -5,6 +5,7 @@ import { isActive, useAnalysis, type AnalysisDetail, type AnalysisTask } from ".
 import { AnalysisView, plannerText } from "./analysis-view";
 import { TaskStatusBadge } from "./labels";
 import { numericColumnIndexes, ToolResultView, valueText } from "./tool-result";
+import { ENGLISH } from "@/i18n";
 
 // A página de análise usa os hooks da API; aqui eles devolvem dados prontos.
 vi.mock("./api", async (importOriginal) => ({
@@ -50,6 +51,7 @@ function analysis(overrides: Partial<AnalysisDetail>): AnalysisDetail {
     planner: "template",
     plan_note: null,
     llm_model: null,
+    language: "en",
     error_message: null,
     dataset_id: "d1",
     dataset_name: "vendas.csv",
@@ -83,7 +85,7 @@ describe("result values", () => {
     [1234.5678, "1,234.57"],
     ["Norte", "Norte"],
   ] as const)("%s -> %s", (value, expected) => {
-    expect(valueText(value)).toBe(expected);
+    expect(valueText(value, ENGLISH)).toBe(expected);
   });
 
   it("finds columns where every filled value is a number", () => {
@@ -107,8 +109,12 @@ describe("analysis status", () => {
   it("labels task statuses and the planner", () => {
     render(<TaskStatusBadge status="skipped" />);
     expect(screen.getByText("Skipped")).toBeInTheDocument();
-    expect(plannerText({ planner: "ai", llm_model: "gemini-x" })).toBe("Plan written by gemini-x.");
-    expect(plannerText({ planner: "template", llm_model: null })).toMatch(/fixed template/);
+    expect(plannerText({ planner: "ai", llm_model: "gemini-x" }, ENGLISH.t)).toBe(
+      "Plan written by gemini-x.",
+    );
+    expect(plannerText({ planner: "template", llm_model: null }, ENGLISH.t)).toMatch(
+      /fixed template/,
+    );
   });
 });
 
@@ -165,6 +171,11 @@ describe("AnalysisView", () => {
   it("explains that there is no interpretation without a language model", () => {
     showAnalysis(analysis({ tasks: [task({ result: { facts: [] } })] }));
     expect(screen.getByText(/no written interpretation/)).toBeInTheDocument();
+  });
+
+  it("says when the AI wrote in another language than the screen", () => {
+    showAnalysis(analysis({ llm_model: "gemini-x", language: "pt" }));
+    expect(screen.getByText(/The AI wrote this analysis in Portuguese/)).toBeInTheDocument();
   });
 
   it("offers cancellation while running and waits for the plan", () => {

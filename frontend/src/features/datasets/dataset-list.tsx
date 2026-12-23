@@ -12,32 +12,38 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { formatBytes, formatInteger, formatRelativeTime } from "@/lib/format";
+import type { I18n } from "@/i18n";
+import type { MessageKey } from "@/i18n";
 
 import type { Dataset } from "./api";
+import { useI18n } from "@/i18n";
 
-const STATUS_LABEL: Record<Dataset["status"], string> = {
+const STATUS_LABEL = {
   uploaded: "Waiting",
   processing: "Processing",
   ready: "Ready",
   failed: "Failed",
-};
+} satisfies Record<Dataset["status"], MessageKey>;
 
 export function DatasetStatusBadge({ status }: { status: Dataset["status"] }) {
-  if (status === "ready") return <Badge tone="success">{STATUS_LABEL.ready}</Badge>;
-  if (status === "failed") return <Badge tone="danger">{STATUS_LABEL.failed}</Badge>;
+  const { t } = useI18n();
+  if (status === "ready") return <Badge tone="success">{t(STATUS_LABEL.ready)}</Badge>;
+  if (status === "failed") return <Badge tone="danger">{t(STATUS_LABEL.failed)}</Badge>;
   return (
     <Badge tone="info">
       <Spinner className="size-3" />
-      {STATUS_LABEL[status]}
+      {t(STATUS_LABEL[status])}
     </Badge>
   );
 }
 
 /** Tamanho em linhas × colunas, ou um traço enquanto ainda não foi calculado. */
-export function datasetShape(dataset: Pick<Dataset, "row_count" | "column_count">): string {
+export function datasetShape(
+  dataset: Pick<Dataset, "row_count" | "column_count">,
+  fmt: I18n["fmt"],
+): string {
   if (dataset.row_count === null || dataset.column_count === null) return "—";
-  return `${formatInteger(dataset.row_count)} × ${formatInteger(dataset.column_count)}`;
+  return `${fmt.formatInteger(dataset.row_count)} × ${fmt.formatInteger(dataset.column_count)}`;
 }
 
 interface DatasetListProps {
@@ -47,16 +53,17 @@ interface DatasetListProps {
 }
 
 export function DatasetList({ datasets, showProject = false }: DatasetListProps) {
+  const { t, fmt } = useI18n();
   return (
     <Table>
       <TableHeader>
         <TableRow className="hover:bg-transparent">
-          <TableHead>File</TableHead>
-          {showProject ? <TableHead>Project</TableHead> : null}
-          <TableHead>Status</TableHead>
-          <TableHead className="text-right">Rows × columns</TableHead>
-          <TableHead className="text-right">Size</TableHead>
-          <TableHead className="text-right">Uploaded</TableHead>
+          <TableHead>{t("File")}</TableHead>
+          {showProject ? <TableHead>{t("Project")}</TableHead> : null}
+          <TableHead>{t("Status")}</TableHead>
+          <TableHead className="text-right">{t("Rows × columns")}</TableHead>
+          <TableHead className="text-right">{t("Size")}</TableHead>
+          <TableHead className="text-right">{t("Uploaded")}</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -83,12 +90,12 @@ export function DatasetList({ datasets, showProject = false }: DatasetListProps)
             <TableCell>
               <DatasetStatusBadge status={dataset.status} />
             </TableCell>
-            <TableCell className="text-right tabular">{datasetShape(dataset)}</TableCell>
+            <TableCell className="text-right tabular">{datasetShape(dataset, fmt)}</TableCell>
             <TableCell className="text-right text-fg-muted tabular">
-              {formatBytes(dataset.file_size)}
+              {fmt.formatBytes(dataset.file_size)}
             </TableCell>
             <TableCell className="text-right whitespace-nowrap text-fg-muted">
-              {formatRelativeTime(dataset.created_at)}
+              {fmt.formatRelativeTime(dataset.created_at)}
             </TableCell>
           </TableRow>
         ))}

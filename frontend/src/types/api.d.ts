@@ -768,6 +768,11 @@ export interface components {
        * Format: uuid
        */
       id: string;
+      /**
+       * Language
+       * @enum {string}
+       */
+      language: "en" | "pt";
       /** Llm Budget Tokens */
       llm_budget_tokens?: number | null;
       /** Llm Model */
@@ -829,6 +834,11 @@ export interface components {
        * Format: uuid
        */
       id: string;
+      /**
+       * Language
+       * @enum {string}
+       */
+      language: "en" | "pt";
       /** Llm Model */
       llm_model: string | null;
       /** Plan Note */

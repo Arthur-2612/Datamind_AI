@@ -17,6 +17,7 @@ from app.analysis.usage import summarize as summarize_usage
 from app.core.config import Settings
 from app.core.errors import AppError, ConflictError, NotFoundError
 from app.database.base import utcnow
+from app.i18n import Locale
 from app.models import Analysis, Dataset, DatasetVersion, LlmCall, Project, User
 from app.schemas.analysis import (
     ACTIVE_STATUSES,
@@ -119,8 +120,9 @@ async def create_analysis(
     dataset_id: uuid.UUID,
     data: AnalysisCreate,
     llm_available: bool,
+    language: Locale = "en",
 ) -> Analysis:
-    analysis = await prepare_analysis(db, user, dataset_id, data, llm_available)
+    analysis = await prepare_analysis(db, user, dataset_id, data, llm_available, language)
     await db.commit()
     return await get_analysis(db, user, analysis.id)
 
@@ -131,6 +133,7 @@ async def prepare_analysis(
     dataset_id: uuid.UUID,
     data: AnalysisCreate,
     llm_available: bool,
+    language: Locale = "en",
 ) -> Analysis:
     """Confere as regras e acrescenta a análise à transação, sem gravar.
 
@@ -165,6 +168,7 @@ async def prepare_analysis(
         question=data.question,
         target_column=data.target_column,
         status=AnalysisStatus.QUEUED,
+        language=language,
     )
     db.add(analysis)
     await db.flush()  # gera o id sem terminar a transação

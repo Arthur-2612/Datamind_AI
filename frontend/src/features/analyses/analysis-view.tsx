@@ -18,7 +18,6 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "@/components/ui/toaster";
-import { formatRelativeTime } from "@/lib/format";
 import { ApiError } from "@/services/api-client";
 
 import {
@@ -36,13 +35,18 @@ import { stepUsageText, usageText } from "./llm-usage";
 import { AGENT_LABEL, AnalysisStatusBadge, TaskStatusBadge, TYPE_LABEL } from "./labels";
 import { ReportView } from "./report-view";
 import { ToolResultView } from "./tool-result";
+import { useI18n, type I18n, type MessageKey } from "@/i18n";
 
 /** Frase curta sobre quem montou o plano. */
-export function plannerText(analysis: Pick<AnalysisDetail, "planner" | "llm_model">): string {
-  if (analysis.planner === "ai")
-    return `Plan written by ${analysis.llm_model ?? "the AI planner"}.`;
-  if (analysis.planner === "template") return "Plan from the fixed template for this type.";
-  return "The plan is being prepared.";
+export function plannerText(
+  analysis: Pick<AnalysisDetail, "planner" | "llm_model">,
+  t: I18n["t"],
+): string {
+  if (analysis.planner === "ai") {
+    return t("Plan written by {model}.", { model: analysis.llm_model ?? t("the AI planner") });
+  }
+  if (analysis.planner === "template") return t("Plan from the fixed template for this type.");
+  return t("The plan is being prepared.");
 }
 
 function Notice({ tone, children }: { tone: "info" | "danger"; children: React.ReactNode }) {
@@ -66,14 +70,15 @@ function Notice({ tone, children }: { tone: "info" | "danger"; children: React.R
 }
 
 export function Interpretation({ task, model }: { task: AnalysisTask; model: string | null }) {
+  const { t, fmt } = useI18n();
   if (task.interpretation) {
     return (
       <div className="grid gap-1 border-l-2 border-primary pl-4">
         <p className="flex flex-wrap items-center gap-x-1.5 text-sm text-fg-muted">
           <Sparkles aria-hidden className="size-3.5" />
-          Interpretation by {model ?? "the AI"}
-          {stepUsageText(task.llm_usage) ? (
-            <span className="tabular">({stepUsageText(task.llm_usage)})</span>
+          {t("Interpretation by")} {model ?? "the AI"}
+          {stepUsageText(task.llm_usage, { t, fmt }) ? (
+            <span className="tabular">({stepUsageText(task.llm_usage, { t, fmt })})</span>
           ) : null}
         </p>
         <p className="whitespace-pre-line text-fg">{task.interpretation}</p>
@@ -84,7 +89,7 @@ export function Interpretation({ task, model }: { task: AnalysisTask; model: str
   if (model && task.status === "completed") {
     return (
       <p className="text-sm text-fg-muted">
-        AI interpretation unavailable for this step. The numbers above are complete.
+        {t("AI interpretation unavailable for this step. The numbers above are complete.")}
       </p>
     );
   }
@@ -100,6 +105,7 @@ function TaskItem({
   index: number;
   model: string | null;
 }) {
+  const { tx } = useI18n();
   return (
     <li className="grid gap-4 border-b border-border py-6 last:border-b-0">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
@@ -108,7 +114,7 @@ function TaskItem({
           {task.title}
         </h3>
         <span className="flex items-center gap-3 text-sm text-fg-muted">
-          {AGENT_LABEL[task.agent] ?? task.agent}
+          {tx(AGENT_LABEL[task.agent] ?? task.agent)}
           <TaskStatusBadge status={task.status} />
         </span>
       </div>
@@ -124,41 +130,56 @@ function TaskItem({
 }
 
 function AnalysisSummary({ analysis }: { analysis: AnalysisDetail }) {
+  const { t, fmt, locale } = useI18n();
   const done = analysis.tasks.filter((t) => t.status !== "pending" && t.status !== "running");
   return (
     <div className="grid gap-3">
       {analysis.question ? (
         <p className="text-md text-fg">
-          <span className="text-fg-muted">Question: </span>
+          <span className="text-fg-muted">{t("Question:")} </span>
           {analysis.question}
         </p>
       ) : null}
       <p className="text-fg-muted">
-        {plannerText(analysis)}
+        {plannerText(analysis, t)}
         {analysis.tasks.length > 0
-          ? ` ${done.length} of ${analysis.tasks.length} steps finished.`
+          ? " " +
+            t("{done} of {tasks} steps finished.", {
+              done: done.length,
+              tasks: analysis.tasks.length,
+            })
           : null}
       </p>
-      {usageText(analysis.llm_usage, analysis.llm_budget_tokens) ? (
+      {usageText(analysis.llm_usage, analysis.llm_budget_tokens, { t, fmt }) ? (
         <p className="text-sm text-fg-muted tabular">
-          {usageText(analysis.llm_usage, analysis.llm_budget_tokens)}
+          {usageText(analysis.llm_usage, analysis.llm_budget_tokens, { t, fmt })}
         </p>
       ) : null}
       {analysis.plan_note ? <Notice tone="info">{analysis.plan_note}</Notice> : null}
+      {/* O texto da IA é escrito uma vez, no idioma do pedido (ADR-0022). */}
+      {analysis.llm_model && analysis.language !== locale ? (
+        <Notice tone="info">
+          {analysis.language === "pt"
+            ? t("The AI wrote this analysis in Portuguese, the language it was requested in.")
+            : t("The AI wrote this analysis in English, the language it was requested in.")}
+        </Notice>
+      ) : null}
       {/* llm_model só é gravado quando o modelo é usado; antes do fim ainda pode chegar. */}
       {!isActive(analysis) && analysis.planner && !analysis.llm_model ? (
         <Notice tone="info">
-          No language model is configured, so the results have no written interpretation or summary.
+          {t(
+            "No language model is configured, so the results have no written interpretation or summary.",
+          )}
         </Notice>
       ) : null}
       {analysis.status === "failed" ? (
         <Notice tone="danger">
-          {analysis.error_message ?? "The analysis stopped with an error."}
+          {analysis.error_message ?? t("The analysis stopped with an error.")}
         </Notice>
       ) : null}
       {analysis.status === "cancelled" ? (
         <Notice tone="info">
-          The analysis was cancelled. Steps that finished before keep their results.
+          {t("The analysis was cancelled. Steps that finished before keep their results.")}
         </Notice>
       ) : null}
     </div>
@@ -166,48 +187,52 @@ function AnalysisSummary({ analysis }: { analysis: AnalysisDetail }) {
 }
 
 function CancelButton({ analysisId }: { analysisId: string }) {
+  const { t } = useI18n();
   const cancel = useCancelAnalysis(analysisId);
   async function onCancel() {
     try {
       await cancel.mutateAsync();
-      toast.success("Cancellation requested", {
-        description: "The step that is running now finishes first.",
+      toast.success(t("Cancellation requested"), {
+        description: t("The step that is running now finishes first."),
       });
     } catch (error) {
-      toast.error("The analysis could not be cancelled", { description: describeError(error) });
+      toast.error(t("The analysis could not be cancelled"), {
+        description: describeError(error, t),
+      });
     }
   }
   return (
     <Button variant="secondary" onClick={onCancel} disabled={cancel.isPending}>
       {cancel.isPending ? <Spinner /> : <Square aria-hidden />}
-      Cancel analysis
+      {t("Cancel analysis")}
     </Button>
   );
 }
 
 /** Diz como a página está se atualizando enquanto a análise roda. */
 export function LiveIndicator({ state }: { state: StreamState }) {
+  const { t } = useI18n();
   if (state === "live") {
     return (
       <span className="inline-flex items-center gap-1.5">
         <span aria-hidden className="size-2 rounded-full bg-success" />
-        Live updates
+        {t("Live updates")}
       </span>
     );
   }
-  if (state === "fallback") return <span>Checking for updates every 2 seconds</span>;
-  if (state === "connecting") return <span>Connecting to live updates…</span>;
+  if (state === "fallback") return <span>{t("Checking for updates every 2 seconds")}</span>;
+  if (state === "connecting") return <span>{t("Connecting to live updates…")}</span>;
   return null;
 }
 
 type ResultTab = "report" | "steps" | "charts" | "plan";
 
-const TAB_LABEL: Record<ResultTab, string> = {
+const TAB_LABEL = {
   report: "Report",
   steps: "Steps",
   charts: "Charts",
   plan: "Plan & timeline",
-};
+} satisfies Record<ResultTab, MessageKey>;
 
 /**
  * Os resultados em abas. Só aparece a aba que tem conteúdo: sem relatório
@@ -224,6 +249,7 @@ function ResultTabs({
   events: AnalysisEvent[];
   eventsLoaded?: boolean;
 }) {
+  const { t } = useI18n();
   // A retenção apaga os eventos de análises antigas (ADR-0019). A linha do
   // tempo continua, montada com os horários gravados em cada passo.
   const eventsExpired = eventsLoaded && events.length === 0 && !isActive(analysis);
@@ -243,10 +269,10 @@ function ResultTabs({
 
   return (
     <Tabs value={current} onValueChange={(value) => setChosen(value as ResultTab)}>
-      <TabsList aria-label="Results">
+      <TabsList aria-label={t("Results")}>
         {tabs.map((tab) => (
           <TabsTrigger key={tab} value={tab}>
-            {TAB_LABEL[tab]}
+            {t(TAB_LABEL[tab])}
           </TabsTrigger>
         ))}
       </TabsList>
@@ -259,7 +285,7 @@ function ResultTabs({
 
       {hasSteps ? (
         <TabsContent value="steps">
-          <h2 className="sr-only">Steps</h2>
+          <h2 className="sr-only">{t("Steps")}</h2>
           <ol>
             {tasks.map((task, index) => (
               <TaskItem key={task.id} task={task} index={index} model={analysis.llm_model} />
@@ -285,22 +311,24 @@ function ResultTabs({
         <TabsContent value="plan" className="grid gap-8 pt-6">
           <section aria-labelledby="plan-heading" className="grid gap-3">
             <h2 id="plan-heading" className="text-md font-semibold text-fg">
-              Plan
+              {t("Plan")}
             </h2>
             <p className="text-sm text-fg-muted">
-              Lines connect each step to the steps it depends on. A step runs only after they
-              succeed.
+              {t(
+                "Lines connect each step to the steps it depends on. A step runs only after they succeed.",
+              )}
             </p>
             <AnalysisPlan tasks={tasks} />
           </section>
           <section aria-labelledby="timeline-heading" className="grid gap-3">
             <h2 id="timeline-heading" className="text-md font-semibold text-fg">
-              Timeline
+              {t("Timeline")}
             </h2>
             {eventsExpired ? (
               <p className="text-sm text-fg-muted">
-                The detailed event log of this analysis was removed after the retention period. Step
-                times come from the saved results.
+                {t(
+                  "The detailed event log of this analysis was removed after the retention period. Step times come from the saved results.",
+                )}
               </p>
             ) : null}
             <ExecutionTimeline tasks={tasks} events={events} />
@@ -312,13 +340,14 @@ function ResultTabs({
 }
 
 export function AnalysisView({ analysisId }: { analysisId: string }) {
+  const { t, fmt } = useI18n();
   const stream = useAnalysisEvents(analysisId);
   // Com os eventos ao vivo funcionando, não precisa consultar a cada 2 s.
   const analysis = useAnalysis(analysisId, { poll: stream.state !== "live" });
 
   if (analysis.isPending) {
     return (
-      <div role="status" aria-label="Loading analysis" className="grid gap-4">
+      <div role="status" aria-label={t("Loading analysis")} className="grid gap-4">
         <Skeleton className="h-4 w-24" />
         <Skeleton className="h-8 w-72" />
         <Skeleton className="h-40" />
@@ -330,11 +359,11 @@ export function AnalysisView({ analysisId }: { analysisId: string }) {
     return missing ? (
       <EmptyState
         headingLevel={1}
-        title="Analysis not found"
-        description="It may belong to a deleted dataset, or the link is wrong."
+        title={t("Analysis not found")}
+        description={t("It may belong to a deleted dataset, or the link is wrong.")}
         action={
           <Button asChild variant="secondary">
-            <Link href="/analyses">All analyses</Link>
+            <Link href="/analyses">{t("All analyses")}</Link>
           </Button>
         }
       />
@@ -362,13 +391,14 @@ export function AnalysisView({ analysisId }: { analysisId: string }) {
           {data.dataset_name}
         </Link>
         <PageHeader
-          title={TYPE_LABEL[data.analysis_type]}
+          title={t(TYPE_LABEL[data.analysis_type])}
           description={
             <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
               <AnalysisStatusBadge status={data.status} />
               <span>
-                {data.project_name}, version {data.dataset_version_number} of the data, started{" "}
-                {formatRelativeTime(data.created_at)}
+                {data.project_name}
+                {t(", version")} {data.dataset_version_number} {t("of the data, started")}{" "}
+                {fmt.formatRelativeTime(data.created_at)}
               </span>
               {active ? <LiveIndicator state={stream.state} /> : null}
             </span>
@@ -380,7 +410,7 @@ export function AnalysisView({ analysisId }: { analysisId: string }) {
               <Button asChild variant="secondary" size="sm">
                 <Link href={`/reports/${data.id}`}>
                   <FileText aria-hidden />
-                  Open report
+                  {t("Open report")}
                 </Link>
               </Button>
             ) : null
@@ -396,7 +426,7 @@ export function AnalysisView({ analysisId }: { analysisId: string }) {
           className="flex items-center gap-3 rounded-xl border border-border bg-surface px-5 py-4"
         >
           <Spinner />
-          <p className="text-fg">Preparing the plan. This page updates by itself.</p>
+          <p className="text-fg">{t("Preparing the plan. This page updates by itself.")}</p>
         </div>
       ) : (
         <ResultTabs
