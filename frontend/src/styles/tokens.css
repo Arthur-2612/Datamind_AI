@@ -4,9 +4,8 @@
  * Components must use these tokens (via Tailwind theme names), never literal colors.
  * Contrast is verified by src/styles/tokens.test.ts.
  *
- * Identidade: um laboratório de medição à noite. O fundo é azul-meia-noite
- * (não um "quase preto"), e o destaque é o âmbar de um mostrador de
- * instrumento: é a cor do que o sistema mediu e do que a pessoa pode fazer.
+ * Identidade: fundo azul-meia-noite e um azul-lavanda de destaque, a cor do
+ * nome "Mind" no logo. É a cor das ações, dos links e do item ativo.
  */
 :root,
 [data-theme="dark"] {
@@ -24,10 +23,10 @@
   --text-muted: #a5acce;
   --text-faint: #8d95bb;
 
-  --primary: #f6b04a;
-  --primary-hover: #ffc26a;
-  --primary-fg: #1a1205;
-  --primary-subtle: #f6b04a1f;
+  --primary: #7c8cff;
+  --primary-hover: #97a4ff;
+  --primary-fg: #0b0f1e;
+  --primary-subtle: #7c8cff26;
 
   --success: #4fd1a5;
   --success-subtle: #4fd1a51f;
@@ -38,16 +37,16 @@
   --danger-subtle: #ff6b851f;
 
   /* Séries dos gráficos, na ordem de uso. */
-  --chart-1: #f6b04a;
-  --chart-2: #5cb8ff;
-  --chart-3: #4fd1a5;
-  --chart-4: #b89cff;
+  --chart-1: #7c8cff;
+  --chart-2: #36d1b0;
+  --chart-3: #f6b04a;
+  --chart-4: #c49bff;
   --chart-5: #ff6b85;
 
   /* Linhas do papel milimetrado das telas de entrada. */
   --grid-line: #1d2442;
 
-  --focus-ring: #f6b04a;
+  --focus-ring: #7c8cff;
   --overlay: #060914cc;
   --shadow-popover: 0 12px 32px -8px #02040bcc, 0 0 0 1px #252d4d;
 }
@@ -67,10 +66,10 @@
   --text-muted: #4f5677;
   --text-faint: #5f6688;
 
-  --primary: #8f5300;
-  --primary-hover: #774500;
+  --primary: #3550d6;
+  --primary-hover: #2a42b8;
   --primary-fg: #ffffff;
-  --primary-subtle: #8f530014;
+  --primary-subtle: #3550d614;
 
   --success: #11744f;
   --success-subtle: #11744f14;
@@ -80,15 +79,15 @@
   --danger-hover: #a51f34;
   --danger-subtle: #c0283f14;
 
-  --chart-1: #a36000;
-  --chart-2: #1f6fc2;
-  --chart-3: #11744f;
+  --chart-1: #3550d6;
+  --chart-2: #0f7a66;
+  --chart-3: #a36000;
   --chart-4: #6e4dce;
   --chart-5: #c0283f;
 
   --grid-line: #e1e4f0;
 
-  --focus-ring: #8f5300;
+  --focus-ring: #3550d6;
   --overlay: #12173166;
   --shadow-popover: 0 12px 32px -10px #1217312e, 0 0 0 1px #dde0ee;
 }

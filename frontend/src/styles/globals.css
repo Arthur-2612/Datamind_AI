@@ -138,7 +138,7 @@
 
 /*
  * O esquema dos agentes nas telas de entrada (pipeline-schematic.tsx): as
- * etapas aparecem, a linha âmbar percorre o caminho uma vez e acende cada
+ * etapas aparecem, a linha de destaque percorre o caminho uma vez e acende cada
  * etapa ao passar. É o único movimento que acontece sem a pessoa pedir.
  */
 .pipeline-node {

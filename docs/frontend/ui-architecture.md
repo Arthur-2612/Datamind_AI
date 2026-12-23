@@ -8,9 +8,12 @@
   navegação previsível. A **única vitrine** são as telas de entrada (login,
   cadastro, senha): lá um título grande e o desenho do fluxo dos agentes
   explicam o produto a quem chega. Dentro do app, as telas continuam sóbrias.
-- Identidade: um laboratório de medição à noite. Fundo azul-meia-noite, âmbar
-  de mostrador para o que o sistema mediu e para as ações, números de medida
-  na fonte de títulos.
+- Identidade: fundo azul-meia-noite e destaque azul-lavanda, a cor do "Mind"
+  no logo. O logo é um "D" cujo lado esquerdo se desfaz em quadradinhos (os
+  dados) com uma linha de gráfico subindo por dentro. Na visão geral, o mesmo
+  "D" aparece grande, como marca d'água, com um arco de luz.
+- Contadores em cartões com ícone colorido; títulos de seção com ícone; menu
+  lateral com o item ativo em pílula preenchida.
 - **Nenhum dado fictício.** Sem dados reais, o componente mostra um estado
   vazio com a próxima ação ("Envie um dataset para começar"), nunca números
   inventados.
@@ -20,7 +23,7 @@
   verdade, e roda uma vez só.
 - Cada tela implementa os estados **loading, empty, success, error e disabled**.
 - Proibido: gradientes chamativos, fundos roxos genéricos, glassmorphism,
-  emojis, ícones decorativos; títulos gigantes e textos de marketing fora das
+  emojis; títulos gigantes e textos de marketing fora das
   telas de entrada.
 
 ## 2. Design tokens
@@ -39,7 +42,7 @@ via `@theme`. Os componentes usam apenas tokens, nunca cores literais.
 | `--border` | `#252D4D` | `#DDE0EE` | Divisórias e contornos |
 | `--text` | `#EEF0FA` | `#121731` | Texto principal |
 | `--text-muted` | `#A5ACCE` | `#4F5677` | Metadados, legendas |
-| `--primary` | `#F6B04A` | `#8F5300` | Ação principal, foco, links, item ativo |
+| `--primary` | `#7C8CFF` | `#3550D6` | Ação principal, foco, links, item ativo |
 | `--success` | `#4FD1A5` | `#11744F` | Concluído |
 | `--warning` | `#FF9466` | `#A8441A` | Aguardando, avisos |
 | `--danger` | `#FF6B85` | `#C0283F` | Erro, ações destrutivas |
