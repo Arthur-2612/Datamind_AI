@@ -228,6 +228,11 @@
             "title": "Id",
             "type": "string"
           },
+          "language": {
+            "enum": ["en", "pt"],
+            "title": "Language",
+            "type": "string"
+          },
           "llm_budget_tokens": {
             "anyOf": [
               {
@@ -361,6 +366,7 @@
           "planner",
           "plan_note",
           "llm_model",
+          "language",
           "error_message",
           "created_at",
           "started_at",
@@ -426,6 +432,11 @@
           "id": {
             "format": "uuid",
             "title": "Id",
+            "type": "string"
+          },
+          "language": {
+            "enum": ["en", "pt"],
+            "title": "Language",
             "type": "string"
           },
           "llm_model": {
@@ -523,6 +534,7 @@
           "planner",
           "plan_note",
           "llm_model",
+          "language",
           "error_message",
           "created_at",
           "started_at",

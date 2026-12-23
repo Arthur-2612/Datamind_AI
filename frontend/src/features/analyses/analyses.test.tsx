@@ -51,6 +51,7 @@ function analysis(overrides: Partial<AnalysisDetail>): AnalysisDetail {
     planner: "template",
     plan_note: null,
     llm_model: null,
+    language: "en",
     error_message: null,
     dataset_id: "d1",
     dataset_name: "vendas.csv",
@@ -170,6 +171,11 @@ describe("AnalysisView", () => {
   it("explains that there is no interpretation without a language model", () => {
     showAnalysis(analysis({ tasks: [task({ result: { facts: [] } })] }));
     expect(screen.getByText(/no written interpretation/)).toBeInTheDocument();
+  });
+
+  it("says when the AI wrote in another language than the screen", () => {
+    showAnalysis(analysis({ llm_model: "gemini-x", language: "pt" }));
+    expect(screen.getByText(/The AI wrote this analysis in Portuguese/)).toBeInTheDocument();
   });
 
   it("offers cancellation while running and waits for the plan", () => {

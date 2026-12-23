@@ -130,7 +130,7 @@ function TaskItem({
 }
 
 function AnalysisSummary({ analysis }: { analysis: AnalysisDetail }) {
-  const { t, fmt } = useI18n();
+  const { t, fmt, locale } = useI18n();
   const done = analysis.tasks.filter((t) => t.status !== "pending" && t.status !== "running");
   return (
     <div className="grid gap-3">
@@ -156,6 +156,14 @@ function AnalysisSummary({ analysis }: { analysis: AnalysisDetail }) {
         </p>
       ) : null}
       {analysis.plan_note ? <Notice tone="info">{analysis.plan_note}</Notice> : null}
+      {/* O texto da IA é escrito uma vez, no idioma do pedido (ADR-0022). */}
+      {analysis.llm_model && analysis.language !== locale ? (
+        <Notice tone="info">
+          {analysis.language === "pt"
+            ? t("The AI wrote this analysis in Portuguese, the language it was requested in.")
+            : t("The AI wrote this analysis in English, the language it was requested in.")}
+        </Notice>
+      ) : null}
       {/* llm_model só é gravado quando o modelo é usado; antes do fim ainda pode chegar. */}
       {!isActive(analysis) && analysis.planner && !analysis.llm_model ? (
         <Notice tone="info">

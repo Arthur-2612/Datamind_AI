@@ -39,19 +39,27 @@ const I18nContext = createContext<I18n>(ENGLISH);
 
 export function LocaleProvider({
   initialLocale,
+  onChange,
   children,
 }: {
   initialLocale: Locale;
+  /** Chamado depois da troca, com o cookie já gravado (ex.: buscar os dados de novo). */
+  onChange?: (locale: Locale) => void;
   children: React.ReactNode;
 }) {
   const [locale, setLocaleState] = useState(initialLocale);
 
-  const setLocale = useCallback((next: Locale) => {
-    setLocaleState(next);
-    document.documentElement.lang = htmlLang(next);
-    // Um ano; o servidor lê o cookie para desenhar a próxima página já no idioma certo.
-    document.cookie = `${LOCALE_COOKIE}=${next}; path=/; max-age=31536000; samesite=lax`;
-  }, []);
+  const setLocale = useCallback(
+    (next: Locale) => {
+      setLocaleState(next);
+      document.documentElement.lang = htmlLang(next);
+      // Um ano. O servidor e a API leem o cookie: a próxima página e os
+      // resultados das análises já chegam no idioma certo.
+      document.cookie = `${LOCALE_COOKIE}=${next}; path=/; max-age=31536000; samesite=lax`;
+      onChange?.(next);
+    },
+    [onChange],
+  );
 
   const value = useMemo<I18n>(
     () => ({

@@ -723,6 +723,10 @@ export const pt = {
   Portuguese: "Português",
   "The language of every screen, date and number in DataMind.":
     "O idioma de todas as telas, datas e números do DataMind.",
+  "The AI wrote this analysis in Portuguese, the language it was requested in.":
+    "A IA escreveu esta análise em português, o idioma em que ela foi pedida.",
+  "The AI wrote this analysis in English, the language it was requested in.":
+    "A IA escreveu esta análise em inglês, o idioma em que ela foi pedida.",
 } as const satisfies Record<string, string>;
 
 export type MessageKey = keyof typeof pt;
