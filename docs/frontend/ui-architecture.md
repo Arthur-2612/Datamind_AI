@@ -98,12 +98,15 @@ tem nome na legenda e a tabela com os dados fica abaixo do gráfico.
 | `/projects`, `/projects/[id]` | Projetos | 2 |
 | `/datasets`, `/datasets/[id]` | Dataset Explorer (preview, schema, perfil, qualidade) | 2 |
 | `/projects/[id]/workspace` | AI Analysis Workspace (chat, contexto, execução) | 5 |
-| `/analyses`, `/analyses/[id]` | Resultados em abas | 5 |
+| `/analyses`, `/analyses/[id]` | Lista com filtros e comparação lado a lado; resultados em abas | 5–6 |
 | `/agents` | Agent Monitoring | 5 |
 | `/models`, `/models/[id]` | Modelos e previsões | 6 |
 | `/reports`, `/reports/[id]` | Relatórios e exportação | 6 |
-| `/history` | Histórico e comparação de análises | 5–6 |
 | `/settings/*` | Perfil, preferências, tema, sessões | 1–2 |
+
+O antigo `/history` foi fundido em `/analyses` (as duas telas mostravam a
+mesma lista) e redireciona para lá. Projetos aparecem em cartões; cada agente
+tem um ícone próprio e uma barra na taxa de sucesso.
 
 ## 5. Componentes
 

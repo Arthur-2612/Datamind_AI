@@ -771,3 +771,16 @@ Registradas na seção "Notas de implementação" da própria ADR: sem `en.ts`
 (o inglês é a chave), tradução dos resultados por modelos de frase em vez
 de campos `key`/`params`, erros traduzidos pela mensagem em vez do código,
 e a coluna `language` para o idioma do texto do LLM.
+
+### Telas revisadas (ADR-0022, item 5)
+
+- "Análises" e "Histórico" mostravam a mesma lista; ficou só **Análises**,
+  com filtros e comparação. `/history` redireciona (308) para `/analyses`.
+- Projetos em cartões clicáveis; agentes com ícone e barra de sucesso.
+- Uma varredura do código achou textos que ainda saíam em inglês (montados
+  com template strings ou escritos direto): títulos dos relatórios,
+  confirmações de exclusão, avisos de envio, cabeçalhos das tabelas dos
+  gráficos e outros. Todos passam por `t()`.
+- Verificado: `lint`, `typecheck`, `format:check`, 239 testes do Vitest,
+  `build` e os 21 testes E2E. O teste E2E de projetos passou a esperar o
+  endereço do projeto, porque o título agora também aparece no cartão.
