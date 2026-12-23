@@ -57,7 +57,9 @@ function DatasetContext({ datasetId }: { datasetId: string }) {
             ].map(([label, value]) => (
               <div key={label} className="grid gap-0.5">
                 <dt className="text-sm text-fg-muted">{label}</dt>
-                <dd className="font-semibold text-fg tabular">{formatInteger(Number(value))}</dd>
+                <dd className="type-display text-md font-semibold text-fg tabular">
+                  {formatInteger(Number(value))}
+                </dd>
               </div>
             ))}
           </dl>

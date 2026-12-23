@@ -8,6 +8,8 @@
  */
 import type { ReactNode } from "react";
 
+import { StatList } from "@/components/ui/stat-list";
+
 import type { ToolResult } from "./api";
 import { ChartView } from "./chart-view";
 import { ResultTable, valueText } from "./result-table";
@@ -30,14 +32,9 @@ export function ToolResultView({
   return (
     <div className="grid gap-5">
       {facts.length > 0 ? (
-        <dl className="flex flex-wrap gap-x-10 gap-y-3">
-          {facts.map((fact) => (
-            <div key={fact.label} className="grid gap-0.5">
-              <dt className="text-sm text-fg-muted">{fact.label}</dt>
-              <dd className="text-lg font-semibold text-fg tabular">{valueText(fact.value)}</dd>
-            </div>
-          ))}
-        </dl>
+        <StatList
+          stats={facts.map((fact) => ({ label: fact.label, value: valueText(fact.value) }))}
+        />
       ) : null}
 
       {charts.length > 0 ? (

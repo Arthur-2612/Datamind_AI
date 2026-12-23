@@ -23,7 +23,7 @@ export function AppSidebar({ collapsed, onCollapsedChange }: AppSidebarProps) {
         collapsed ? "w-14" : "w-60",
       )}
     >
-      <div className={cn("flex h-14 items-center", collapsed ? "justify-center" : "px-4")}>
+      <div className={cn("flex h-16 items-center", collapsed ? "justify-center" : "px-4")}>
         <Link href="/overview" className="rounded-md">
           <Logo collapsed={collapsed} />
         </Link>

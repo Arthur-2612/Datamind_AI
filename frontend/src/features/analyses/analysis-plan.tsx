@@ -33,7 +33,7 @@ export function AnalysisPlan({ tasks }: { tasks: AnalysisTask[] }) {
       aria-label="Plan diagram"
       // tabIndex: quem usa teclado consegue rolar o grafo para os lados.
       tabIndex={0}
-      className="overflow-x-auto rounded-lg border border-border bg-bg-subtle p-4"
+      className="overflow-x-auto rounded-xl border border-border bg-bg-subtle p-4"
     >
       <div className="relative" style={{ width: layout.width, height: layout.height }}>
         <svg

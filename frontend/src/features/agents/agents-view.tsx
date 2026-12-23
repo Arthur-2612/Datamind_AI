@@ -22,7 +22,7 @@ function Metric({ label, value }: { label: string; value: string }) {
   return (
     <div className="grid gap-0.5">
       <dt className="text-sm text-fg-muted">{label}</dt>
-      <dd className="font-semibold text-fg tabular">{value}</dd>
+      <dd className="type-display text-md font-semibold text-fg tabular">{value}</dd>
     </div>
   );
 }
@@ -112,7 +112,7 @@ export function AgentsView() {
       ) : (
         <>
           {stats.data.every((item) => item.tasks_completed + item.tasks_failed === 0) ? (
-            <p className="rounded-lg border border-border bg-surface-raised px-5 py-4 text-fg">
+            <p className="rounded-xl border border-border bg-surface-raised px-5 py-4 text-fg">
               No step has run yet. Start an analysis from a{" "}
               <Link href="/datasets" className="text-primary underline-offset-4 hover:underline">
                 dataset
@@ -120,7 +120,7 @@ export function AgentsView() {
               and the numbers appear here.
             </p>
           ) : null}
-          <ul className="rounded-lg border border-border">
+          <ul className="rounded-xl border border-border bg-surface">
             {stats.data.map((item) => (
               <AgentRow key={item.agent} stats={item} />
             ))}

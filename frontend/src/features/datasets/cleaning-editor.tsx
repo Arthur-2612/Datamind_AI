@@ -58,7 +58,7 @@ export function CleaningEditor({ datasetId, versions, nextNumber, onClose }: Cle
   return (
     <section
       aria-labelledby="cleaning-heading"
-      className="grid gap-5 rounded-lg border border-border p-5"
+      className="grid gap-5 rounded-xl border border-border bg-surface p-5"
     >
       <div className="grid gap-1">
         <h3 id="cleaning-heading" className="font-semibold text-fg">
@@ -226,7 +226,7 @@ function Recipe({
       {problems.length > 0 ? (
         <div
           role="alert"
-          className="flex items-start gap-3 rounded-lg border border-danger/40 bg-danger-subtle px-4 py-3"
+          className="flex items-start gap-3 rounded-xl border border-danger/40 bg-danger-subtle px-4 py-3"
         >
           <CircleAlert aria-hidden className="mt-0.5 size-4 shrink-0 text-danger" />
           <div className="grid gap-1">

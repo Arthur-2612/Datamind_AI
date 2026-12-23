@@ -39,7 +39,7 @@ export function ReportView({ report, model }: { report: Report; model: string | 
       ) : null}
 
       {highlights.length > 0 ? (
-        <dl className="grid overflow-hidden rounded-lg border border-border">
+        <dl className="grid overflow-hidden rounded-xl border border-border bg-surface">
           {highlights.map((item, index) => (
             <div
               key={`${item.task}-${index}`}
@@ -55,7 +55,9 @@ export function ReportView({ report, model }: { report: Report; model: string | 
                 {item.facts.map((fact) => (
                   <span key={fact.label} className="grid gap-0.5">
                     <span className="text-sm text-fg-muted">{fact.label}</span>
-                    <span className="font-semibold text-fg tabular">{valueText(fact.value)}</span>
+                    <span className="type-display text-md font-semibold text-fg tabular">
+                      {valueText(fact.value)}
+                    </span>
                   </span>
                 ))}
               </dd>
@@ -65,7 +67,7 @@ export function ReportView({ report, model }: { report: Report; model: string | 
       ) : null}
 
       {problems.length > 0 ? (
-        <div className="grid gap-2 rounded-lg border border-warning/40 bg-warning-subtle px-5 py-4">
+        <div className="grid gap-2 rounded-xl border border-warning/40 bg-warning-subtle px-5 py-4">
           <p className="flex items-center gap-2 font-medium text-fg">
             <CircleAlert aria-hidden className="size-4 text-warning" />
             Steps without results

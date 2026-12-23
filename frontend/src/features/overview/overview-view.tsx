@@ -10,6 +10,7 @@ import { LoadingState } from "@/components/states/loading-state";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { StatList } from "@/components/ui/stat-list";
 import { useCurrentUser } from "@/features/auth/api";
 import { useOverview } from "@/features/datasets/api";
 import { DatasetList } from "@/features/datasets/dataset-list";
@@ -91,27 +92,20 @@ function WorkspaceSummary() {
   }
 
   const counters = [
-    ["Projects", data.project_count, "/projects"],
-    ["Datasets", data.dataset_count, "/datasets"],
-    ["Ready to explore", data.ready_dataset_count, "/datasets"],
-  ] as const;
+    { label: "Projects", value: formatInteger(data.project_count), href: "/projects" },
+    { label: "Datasets", value: formatInteger(data.dataset_count), href: "/datasets" },
+    {
+      label: "Ready to explore",
+      value: formatInteger(data.ready_dataset_count),
+      href: "/datasets",
+    },
+  ];
 
   return (
     <div className="grid gap-8">
-      <dl className="flex flex-wrap gap-x-12 gap-y-4">
-        {counters.map(([label, value, href]) => (
-          <div key={label} className="grid gap-0.5">
-            <dt className="text-sm text-fg-muted">{label}</dt>
-            <dd className="text-xl font-semibold text-fg tabular">
-              <Link href={href} className="hover:text-primary">
-                {formatInteger(value)}
-              </Link>
-            </dd>
-          </div>
-        ))}
-      </dl>
+      <StatList stats={counters} size="lg" />
       <section aria-labelledby="recent-heading" className="grid gap-3">
-        <h2 id="recent-heading" className="text-md font-semibold text-fg">
+        <h2 id="recent-heading" className="type-display text-lg font-semibold text-fg">
           Recent datasets
         </h2>
         {data.recent_datasets.length === 0 ? (
@@ -141,7 +135,7 @@ export function OverviewView() {
       <WorkspaceSummary />
 
       <section aria-labelledby="workspace-heading" className="grid gap-3">
-        <h2 id="workspace-heading" className="text-md font-semibold text-fg">
+        <h2 id="workspace-heading" className="type-display text-lg font-semibold text-fg">
           Workspace configuration
         </h2>
         {capabilities.isPending ? (

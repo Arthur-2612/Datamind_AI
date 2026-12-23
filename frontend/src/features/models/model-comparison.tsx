@@ -32,7 +32,7 @@ export function ModelComparison({ models }: { models: readonly Model[] }) {
           These models were trained on different data, so their metrics are not directly comparable.
         </p>
       ) : null}
-      <div className="overflow-x-auto rounded-lg border border-border">
+      <div className="overflow-x-auto rounded-xl border border-border bg-surface">
         <Table>
           <TableHeader>
             <TableRow className="hover:bg-transparent">

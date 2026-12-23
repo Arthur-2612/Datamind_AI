@@ -35,7 +35,7 @@ export function numericColumnIndexes(rows: ResultValue[][], columnCount: number)
 export function ResultTable({ columns, rows }: { columns: string[]; rows: ResultValue[][] }) {
   const numeric = numericColumnIndexes(rows, columns.length);
   return (
-    <div className="overflow-x-auto rounded-lg border border-border">
+    <div className="overflow-x-auto rounded-xl border border-border bg-surface">
       <Table>
         <TableHeader>
           <TableRow className="hover:bg-transparent">

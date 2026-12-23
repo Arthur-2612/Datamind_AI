@@ -2,14 +2,14 @@ import { cn } from "@/lib/cn";
 
 export function Table({ className, ...props }: React.ComponentProps<"table">) {
   return (
-    <div className="relative w-full overflow-x-auto rounded-lg border border-border">
+    <div className="relative w-full overflow-x-auto rounded-xl border border-border bg-surface">
       <table className={cn("w-full caption-bottom text-base", className)} {...props} />
     </div>
   );
 }
 
 export function TableHeader({ className, ...props }: React.ComponentProps<"thead">) {
-  return <thead className={cn("bg-bg-subtle", className)} {...props} />;
+  return <thead className={cn("bg-bg-subtle/60", className)} {...props} />;
 }
 
 export function TableBody({ className, ...props }: React.ComponentProps<"tbody">) {
@@ -33,7 +33,7 @@ export function TableHead({ className, ...props }: React.ComponentProps<"th">) {
     <th
       scope="col"
       className={cn(
-        "h-9 px-3 text-left align-middle text-sm font-medium whitespace-nowrap text-fg-muted",
+        "h-10 px-4 text-left align-middle text-xs font-medium whitespace-nowrap text-fg-muted",
         className,
       )}
       {...props}
@@ -42,7 +42,7 @@ export function TableHead({ className, ...props }: React.ComponentProps<"th">) {
 }
 
 export function TableCell({ className, ...props }: React.ComponentProps<"td">) {
-  return <td className={cn("h-10 px-3 align-middle", className)} {...props} />;
+  return <td className={cn("h-12 px-4 align-middle", className)} {...props} />;
 }
 
 export function TableCaption({ className, ...props }: React.ComponentProps<"caption">) {

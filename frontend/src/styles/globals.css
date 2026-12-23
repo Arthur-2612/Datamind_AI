@@ -6,6 +6,8 @@
 @theme inline {
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  /* Títulos e números em destaque: uma grotesca com personalidade. */
+  --font-display: "Bricolage Grotesque Variable", var(--font-geist-sans), ui-sans-serif, sans-serif;
 
   --color-bg: var(--bg);
   --color-bg-subtle: var(--bg-subtle);
@@ -30,12 +32,13 @@
   --color-danger-subtle: var(--danger-subtle);
   --color-focus: var(--focus-ring);
   --color-overlay: var(--overlay);
+  --color-grid-line: var(--grid-line);
 
   --shadow-popover: var(--shadow-popover);
 }
 
 @theme {
-  /* Type scale (px): 12 · 13 · 14 body · 16 · 20 · 24 */
+  /* Type scale (px): 12, 13, 14 (body), 16, 20, 24, 30, 44, 60 */
   --text-xs: 0.75rem;
   --text-xs--line-height: 1rem;
   --text-sm: 0.8125rem;
@@ -48,10 +51,18 @@
   --text-lg--line-height: 1.75rem;
   --text-xl: 1.5rem;
   --text-xl--line-height: 2rem;
+  --text-2xl: 1.875rem;
+  --text-2xl--line-height: 2.25rem;
+  --text-3xl: 2.75rem;
+  --text-3xl--line-height: 3rem;
+  --text-4xl: 3.75rem;
+  --text-4xl--line-height: 3.875rem;
 
   --radius-sm: 4px;
   --radius-md: 6px;
   --radius-lg: 8px;
+  /* Painéis (tabelas, cartões) são um degrau mais redondos que os controles. */
+  --radius-xl: 12px;
 
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
 }
@@ -95,6 +106,21 @@
 
 @utility tabular {
   font-variant-numeric: tabular-nums;
+}
+
+/* Títulos e números de medida. O eixo "opsz" ajusta o desenho ao tamanho. */
+@utility type-display {
+  font-family: var(--font-display);
+  font-optical-sizing: auto;
+  letter-spacing: -0.02em;
+}
+
+/* Papel milimetrado: uma linha fina a cada 24px. */
+@utility graph-paper {
+  background-image:
+    linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+  background-size: 24px 24px;
 }
 
 @keyframes fade-in {
