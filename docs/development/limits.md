@@ -41,6 +41,7 @@ falha do cache não pode impedir todo mundo de usar o sistema.
 | Variável                      | Padrão  | Por quê                                                                                                       |
 | ----------------------------- | ------- | ------------------------------------------------------------------------------------------------------------- |
 | `LLM_MAX_TOKENS_PER_ANALYSIS` | 200 000 | Orçamento de tokens de uma análise. Ao acabar, o resto roda sem LLM. Só conta tokens que o provedor informou. |
+| `LLM_REQUESTS_PER_MINUTE`     | vazio   | Pedidos ao modelo por minuto, no servidor inteiro. Acima disso as chamadas esperam a vez. Use 5 no plano gratuito do Gemini. Uma recusa 429 é repetida até 2 vezes, após o tempo que o provedor indicar (no máximo 60 s). |
 | `LLM_PRICES`                  | `{}`    | Preço por modelo (dólares por milhão de tokens) para o custo estimado.                                        |
 
 ### Ferramentas pesadas (processo filho, ADR-0016)

@@ -139,6 +139,9 @@ class Settings(BaseSettings):
     # {"gemini-2.5-flash": {"input": 0.30, "output": 2.50}}. Sem preço, o
     # custo aparece como "não disponível".
     llm_prices: Annotated[dict[str, LlmPrice], NoDecode] = Field(default_factory=dict)
+    # Máximo de pedidos ao modelo por minuto, para todo o servidor. Vazio: sem
+    # limite. O plano gratuito do Gemini aceita 5; acima disso ele recusa (429).
+    llm_requests_per_minute: int | None = Field(default=None, ge=1)
     gemini_api_key: SecretStr | None = None
     anthropic_api_key: SecretStr | None = None
 
@@ -157,7 +160,8 @@ class Settings(BaseSettings):
             return json.loads(value) if value.strip() else {}
         return value
 
-    @field_validator("llm_default_model", mode="before")
+    # No .env, "LLM_DEFAULT_MODEL=" e "LLM_REQUESTS_PER_MINUTE=" vazios valem "não definido".
+    @field_validator("llm_default_model", "llm_requests_per_minute", mode="before")
     @classmethod
     def _empty_model_is_none(cls, value: object) -> object:
         if isinstance(value, str) and not value.strip():

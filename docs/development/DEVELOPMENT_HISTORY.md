@@ -791,3 +791,20 @@ e a coluna `language` para o idioma do texto do LLM.
   rótulos "análise de dataset", dicas do histograma), e os eixos dos
   gráficos usam a vírgula decimal em português. Verificado: 239 testes do
   Vitest, `lint`, `typecheck`, `build` e os 21 testes E2E.
+
+## Limite de pedidos do provedor de LLM (erro 429)
+
+Com a chave gratuita do Gemini (5 pedidos por minuto), uma análise estourava
+o limite: o provedor respondia 429 `RESOURCE_EXHAUSTED` e os passos ficavam
+sem explicação escrita. Os resultados calculados não eram afetados.
+
+- `LLM_REQUESTS_PER_MINUTE` (vazio = sem limite): as chamadas ao modelo
+  esperam a vez numa janela de 60 segundos, no servidor inteiro
+  (`app/analysis/pacing.py`). Com o Gemini gratuito, use 5.
+- Uma recusa 429 é repetida até 2 vezes, depois do tempo que o provedor
+  sugere (no máximo 60 s). Outros erros não são repetidos.
+- Correção: a conferência de números das explicações de cada passo não
+  recebia o idioma, então uma explicação em português com decimais
+  (`19,15`) era descartada por engano.
+- Verificado: 412 testes do backend (7 novos de ritmo e repetição, 1 de
+  integração que falha sem a correção do idioma), `ruff` e `mypy` limpos.

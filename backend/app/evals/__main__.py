@@ -35,10 +35,11 @@ def _build_llm() -> AnalysisLlm:
     # Importado só aqui: o modo template não precisa carregar o ADK.
     from app.analysis.agents import AdkAnalysisLlm, resolve_model
 
-    model = resolve_model(get_settings())
+    settings = get_settings()
+    model = resolve_model(settings)
     if model is None:
         raise SystemExit(NO_LLM)
-    return AdkAnalysisLlm(model)
+    return AdkAnalysisLlm(model, requests_per_minute=settings.llm_requests_per_minute)
 
 
 async def _run(version: str, planner: str, case_id: str | None) -> list[CaseResult]:

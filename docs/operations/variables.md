@@ -82,7 +82,7 @@ limites (a resposta é `429` com o tempo de espera). Detalhes em
   `SMTP_FROM`, `SMTP_STARTTLS`): sem `SMTP_HOST`, a recuperação de senha
   fica desligada e a tela avisa.
 - **LLM** (`LLM_DEFAULT_MODEL` com `GEMINI_API_KEY` ou `ANTHROPIC_API_KEY`;
-  `LLM_MAX_TOKENS_PER_ANALYSIS`; `LLM_PRICES`): sem modelo e chave, as
+  `LLM_MAX_TOKENS_PER_ANALYSIS`; `LLM_REQUESTS_PER_MINUTE`; `LLM_PRICES`): sem modelo e chave, as
   análises usam o planejador por regras. Os números são sempre calculados
   pelas ferramentas Python, com ou sem LLM.
 - **Telemetria** (`OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_SERVICE_NAME`):

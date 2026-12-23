@@ -124,7 +124,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.storage = LocalStorage(settings.storage_root)
     # LLM para planejar e explicar análises; None quando não há modelo e chave.
     model = resolve_model(settings)
-    app.state.analysis_llm = AdkAnalysisLlm(model) if model is not None else None
+    app.state.analysis_llm = (
+        AdkAnalysisLlm(model, requests_per_minute=settings.llm_requests_per_minute)
+        if model is not None
+        else None
+    )
     health_checks: dict[str, HealthCheck] = {"database": check_database, "redis": check_redis}
     app.state.health_checks = health_checks
 
