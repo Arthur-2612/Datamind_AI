@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { describeError } from "@/components/states/error-state";
 import { useLogout, type User } from "@/features/auth/api";
+import { useI18n } from "@/i18n";
 
 export function initials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -24,6 +25,7 @@ export function initials(name: string): string {
 }
 
 export function AccountMenu({ user }: { user: User }) {
+  const { t } = useI18n();
   const router = useRouter();
   const logout = useLogout();
 
@@ -32,7 +34,7 @@ export function AccountMenu({ user }: { user: User }) {
       await logout.mutateAsync();
       router.replace("/login");
     } catch (error) {
-      toast.error("Sign out failed", { description: describeError(error) });
+      toast.error(t("Sign out failed"), { description: describeError(error, t) });
     }
   }
 
@@ -42,7 +44,9 @@ export function AccountMenu({ user }: { user: User }) {
         {/* As iniciais são só visuais; o leitor de tela ouve o texto escondido.
             Assim o nome acessível e o texto visível não se contradizem. */}
         <span aria-hidden>{initials(user.name)}</span>
-        <span className="sr-only">Account menu for {user.name}</span>
+        <span className="sr-only">
+          {t("Account menu for")} {user.name}
+        </span>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-60">
         <DropdownMenuLabel className="grid gap-0.5">
@@ -53,12 +57,12 @@ export function AccountMenu({ user }: { user: User }) {
         <DropdownMenuItem asChild>
           <Link href="/settings">
             <Settings aria-hidden />
-            Settings
+            {t("Settings")}
           </Link>
         </DropdownMenuItem>
         <DropdownMenuItem onSelect={signOut} disabled={logout.isPending}>
           <LogOut aria-hidden />
-          Sign out
+          {t("Sign out")}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

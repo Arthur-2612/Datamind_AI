@@ -13,17 +13,18 @@ import { LoadingState } from "@/components/states/loading-state";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
-import { formatInteger, formatRelativeTime } from "@/lib/format";
 
 import { currentVersion, useDatasetVersions, type DatasetVersion } from "./api";
 import { describeChanges, describeStep, readyVersions } from "./cleaning";
 import { CleaningEditor } from "./cleaning-editor";
+import { useI18n } from "@/i18n";
 
 export function VersionsPanel({ datasetId }: { datasetId: string }) {
+  const { t } = useI18n();
   const versions = useDatasetVersions(datasetId);
   const [editing, setEditing] = useState(false);
 
-  if (versions.isPending) return <LoadingState label="Loading versions" rows={3} />;
+  if (versions.isPending) return <LoadingState label={t("Loading versions")} rows={3} />;
   if (versions.isError) {
     return (
       <ErrorState
@@ -35,7 +36,9 @@ export function VersionsPanel({ datasetId }: { datasetId: string }) {
   }
   const items = versions.data;
   if (items.length === 0) {
-    return <EmptyState title="No versions yet" description="The file is still being read." />;
+    return (
+      <EmptyState title={t("No versions yet")} description={t("The file is still being read.")} />
+    );
   }
 
   const current = currentVersion(items);
@@ -55,17 +58,17 @@ export function VersionsPanel({ datasetId }: { datasetId: string }) {
         <div className="flex flex-wrap items-center gap-3">
           <Button onClick={() => setEditing(true)} disabled={running}>
             <Sparkles aria-hidden />
-            Clean data
+            {t("Clean data")}
           </Button>
           <p className="text-sm text-fg-muted">
             {running
               ? "A cleaning is running. You can start another when it finishes."
-              : "Cleaning creates a new version; earlier versions stay available."}
+              : t("Cleaning creates a new version; earlier versions stay available.")}
           </p>
         </div>
       )}
       <ol
-        aria-label="Dataset versions"
+        aria-label={t("Dataset versions")}
         className="divide-y divide-border rounded-xl border border-border bg-surface"
       >
         {items.map((version) => (
@@ -77,34 +80,38 @@ export function VersionsPanel({ datasetId }: { datasetId: string }) {
 }
 
 function VersionItem({ version, current }: { version: DatasetVersion; current: boolean }) {
+  const { t, fmt } = useI18n();
   return (
     <li className="grid gap-2 px-4 py-3">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <h3 className="font-medium text-fg">Version {version.version_number}</h3>
-        {current ? <Badge tone="info">Current</Badge> : null}
+        <h3 className="font-medium text-fg">
+          {t("Version")} {version.version_number}
+        </h3>
+        {current ? <Badge tone="info">{t("Current")}</Badge> : null}
         {version.status === "processing" ? (
           <Badge tone="neutral">
             <Spinner />
-            Cleaning
+            {t("Cleaning")}
           </Badge>
         ) : null}
-        {version.status === "failed" ? <Badge tone="danger">Failed</Badge> : null}
+        {version.status === "failed" ? <Badge tone="danger">{t("Failed")}</Badge> : null}
         <span className="text-sm text-fg-muted">
           {version.base_version === null
-            ? "From the uploaded file"
-            : `Cleaned from version ${version.base_version}`}
-          , {formatRelativeTime(version.created_at)}
+            ? t("From the uploaded file")
+            : t("Cleaned from version {base_version}", { base_version: version.base_version })}
+          , {fmt.formatRelativeTime(version.created_at)}
         </span>
       </div>
       {version.row_count !== null && version.column_count !== null ? (
         <p className="text-sm text-fg-muted tabular">
-          {formatInteger(version.row_count)} rows, {formatInteger(version.column_count)} columns
+          {fmt.formatInteger(version.row_count)} {t("rows,")}{" "}
+          {fmt.formatInteger(version.column_count)} {t("columns")}
         </p>
       ) : null}
       {version.status === "failed" ? (
         <p className="flex items-start gap-2 text-sm text-danger">
           <CircleAlert aria-hidden className="mt-0.5 size-4 shrink-0" />
-          {version.error_message ?? "No reason was recorded."}
+          {version.error_message ?? t("No reason was recorded.")}
         </p>
       ) : null}
       {version.operations.length > 0 ? (
@@ -113,9 +120,11 @@ function VersionItem({ version, current }: { version: DatasetVersion; current: b
             const result = version.results[i];
             return (
               <li key={i} className="text-fg">
-                {describeStep(step)}
+                {describeStep(step, { t, fmt })}
                 {result ? (
-                  <span className="text-fg-muted">: {describeChanges(result.changes)}</span>
+                  <span className="text-fg-muted">
+                    : {describeChanges(result.changes, { t, fmt })}
+                  </span>
                 ) : null}
               </li>
             );

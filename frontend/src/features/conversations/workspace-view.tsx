@@ -26,7 +26,6 @@ import { Spinner } from "@/components/ui/spinner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useDatasets, type Dataset } from "@/features/datasets/api";
 import { useProject } from "@/features/projects/api";
-import { formatRelativeTime } from "@/lib/format";
 import { useMediaQuery } from "@/lib/use-media-query";
 import { ApiError } from "@/services/api-client";
 
@@ -43,6 +42,7 @@ import {
 import { Composer } from "./composer";
 import { ContextPane } from "./context-pane";
 import { ExecutionPane } from "./execution-pane";
+import { useI18n } from "@/i18n";
 
 type Area = "chat" | "dataset" | "execution";
 
@@ -55,6 +55,7 @@ function Thread({
   selectedAnalysis: string | null;
   onShowSteps: (analysisId: string) => void;
 }) {
+  const { t, fmt } = useI18n();
   const list = useRef<HTMLOListElement>(null);
   const count = conversation.messages.length;
 
@@ -67,20 +68,24 @@ function Thread({
     return (
       <EmptyState
         icon={MessagesSquare}
-        title="Ask about a dataset"
-        description="Each message runs an analysis. Its results come back here, computed by Python and checked before they are shown."
+        title={t("Ask about a dataset")}
+        description={t(
+          "Each message runs an analysis. Its results come back here, computed by Python and checked before they are shown.",
+        )}
       />
     );
   }
   return (
-    <ol ref={list} aria-label="Messages" className="grid gap-6">
+    <ol ref={list} aria-label={t("Messages")} className="grid gap-6">
       {conversation.messages.map((message) => (
         <li key={message.id} className="grid gap-3">
           <div className="grid justify-items-end gap-1">
             <p className="max-w-[60ch] rounded-lg bg-primary-subtle px-4 py-2.5 whitespace-pre-line text-fg">
               {message.content}
             </p>
-            <span className="text-sm text-fg-muted">{formatRelativeTime(message.created_at)}</span>
+            <span className="text-sm text-fg-muted">
+              {fmt.formatRelativeTime(message.created_at)}
+            </span>
           </div>
           {message.analysis_id ? (
             <AnalysisReply
@@ -89,7 +94,9 @@ function Thread({
               onShowSteps={() => onShowSteps(message.analysis_id as string)}
             />
           ) : (
-            <p className="text-sm text-fg-muted">The analysis for this message was deleted.</p>
+            <p className="text-sm text-fg-muted">
+              {t("The analysis for this message was deleted.")}
+            </p>
           )}
         </li>
       ))}
@@ -110,12 +117,13 @@ function ConversationPicker({
   onCreate: () => void;
   creating: boolean;
 }) {
+  const { t } = useI18n();
   return (
     <div className="flex flex-wrap items-end gap-3">
       {conversations.length > 0 ? (
         <div className="grid min-w-0 flex-1 basis-64 gap-1.5">
           <label htmlFor="conversation" className="text-sm font-medium text-fg">
-            Conversation
+            {t("Conversation")}
           </label>
           <Select
             id="conversation"
@@ -132,7 +140,7 @@ function ConversationPicker({
       ) : null}
       <Button variant="secondary" onClick={onCreate} disabled={creating}>
         {creating ? <Spinner /> : <MessageSquarePlus aria-hidden />}
-        New conversation
+        {t("New conversation")}
       </Button>
     </div>
   );
@@ -157,6 +165,7 @@ function Chat({
   conversationId: string | null;
   onConversationChange: (id: string) => void;
 }) {
+  const { t } = useI18n();
   const conversations = useConversations(projectId);
   const conversation = useConversation(conversationId);
   const create = useCreateConversation(projectId);
@@ -184,7 +193,7 @@ function Chat({
     }
   }
 
-  if (conversations.isPending) return <LoadingState label="Loading conversations" rows={3} />;
+  if (conversations.isPending) return <LoadingState label={t("Loading conversations")} rows={3} />;
   if (conversations.isError) {
     return (
       <ErrorState
@@ -206,18 +215,20 @@ function Chat({
       />
       {create.isError && !send.isPending ? (
         <p role="alert" className="text-sm text-danger">
-          The conversation could not be created. Try again.
+          {t("The conversation could not be created. Try again.")}
         </p>
       ) : null}
 
       {conversationId === null ? (
         <EmptyState
           icon={MessagesSquare}
-          title="Ask about a dataset"
-          description="Each message runs an analysis. Its results come back here, computed by Python and checked before they are shown."
+          title={t("Ask about a dataset")}
+          description={t(
+            "Each message runs an analysis. Its results come back here, computed by Python and checked before they are shown.",
+          )}
         />
       ) : conversation.isPending ? (
-        <LoadingState label="Loading messages" rows={2} />
+        <LoadingState label={t("Loading messages")} rows={2} />
       ) : conversation.isError ? (
         <ErrorState
           error={conversation.error}
@@ -245,6 +256,7 @@ function Chat({
 }
 
 function Workspace({ projectId, datasets }: { projectId: string; datasets: Dataset[] }) {
+  const { t } = useI18n();
   const wide = useMediaQuery("(min-width: 64rem)");
   const [area, setArea] = useState<Area>("chat");
   const [chosenConversation, setChosenConversation] = useState<string | null>(null);
@@ -297,10 +309,10 @@ function Workspace({ projectId, datasets }: { projectId: string; datasets: Datas
   if (!wide) {
     return (
       <Tabs value={area} onValueChange={(value) => setArea(value as Area)}>
-        <TabsList aria-label="Workspace areas">
-          <TabsTrigger value="chat">Chat</TabsTrigger>
-          <TabsTrigger value="dataset">Dataset</TabsTrigger>
-          <TabsTrigger value="execution">Execution</TabsTrigger>
+        <TabsList aria-label={t("Workspace areas")}>
+          <TabsTrigger value="chat">{t("Chat")}</TabsTrigger>
+          <TabsTrigger value="dataset">{t("Dataset")}</TabsTrigger>
+          <TabsTrigger value="execution">{t("Execution")}</TabsTrigger>
         </TabsList>
         <TabsContent value="chat">{chat}</TabsContent>
         <TabsContent value="dataset">{context}</TabsContent>
@@ -313,20 +325,20 @@ function Workspace({ projectId, datasets }: { projectId: string; datasets: Datas
     <div className="grid grid-cols-[minmax(0,1fr)_20rem] items-start gap-8 xl:grid-cols-[minmax(0,1fr)_22rem]">
       <section aria-labelledby="chat-heading" className="grid gap-4">
         <h2 id="chat-heading" className="sr-only">
-          Chat
+          {t("Chat")}
         </h2>
         {chat}
       </section>
       <div className="sticky top-6 grid max-h-[calc(100dvh-3rem)] gap-8 overflow-y-auto border-l border-border pl-8">
         <section aria-labelledby="execution-heading" className="grid gap-3">
           <h2 id="execution-heading" className="text-md font-semibold text-fg">
-            Execution
+            {t("Execution")}
           </h2>
           {execution}
         </section>
         <section aria-labelledby="dataset-heading" className="grid gap-3">
           <h2 id="dataset-heading" className="text-md font-semibold text-fg">
-            Dataset
+            {t("Dataset")}
           </h2>
           {context}
         </section>
@@ -336,12 +348,13 @@ function Workspace({ projectId, datasets }: { projectId: string; datasets: Datas
 }
 
 export function WorkspaceView({ projectId }: { projectId: string }) {
+  const { t } = useI18n();
   const project = useProject(projectId);
   const datasets = useDatasets(projectId);
 
   if (project.isPending) {
     return (
-      <div role="status" aria-label="Loading workspace" className="grid gap-4">
+      <div role="status" aria-label={t("Loading workspace")} className="grid gap-4">
         <Skeleton className="h-4 w-24" />
         <Skeleton className="h-8 w-64" />
         <Skeleton className="h-40" />
@@ -353,11 +366,11 @@ export function WorkspaceView({ projectId }: { projectId: string }) {
     return missing ? (
       <EmptyState
         headingLevel={1}
-        title="Project not found"
-        description="It may have been deleted, or the link is wrong."
+        title={t("Project not found")}
+        description={t("It may have been deleted, or the link is wrong.")}
         action={
           <Button asChild variant="secondary">
-            <Link href="/projects">All projects</Link>
+            <Link href="/projects">{t("All projects")}</Link>
           </Button>
         }
       />
@@ -383,13 +396,15 @@ export function WorkspaceView({ projectId }: { projectId: string }) {
           {project.data.name}
         </Link>
         <PageHeader
-          title="Workspace"
-          description="Ask questions about this project's datasets and follow each analysis as it runs."
+          title={t("Workspace")}
+          description={t(
+            "Ask questions about this project's datasets and follow each analysis as it runs.",
+          )}
         />
       </div>
 
       {datasets.isPending ? (
-        <LoadingState label="Loading datasets" rows={3} />
+        <LoadingState label={t("Loading datasets")} rows={3} />
       ) : datasets.isError ? (
         <ErrorState
           error={datasets.error}
@@ -399,15 +414,19 @@ export function WorkspaceView({ projectId }: { projectId: string }) {
       ) : readyDatasets.length === 0 ? (
         <EmptyState
           icon={Database}
-          title="No dataset is ready yet"
+          title={t("No dataset is ready yet")}
           description={
             datasets.data.length > 0
-              ? "The datasets of this project are still being processed or failed. The workspace opens once one is ready."
-              : "Upload a file to this project first. Once DataMind has profiled it, you can ask about it here."
+              ? t(
+                  "The datasets of this project are still being processed or failed. The workspace opens once one is ready.",
+                )
+              : t(
+                  "Upload a file to this project first. Once DataMind has profiled it, you can ask about it here.",
+                )
           }
           action={
             <Button asChild>
-              <Link href={`/projects/${projectId}`}>Go to the project</Link>
+              <Link href={`/projects/${projectId}`}>{t("Go to the project")}</Link>
             </Button>
           }
         />

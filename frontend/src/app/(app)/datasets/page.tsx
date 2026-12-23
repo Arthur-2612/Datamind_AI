@@ -1,8 +1,12 @@
 import type { Metadata } from "next";
 
+import { pageMetadata } from "@/i18n/server";
+
 import { DatasetsView } from "@/features/datasets/datasets-view";
 
-export const metadata: Metadata = { title: "Datasets" };
+export function generateMetadata(): Promise<Metadata> {
+  return pageMetadata("Datasets");
+}
 
 export default function DatasetsPage() {
   return <DatasetsView />;

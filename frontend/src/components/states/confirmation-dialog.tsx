@@ -12,6 +12,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { useI18n } from "@/i18n";
 
 interface ConfirmationDialogProps {
   open: boolean;
@@ -34,11 +35,12 @@ export function ConfirmationDialog({
   title,
   description,
   confirmLabel,
-  cancelLabel = "Cancel",
+  cancelLabel,
   destructive = false,
   onConfirm,
   children,
 }: ConfirmationDialogProps) {
+  const { t } = useI18n();
   const [pending, setPending] = useState(false);
 
   async function handleConfirm() {
@@ -64,7 +66,7 @@ export function ConfirmationDialog({
         <DialogFooter>
           <DialogClose asChild>
             <Button variant="secondary" disabled={pending}>
-              {cancelLabel}
+              {cancelLabel ?? t("Cancel")}
             </Button>
           </DialogClose>
           <Button

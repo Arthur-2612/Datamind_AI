@@ -15,6 +15,7 @@ import { isActive, useAnalysis } from "@/features/analyses/api";
 import { AnalysisStatusBadge, TYPE_LABEL } from "@/features/analyses/labels";
 import { valueText } from "@/features/analyses/result-table";
 import { cn } from "@/lib/cn";
+import { useI18n } from "@/i18n";
 
 const MAX_FACTS = 4;
 
@@ -27,13 +28,15 @@ export function AnalysisReply({
   selected: boolean;
   onShowSteps: () => void;
 }) {
+  const i18n = useI18n();
+  const { t } = i18n;
   const analysis = useAnalysis(analysisId);
 
   if (analysis.isPending) return <Skeleton className="h-24" />;
   if (analysis.isError) {
     return (
       <p className="rounded-xl border border-border bg-surface px-4 py-3 text-sm text-fg-muted">
-        The analysis for this message could not be loaded.
+        {t("The analysis for this message could not be loaded.")}
       </p>
     );
   }
@@ -50,7 +53,7 @@ export function AnalysisReply({
 
   return (
     <article
-      aria-label={`${TYPE_LABEL[data.analysis_type]} of ${data.dataset_name}`}
+      aria-label={`${t(TYPE_LABEL[data.analysis_type])} of ${data.dataset_name}`}
       className={cn(
         "grid gap-3 rounded-lg border bg-surface px-4 py-4",
         selected ? "border-primary" : "border-border",
@@ -58,18 +61,21 @@ export function AnalysisReply({
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="font-medium text-fg">
-          {TYPE_LABEL[data.analysis_type]}
-          <span className="font-normal text-fg-muted"> of {data.dataset_name}</span>
+          {t(TYPE_LABEL[data.analysis_type])}
+          <span className="font-normal text-fg-muted">
+            {" "}
+            {t("of")} {data.dataset_name}
+          </span>
         </p>
         <AnalysisStatusBadge status={data.status} />
       </div>
 
       {data.tasks.length > 0 ? (
         <p className="text-sm text-fg-muted tabular">
-          {finished.length} of {data.tasks.length} steps finished
+          {finished.length} {t("of")} {data.tasks.length} {t("steps finished")}
         </p>
       ) : isActive(data) ? (
-        <p className="text-sm text-fg-muted">Preparing the plan…</p>
+        <p className="text-sm text-fg-muted">{t("Preparing the plan…")}</p>
       ) : null}
 
       {data.status === "failed" && data.error_message ? (
@@ -86,7 +92,7 @@ export function AnalysisReply({
             <div key={`${fact.label}-${index}`} className="grid gap-0.5">
               <dt className="text-sm text-fg-muted">{fact.label}</dt>
               <dd className="type-display text-md font-semibold text-fg tabular">
-                {valueText(fact.value)}
+                {valueText(fact.value, i18n)}
               </dd>
             </div>
           ))}
@@ -96,10 +102,10 @@ export function AnalysisReply({
       <div className="flex flex-wrap gap-2">
         <Button size="sm" variant="secondary" onClick={onShowSteps} aria-pressed={selected}>
           <ListTree aria-hidden />
-          Show steps
+          {t("Show steps")}
         </Button>
         <Button size="sm" variant="ghost" asChild>
-          <Link href={`/analyses/${data.id}`}>Open full analysis</Link>
+          <Link href={`/analyses/${data.id}`}>{t("Open full analysis")}</Link>
         </Button>
       </div>
     </article>

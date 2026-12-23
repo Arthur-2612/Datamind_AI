@@ -27,13 +27,14 @@ import { useOverview } from "@/features/datasets/api";
 import { DatasetList } from "@/features/datasets/dataset-list";
 import { useCapabilities, type Capabilities } from "@/features/system/capabilities";
 import { cn } from "@/lib/cn";
-import { formatBytes, formatInteger } from "@/lib/format";
+import { useI18n } from "@/i18n";
 
 /**
  * Cabeçalho de boas-vindas. À direita, o "D" do logo em tamanho grande e um
  * arco de luz servem só de cenário (aria-hidden): não carregam informação.
  */
 function Hero({ firstName }: { firstName?: string }) {
+  const { t } = useI18n();
   return (
     <div className="relative -mx-4 -mt-8 overflow-hidden px-4 pt-8 pb-2 md:-mx-10 md:-mt-10 md:flex md:min-h-44 md:items-center md:px-10 md:pt-6 md:pb-0">
       <div
@@ -68,13 +69,13 @@ function Hero({ firstName }: { firstName?: string }) {
         <h1 className="type-display text-3xl font-bold text-fg">
           {firstName ? (
             <>
-              Welcome, <span className="text-primary">{firstName}</span>
+              {t("Welcome,")} <span className="text-primary">{firstName}</span>
             </>
           ) : (
-            "Overview"
+            t("Overview")
           )}
         </h1>
-        <p className="text-md text-fg-muted">Your workspace at a glance.</p>
+        <p className="text-md text-fg-muted">{t("Your workspace at a glance.")}</p>
       </div>
     </div>
   );
@@ -161,34 +162,39 @@ function StatusRow({ label, children }: { label: string; children: React.ReactNo
 }
 
 function WorkspaceStatus({ data }: { data: Capabilities }) {
+  const { t, fmt } = useI18n();
   return (
     <dl className="divide-y divide-border rounded-xl border border-border bg-surface">
-      <StatusRow label="Analysis planning">
+      <StatusRow label={t("Analysis planning")}>
         {data.llm_configured ? (
-          <Badge tone="success">Language model connected</Badge>
+          <Badge tone="success">{t("Language model connected")}</Badge>
         ) : (
           <div className="grid gap-1.5">
             <Badge tone="info" className="justify-self-start">
-              Rule-based planner
+              {t("Rule-based planner")}
             </Badge>
             <span className="text-fg-muted">
-              No language model API key is configured. Analyses use fixed plans and template-based
-              summaries, and every calculation still runs normally.
+              {t(
+                "No language model API key is configured. Analyses use fixed plans and template-based summaries, and every calculation still runs normally.",
+              )}
             </span>
           </div>
         )}
       </StatusRow>
-      <StatusRow label="Upload limit">
+      <StatusRow label={t("Upload limit")}>
         <span className="tabular">
-          {formatBytes(data.upload.max_bytes)} per file, up to {formatInteger(data.upload.max_rows)}{" "}
-          rows and {formatInteger(data.upload.max_columns)} columns
+          {fmt.formatBytes(data.upload.max_bytes)} {t("per file, up to")}{" "}
+          {fmt.formatInteger(data.upload.max_rows)} {t("rows and")}{" "}
+          {fmt.formatInteger(data.upload.max_columns)} {t("columns")}
         </span>
       </StatusRow>
-      <StatusRow label="Accepted formats">
+      <StatusRow label={t("Accepted formats")}>
         {data.upload.formats.map((f) => f.toUpperCase()).join(", ")}
       </StatusRow>
-      <StatusRow label="Password recovery by email">
-        {data.auth.password_recovery_available ? "Available" : "Not configured on this server"}
+      <StatusRow label={t("Password recovery by email")}>
+        {data.auth.password_recovery_available
+          ? t("Available")
+          : t("Not configured on this server")}
       </StatusRow>
     </dl>
   );
@@ -196,15 +202,16 @@ function WorkspaceStatus({ data }: { data: Capabilities }) {
 
 /** As cinco análises mais recentes, de qualquer projeto. */
 function RecentAnalyses() {
+  const { t } = useI18n();
   const analyses = useAnalysisHistory({ limit: 5 });
 
   return (
     <section aria-labelledby="analyses-heading" className="grid gap-4">
       <SectionHeading id="analyses-heading" icon={ChartColumn}>
-        Recent analyses
+        {t("Recent analyses")}
       </SectionHeading>
       {analyses.isPending ? (
-        <LoadingState label="Loading recent analyses" rows={3} />
+        <LoadingState label={t("Loading recent analyses")} rows={3} />
       ) : analyses.isError ? (
         <ErrorState
           error={analyses.error}
@@ -213,7 +220,7 @@ function RecentAnalyses() {
         />
       ) : analyses.data.length === 0 ? (
         <EmptyPanel icon={ChartColumn}>
-          No analyses yet. Open a ready dataset and choose the kind of analysis to run.
+          {t("No analyses yet. Open a ready dataset and choose the kind of analysis to run.")}
         </EmptyPanel>
       ) : (
         <AnalysisList analyses={analyses.data} showDataset />
@@ -224,9 +231,10 @@ function RecentAnalyses() {
 
 /** Números reais da conta (vindos de /overview) e os datasets mais recentes. */
 function WorkspaceSummary() {
+  const { t, fmt } = useI18n();
   const overview = useOverview();
 
-  if (overview.isPending) return <LoadingState label="Loading your workspace" rows={3} />;
+  if (overview.isPending) return <LoadingState label={t("Loading your workspace")} rows={3} />;
   if (overview.isError) {
     return (
       <ErrorState
@@ -245,16 +253,17 @@ function WorkspaceSummary() {
           icon={FolderPlus}
           action={
             <Button asChild>
-              <Link href="/projects">Go to projects</Link>
+              <Link href="/projects">{t("Go to projects")}</Link>
             </Button>
           }
         >
           <h2 id="start-heading" className="type-display text-lg font-semibold text-fg">
-            No projects yet
+            {t("No projects yet")}
           </h2>
           <p>
-            Create a project, then upload a CSV, Excel, Parquet or JSON file. DataMind describes
-            every column and points out quality problems.
+            {t(
+              "Create a project, then upload a CSV, Excel, Parquet or JSON file. DataMind describes every column and points out quality problems.",
+            )}
           </p>
         </EmptyPanel>
       </section>
@@ -267,29 +276,29 @@ function WorkspaceSummary() {
         <CounterCard
           icon={Folder}
           tone="primary"
-          label="Projects"
-          value={formatInteger(data.project_count)}
+          label={t("Projects")}
+          value={fmt.formatInteger(data.project_count)}
           href="/projects"
         />
         <CounterCard
           icon={Database}
           tone="success"
-          label="Datasets"
-          value={formatInteger(data.dataset_count)}
+          label={t("Datasets")}
+          value={fmt.formatInteger(data.dataset_count)}
           href="/datasets"
         />
         <CounterCard
           icon={Zap}
           tone="primary"
-          label="Ready to explore"
-          value={formatInteger(data.ready_dataset_count)}
+          label={t("Ready to explore")}
+          value={fmt.formatInteger(data.ready_dataset_count)}
           href="/datasets"
         />
       </div>
 
       <section aria-labelledby="recent-heading" className="grid gap-4">
         <SectionHeading id="recent-heading" icon={History}>
-          Recent datasets
+          {t("Recent datasets")}
         </SectionHeading>
         {data.recent_datasets.length === 0 ? (
           <EmptyPanel
@@ -298,12 +307,12 @@ function WorkspaceSummary() {
               <Button asChild variant="secondary">
                 <Link href="/projects">
                   <Upload aria-hidden />
-                  Upload a file
+                  {t("Upload a file")}
                 </Link>
               </Button>
             }
           >
-            No datasets yet. Open a project and upload a file to see it here.
+            {t("No datasets yet. Open a project and upload a file to see it here.")}
           </EmptyPanel>
         ) : (
           <DatasetList datasets={data.recent_datasets} showProject />
@@ -316,6 +325,7 @@ function WorkspaceSummary() {
 }
 
 export function OverviewView() {
+  const { t } = useI18n();
   const me = useCurrentUser();
   const capabilities = useCapabilities();
   const firstName = me.data?.name.split(" ")[0];
@@ -328,10 +338,14 @@ export function OverviewView() {
 
       <section aria-labelledby="workspace-heading" className="grid gap-4">
         <SectionHeading id="workspace-heading" icon={Settings2}>
-          Workspace configuration
+          {t("Workspace configuration")}
         </SectionHeading>
         {capabilities.isPending ? (
-          <div role="status" aria-label="Loading workspace configuration" className="grid gap-3">
+          <div
+            role="status"
+            aria-label={t("Loading workspace configuration")}
+            className="grid gap-3"
+          >
             {[0, 1, 2, 3].map((i) => (
               <Skeleton key={i} className="h-6" />
             ))}

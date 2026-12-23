@@ -16,25 +16,27 @@ import { DEFAULT_PASSWORD_MIN_LENGTH, newPasswordSchema } from "@/features/auth/
 import { applyServerErrors } from "@/features/auth/server-errors";
 import { useCapabilities } from "@/features/system/capabilities";
 import { ApiError } from "@/services/api-client";
+import { useI18n, type I18n } from "@/i18n";
 
-function changePasswordSchema(minLength: number) {
+function changePasswordSchema(minLength: number, t: I18n["t"]) {
   return z
     .object({
-      current_password: z.string().min(1, "Enter your current password."),
-      new_password: newPasswordSchema(minLength),
+      current_password: z.string().min(1, t("Enter your current password.")),
+      new_password: newPasswordSchema(minLength, t),
     })
     .refine((v) => v.current_password !== v.new_password, {
       path: ["new_password"],
-      message: "Choose a password different from the current one.",
+      message: t("Choose a password different from the current one."),
     });
 }
 type ChangePasswordValues = z.infer<ReturnType<typeof changePasswordSchema>>;
 
 export function ChangePasswordForm() {
+  const { t } = useI18n();
   const change = useChangePassword();
   const capabilities = useCapabilities();
   const minLength = capabilities.data?.auth.password_min_length ?? DEFAULT_PASSWORD_MIN_LENGTH;
-  const schema = useMemo(() => changePasswordSchema(minLength), [minLength]);
+  const schema = useMemo(() => changePasswordSchema(minLength, t), [minLength, t]);
   const form = useForm<ChangePasswordValues>({
     resolver: zodResolver(schema),
     defaultValues: { current_password: "", new_password: "" },
@@ -45,14 +47,16 @@ export function ChangePasswordForm() {
     try {
       await change.mutateAsync(values);
       form.reset();
-      toast.success("Password changed", { description: "Your other sessions were signed out." });
+      toast.success(t("Password changed"), {
+        description: t("Your other sessions were signed out."),
+      });
     } catch (error) {
       if (error instanceof ApiError && error.code === "invalid_credentials") {
         form.setError("current_password", { message: error.message }, { shouldFocus: true });
       } else if (error instanceof ApiError && error.code === "weak_password") {
         form.setError("new_password", { message: error.message }, { shouldFocus: true });
       } else if (!applyServerErrors(error, form.setError, ["current_password", "new_password"])) {
-        form.setError("root.server", { message: describeError(error) });
+        form.setError("root.server", { message: describeError(error, t) });
       }
     }
   }
@@ -60,7 +64,7 @@ export function ChangePasswordForm() {
   return (
     <form noValidate onSubmit={form.handleSubmit(onSubmit)} className="grid max-w-md gap-5">
       <FormAlert message={errors.root?.server?.message} />
-      <FormField label="Current password" error={errors.current_password?.message}>
+      <FormField label={t("Current password")} error={errors.current_password?.message}>
         {(control) => (
           <PasswordInput
             {...control}
@@ -70,9 +74,11 @@ export function ChangePasswordForm() {
         )}
       </FormField>
       <FormField
-        label="New password"
+        label={t("New password")}
         error={errors.new_password?.message}
-        hint={`At least ${minLength} characters. Other devices will be signed out.`}
+        hint={t("At least {minLength} characters. Other devices will be signed out.", {
+          minLength,
+        })}
       >
         {(control) => (
           <PasswordInput
@@ -84,7 +90,7 @@ export function ChangePasswordForm() {
       </FormField>
       <div>
         <Button type="submit" loading={isSubmitting}>
-          Change password
+          {t("Change password")}
         </Button>
       </div>
     </form>

@@ -6,12 +6,12 @@
  * do primeiro ao último instante conhecido da análise.
  */
 import { cn } from "@/lib/cn";
-import { formatClockTime, formatDuration } from "@/lib/format";
 
 import type { AnalysisTask } from "./api";
 import type { AnalysisEvent } from "./events";
 import { AGENT_LABEL, TaskStatusBadge } from "./labels";
 import { barGeometry, buildTimeline } from "./timeline";
+import { useI18n } from "@/i18n";
 
 const BAR_CLASS: Partial<Record<AnalysisTask["status"], string>> = {
   completed: "bg-success",
@@ -20,10 +20,6 @@ const BAR_CLASS: Partial<Record<AnalysisTask["status"], string>> = {
   cancelled: "bg-fg-faint",
 };
 
-function clock(ms: number): string {
-  return formatClockTime(new Date(ms).toISOString());
-}
-
 export function ExecutionTimeline({
   tasks,
   events,
@@ -31,6 +27,8 @@ export function ExecutionTimeline({
   tasks: AnalysisTask[];
   events: AnalysisEvent[];
 }) {
+  const { t, tx, fmt } = useI18n();
+  const clock = (ms: number) => fmt.formatClockTime(new Date(ms).toISOString());
   const timeline = buildTimeline(tasks, events);
   const { origin, finish } = timeline;
 
@@ -38,19 +36,24 @@ export function ExecutionTimeline({
     <div className="grid gap-3">
       {origin !== null && finish !== null ? (
         <p className="text-sm text-fg-muted tabular">
-          Started at {clock(origin)}
-          {timeline.plannedAt !== null ? `, plan ready at ${clock(timeline.plannedAt)}` : null}
+          {t("Started at")} {clock(origin)}
+          {timeline.plannedAt !== null
+            ? t(", plan ready at {time}", { time: clock(timeline.plannedAt) })
+            : null}
           {timeline.endedAt !== null
-            ? `, ended at ${clock(timeline.endedAt)} after ${formatDuration(timeline.endedAt - origin)}`
+            ? t(", ended at {time} after {duration}", {
+                time: clock(timeline.endedAt),
+                duration: fmt.formatDuration(timeline.endedAt - origin),
+              })
             : null}
           .
         </p>
       ) : (
-        <p className="text-sm text-fg-muted">No step has started yet.</p>
+        <p className="text-sm text-fg-muted">{t("No step has started yet.")}</p>
       )}
 
       <ol
-        aria-label="Timeline"
+        aria-label={t("Timeline")}
         className="grid gap-px overflow-hidden rounded-xl border border-border bg-border"
       >
         {timeline.rows.map((row, index) => {
@@ -64,9 +67,9 @@ export function ExecutionTimeline({
                     {row.task.title}
                   </span>
                   <span className="text-sm text-fg-muted tabular">
-                    {AGENT_LABEL[row.task.agent] ?? row.task.agent}
+                    {tx(AGENT_LABEL[row.task.agent] ?? row.task.agent)}
                     {row.start !== null ? `, ${clock(row.start)}` : null}
-                    {row.durationMs !== null ? `, ${formatDuration(row.durationMs)}` : null}
+                    {row.durationMs !== null ? `, ${fmt.formatDuration(row.durationMs)}` : null}
                   </span>
                 </span>
                 <TaskStatusBadge status={row.task.status} />

@@ -13,12 +13,13 @@ import { LoadingState } from "@/components/states/loading-state";
 import { Badge } from "@/components/ui/badge";
 import { useDataset } from "@/features/datasets/api";
 import { KIND_LABEL } from "@/features/datasets/column-profiles";
-import { formatInteger, formatPercent } from "@/lib/format";
+import { useI18n } from "@/i18n";
 
 function DatasetContext({ datasetId }: { datasetId: string }) {
+  const { t, fmt } = useI18n();
   const dataset = useDataset(datasetId);
 
-  if (dataset.isPending) return <LoadingState label="Loading dataset" rows={3} />;
+  if (dataset.isPending) return <LoadingState label={t("Loading dataset")} rows={3} />;
   if (dataset.isError) {
     return (
       <ErrorState
@@ -42,55 +43,63 @@ function DatasetContext({ datasetId }: { datasetId: string }) {
           href={`/datasets/${data.id}`}
           className="text-sm text-primary underline-offset-4 hover:underline"
         >
-          Open the dataset profile
+          {t("Open the dataset profile")}
         </Link>
       </div>
 
       {profile ? (
         <>
           <dl className="grid grid-cols-2 gap-x-4 gap-y-3">
-            {[
-              ["Rows", profile.row_count],
-              ["Columns", profile.column_count],
-              ["Empty cells", profile.missing_cells],
-              ["Repeated rows", profile.duplicate_rows],
-            ].map(([label, value]) => (
+            {(
+              [
+                [t("Rows"), profile.row_count],
+                [t("Columns"), profile.column_count],
+                [t("Empty cells"), profile.missing_cells],
+                [t("Repeated rows"), profile.duplicate_rows],
+              ] as const
+            ).map(([label, value]) => (
               <div key={label} className="grid gap-0.5">
                 <dt className="text-sm text-fg-muted">{label}</dt>
                 <dd className="type-display text-md font-semibold text-fg tabular">
-                  {formatInteger(Number(value))}
+                  {fmt.formatInteger(Number(value))}
                 </dd>
               </div>
             ))}
           </dl>
-          <ul aria-label="Columns" className="grid divide-y divide-border border-y border-border">
+          <ul
+            aria-label={t("Columns")}
+            className="grid divide-y divide-border border-y border-border"
+          >
             {profile.columns.map((column) => (
               <li key={column.name} className="flex items-center justify-between gap-3 py-2">
                 <span className="truncate text-fg" title={column.name}>
                   {column.name}
                 </span>
                 <span className="flex shrink-0 items-center gap-2 text-sm text-fg-muted tabular">
-                  {column.missing > 0 ? `${formatPercent(column.missing_pct)} empty` : null}
-                  <Badge>{KIND_LABEL[column.kind]}</Badge>
+                  {column.missing > 0 ? `${fmt.formatPercent(column.missing_pct)} empty` : null}
+                  <Badge>{t(KIND_LABEL[column.kind])}</Badge>
                 </span>
               </li>
             ))}
           </ul>
         </>
       ) : (
-        <p className="text-sm text-fg-muted">This dataset has no profile yet.</p>
+        <p className="text-sm text-fg-muted">{t("This dataset has no profile yet.")}</p>
       )}
     </div>
   );
 }
 
 export function ContextPane({ datasetId }: { datasetId: string | null }) {
+  const { t } = useI18n();
   if (!datasetId) {
     return (
       <EmptyState
         icon={Database}
-        title="No dataset chosen"
-        description="Pick a dataset in the message box to see its rows, columns and types here."
+        title={t("No dataset chosen")}
+        description={t(
+          "Pick a dataset in the message box to see its rows, columns and types here.",
+        )}
       />
     );
   }

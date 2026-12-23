@@ -11,8 +11,10 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
+import type { MessageKey } from "@/i18n";
+
 export interface NavItem {
-  label: string;
+  label: MessageKey;
   href: string;
   icon: LucideIcon;
   /** Sections whose phase has not shipped yet are listed but not linked. */

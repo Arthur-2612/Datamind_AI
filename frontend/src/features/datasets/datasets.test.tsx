@@ -6,6 +6,7 @@ import { ColumnProfiles } from "./column-profiles";
 import { DatasetStatusBadge, datasetShape } from "./dataset-list";
 import { cellText } from "./preview-table";
 import { checkFile, fileExtension } from "./upload-dropzone";
+import { ENGLISH } from "@/i18n";
 
 const FORMATS = ["csv", "xlsx", "parquet", "json"];
 
@@ -28,13 +29,15 @@ describe("fileExtension", () => {
 
 describe("checkFile", () => {
   it("accepts a supported file within the limit", () => {
-    expect(checkFile(fileOf("dados.csv", 10), FORMATS, 100)).toBeNull();
+    expect(checkFile(fileOf("dados.csv", 10), FORMATS, 100, ENGLISH)).toBeNull();
   });
 
   it("rejects unsupported, empty and oversized files", () => {
-    expect(checkFile(fileOf("notas.txt", 10), FORMATS, 100)).toMatch(/not a supported file/);
-    expect(checkFile(fileOf("vazio.csv", 0), FORMATS, 100)).toMatch(/is empty/);
-    expect(checkFile(fileOf("grande.csv", 2048), FORMATS, 1024)).toMatch(/limit is 1 KB/);
+    expect(checkFile(fileOf("notas.txt", 10), FORMATS, 100, ENGLISH)).toMatch(
+      /not a supported file/,
+    );
+    expect(checkFile(fileOf("vazio.csv", 0), FORMATS, 100, ENGLISH)).toMatch(/is empty/);
+    expect(checkFile(fileOf("grande.csv", 2048), FORMATS, 1024, ENGLISH)).toMatch(/limit is 1 KB/);
   });
 });
 
@@ -60,8 +63,8 @@ describe("dataset status", () => {
   });
 
   it("shows the shape only once it is known", () => {
-    expect(datasetShape({ row_count: 1500, column_count: 4 })).toBe("1,500 × 4");
-    expect(datasetShape({ row_count: null, column_count: null })).toBe("—");
+    expect(datasetShape({ row_count: 1500, column_count: 4 }, ENGLISH.fmt)).toBe("1,500 × 4");
+    expect(datasetShape({ row_count: null, column_count: null }, ENGLISH.fmt)).toBe("—");
   });
 });
 

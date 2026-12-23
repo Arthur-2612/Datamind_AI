@@ -17,7 +17,6 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { toast } from "@/components/ui/toaster";
-import { formatRelativeTime } from "@/lib/format";
 
 import {
   useCreateProject,
@@ -27,6 +26,7 @@ import {
   type Project,
 } from "./api";
 import { ProjectFormDialog } from "./project-form-dialog";
+import { useI18n } from "@/i18n";
 
 /** Menu de ações de um projeto (editar e apagar), usado na lista e na página do projeto. */
 export function ProjectActions({
@@ -36,6 +36,7 @@ export function ProjectActions({
   project: Project;
   onDeleted?: () => void;
 }) {
+  const { t } = useI18n();
   const [editing, setEditing] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const update = useUpdateProject(project.id);
@@ -44,10 +45,10 @@ export function ProjectActions({
   async function confirmDelete() {
     try {
       await remove.mutateAsync(project.id);
-      toast.success("Project deleted");
+      toast.success(t("Project deleted"));
       onDeleted?.();
     } catch (error) {
-      toast.error("The project could not be deleted", { description: describeError(error) });
+      toast.error(t("The project could not be deleted"), { description: describeError(error, t) });
       throw error;
     }
   }
@@ -56,18 +57,22 @@ export function ProjectActions({
     <>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="icon-sm" aria-label={`Actions for ${project.name}`}>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label={t("Actions for {name}", { name: project.name })}
+          >
             <MoreHorizontal aria-hidden />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
           <DropdownMenuItem onSelect={() => setEditing(true)}>
             <Pencil aria-hidden />
-            Edit project
+            {t("Edit project")}
           </DropdownMenuItem>
           <DropdownMenuItem destructive onSelect={() => setDeleting(true)}>
             <Trash2 aria-hidden />
-            Delete project
+            {t("Delete project")}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
@@ -81,8 +86,8 @@ export function ProjectActions({
         open={deleting}
         onOpenChange={setDeleting}
         title={`Delete ${project.name}?`}
-        description="The project and its datasets will no longer be available."
-        confirmLabel="Delete project"
+        description={t("The project and its datasets will no longer be available.")}
+        confirmLabel={t("Delete project")}
         destructive
         onConfirm={confirmDelete}
       />
@@ -91,6 +96,7 @@ export function ProjectActions({
 }
 
 export function ProjectsView() {
+  const { t, fmt } = useI18n();
   const projects = useProjects();
   const create = useCreateProject();
   const [creating, setCreating] = useState(false);
@@ -98,13 +104,13 @@ export function ProjectsView() {
   const newProjectButton = (
     <Button onClick={() => setCreating(true)}>
       <Plus aria-hidden />
-      New project
+      {t("New project")}
     </Button>
   );
 
   let content: React.ReactNode;
   if (projects.isPending) {
-    content = <LoadingState label="Loading projects" rows={4} />;
+    content = <LoadingState label={t("Loading projects")} rows={4} />;
   } else if (projects.isError) {
     content = (
       <ErrorState
@@ -117,8 +123,10 @@ export function ProjectsView() {
     content = (
       <EmptyState
         icon={FolderKanban}
-        title="No projects yet"
-        description="Create a project, then upload a CSV, Excel, Parquet or JSON file to explore it."
+        title={t("No projects yet")}
+        description={t(
+          "Create a project, then upload a CSV, Excel, Parquet or JSON file to explore it.",
+        )}
         action={newProjectButton}
       />
     );
@@ -135,11 +143,11 @@ export function ProjectsView() {
                 {project.name}
               </Link>
               <p className="truncate text-sm text-fg-muted">
-                {project.description ?? "No description"}
+                {project.description ?? t("No description")}
               </p>
             </div>
             <span className="hidden shrink-0 text-sm text-fg-muted sm:block">
-              Updated {formatRelativeTime(project.updated_at)}
+              {t("Updated")} {fmt.formatRelativeTime(project.updated_at)}
             </span>
             <ProjectActions project={project} />
           </li>
@@ -151,8 +159,8 @@ export function ProjectsView() {
   return (
     <div className="grid gap-8">
       <PageHeader
-        title="Projects"
-        description="Each project keeps its own datasets."
+        title={t("Projects")}
+        description={t("Each project keeps its own datasets.")}
         actions={projects.data?.length ? newProjectButton : undefined}
       />
       {content}

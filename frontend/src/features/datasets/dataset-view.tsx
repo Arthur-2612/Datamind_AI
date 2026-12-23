@@ -15,7 +15,6 @@ import { Spinner } from "@/components/ui/spinner";
 import { StatList } from "@/components/ui/stat-list";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "@/components/ui/toaster";
-import { formatBytes, formatInteger, formatRelativeTime } from "@/lib/format";
 import { DatasetAnalyses } from "@/features/analyses/analyses-view";
 import { StartAnalysis } from "@/features/analyses/start-analysis";
 import { ApiError } from "@/services/api-client";
@@ -35,25 +34,30 @@ import { ColumnProfiles } from "./column-profiles";
 import { DatasetStatusBadge } from "./dataset-list";
 import { RowsTab } from "./preview-table";
 import { VersionsPanel } from "./versions-panel";
+import { useI18n } from "@/i18n";
 
 function Summary({ profile, version }: { profile: DatasetProfile; version?: number }) {
+  const { t, fmt } = useI18n();
   const items = [
     // O dataset mostra sempre a versão atual (ADR-0020).
-    ...(version ? [{ label: "Version", value: formatInteger(version) }] : []),
-    { label: "Rows", value: formatInteger(profile.row_count) },
-    { label: "Columns", value: formatInteger(profile.column_count) },
-    { label: "Empty cells", value: formatInteger(profile.missing_cells) },
-    { label: "Repeated rows", value: formatInteger(profile.duplicate_rows) },
+    ...(version ? [{ label: t("Version"), value: fmt.formatInteger(version) }] : []),
+    { label: t("Rows"), value: fmt.formatInteger(profile.row_count) },
+    { label: t("Columns"), value: fmt.formatInteger(profile.column_count) },
+    { label: t("Empty cells"), value: fmt.formatInteger(profile.missing_cells) },
+    { label: t("Repeated rows"), value: fmt.formatInteger(profile.duplicate_rows) },
   ];
   return <StatList stats={items} />;
 }
 
 function QualityAlerts({ alerts }: { alerts: QualityAlert[] }) {
+  const { t } = useI18n();
   if (alerts.length === 0) {
     return (
       <p className="flex items-center gap-2 text-fg-muted">
         <CircleCheck aria-hidden className="size-4 text-success" />
-        The automatic checks found no empty columns, constant columns, identifiers or repeated rows.
+        {t(
+          "The automatic checks found no empty columns, constant columns, identifiers or repeated rows.",
+        )}
       </p>
     );
   }
@@ -63,7 +67,7 @@ function QualityAlerts({ alerts }: { alerts: QualityAlert[] }) {
         <li key={i} className="flex items-start gap-3 px-4 py-3">
           <TriangleAlert aria-hidden className="mt-0.5 size-4 shrink-0 text-warning" />
           <div className="grid gap-0.5">
-            <span className="font-medium text-fg">{alert.column ?? "Whole dataset"}</span>
+            <span className="font-medium text-fg">{alert.column ?? t("Whole dataset")}</span>
             <span className="text-fg-muted">{alert.message}</span>
           </div>
         </li>
@@ -73,6 +77,7 @@ function QualityAlerts({ alerts }: { alerts: QualityAlert[] }) {
 }
 
 function DatasetBody({ dataset }: { dataset: DatasetDetail }) {
+  const { t } = useI18n();
   const versions = useDatasetVersions(dataset.id, dataset.status === "ready");
   const ready = readyVersions(versions.data ?? []);
   const current = currentVersion(versions.data ?? []);
@@ -85,7 +90,7 @@ function DatasetBody({ dataset }: { dataset: DatasetDetail }) {
       >
         <Spinner />
         <p className="text-fg">
-          Reading the file and describing each column. This page updates by itself.
+          {t("Reading the file and describing each column. This page updates by itself.")}
         </p>
       </div>
     );
@@ -98,9 +103,10 @@ function DatasetBody({ dataset }: { dataset: DatasetDetail }) {
       >
         <CircleAlert aria-hidden className="mt-0.5 size-4 shrink-0 text-danger" />
         <div className="grid gap-1">
-          <p className="font-medium text-fg">This file could not be read</p>
+          <p className="font-medium text-fg">{t("This file could not be read")}</p>
           <p className="text-fg-muted">
-            {dataset.error_message ?? "No reason was recorded."} Fix the file and upload it again.
+            {dataset.error_message ?? t("No reason was recorded.")}{" "}
+            {t("Fix the file and upload it again.")}
           </p>
         </div>
       </div>
@@ -113,17 +119,17 @@ function DatasetBody({ dataset }: { dataset: DatasetDetail }) {
       <Summary profile={profile} version={current?.version_number} />
       <section aria-labelledby="analyses-heading" className="grid gap-4">
         <h2 id="analyses-heading" className="text-lg font-semibold text-fg">
-          Analyses
+          {t("Analyses")}
         </h2>
         <StartAnalysis datasetId={dataset.id} columns={profile.columns} versions={ready} />
         <DatasetAnalyses datasetId={dataset.id} />
       </section>
       <Tabs defaultValue="columns">
         <TabsList>
-          <TabsTrigger value="columns">Columns</TabsTrigger>
-          <TabsTrigger value="rows">Rows</TabsTrigger>
+          <TabsTrigger value="columns">{t("Columns")}</TabsTrigger>
+          <TabsTrigger value="rows">{t("Rows")}</TabsTrigger>
           <TabsTrigger value="versions">
-            Versions
+            {t("Versions")}
             {ready.length > 1 ? (
               <span className="rounded-sm bg-surface-raised px-1.5 text-xs text-fg-muted tabular">
                 {ready.length}
@@ -131,7 +137,7 @@ function DatasetBody({ dataset }: { dataset: DatasetDetail }) {
             ) : null}
           </TabsTrigger>
           <TabsTrigger value="quality">
-            Quality
+            {t("Quality")}
             {profile.alerts.length > 0 ? (
               <span className="rounded-sm bg-warning-subtle px-1.5 text-xs text-warning tabular">
                 {profile.alerts.length}
@@ -157,6 +163,7 @@ function DatasetBody({ dataset }: { dataset: DatasetDetail }) {
 }
 
 export function DatasetView({ datasetId }: { datasetId: string }) {
+  const { t, fmt } = useI18n();
   const router = useRouter();
   const dataset = useDataset(datasetId);
   const remove = useDeleteDataset();
@@ -164,7 +171,7 @@ export function DatasetView({ datasetId }: { datasetId: string }) {
 
   if (dataset.isPending) {
     return (
-      <div role="status" aria-label="Loading dataset" className="grid gap-4">
+      <div role="status" aria-label={t("Loading dataset")} className="grid gap-4">
         <Skeleton className="h-4 w-24" />
         <Skeleton className="h-8 w-72" />
         <Skeleton className="h-40" />
@@ -176,11 +183,11 @@ export function DatasetView({ datasetId }: { datasetId: string }) {
     return missing ? (
       <EmptyState
         headingLevel={1}
-        title="Dataset not found"
-        description="It may have been deleted, or the link is wrong."
+        title={t("Dataset not found")}
+        description={t("It may have been deleted, or the link is wrong.")}
         action={
           <Button asChild variant="secondary">
-            <Link href="/datasets">All datasets</Link>
+            <Link href="/datasets">{t("All datasets")}</Link>
           </Button>
         }
       />
@@ -198,10 +205,10 @@ export function DatasetView({ datasetId }: { datasetId: string }) {
   async function confirmDelete() {
     try {
       await remove.mutateAsync(data.id);
-      toast.success("Dataset deleted");
+      toast.success(t("Dataset deleted"));
       router.push(`/projects/${data.project_id}`);
     } catch (error) {
-      toast.error("The dataset could not be deleted", { description: describeError(error) });
+      toast.error(t("The dataset could not be deleted"), { description: describeError(error, t) });
       throw error;
     }
   }
@@ -222,15 +229,15 @@ export function DatasetView({ datasetId }: { datasetId: string }) {
             <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
               <DatasetStatusBadge status={data.status} />
               <span>
-                {data.file_format.toUpperCase()}, {formatBytes(data.file_size)}, uploaded{" "}
-                {formatRelativeTime(data.created_at)}
+                {data.file_format.toUpperCase()}, {fmt.formatBytes(data.file_size)}
+                {t(", uploaded")} {fmt.formatRelativeTime(data.created_at)}
               </span>
             </span>
           }
           actions={
             <Button variant="secondary" onClick={() => setDeleting(true)}>
               <Trash2 aria-hidden />
-              Delete
+              {t("Delete")}
             </Button>
           }
         />
@@ -240,8 +247,8 @@ export function DatasetView({ datasetId }: { datasetId: string }) {
         open={deleting}
         onOpenChange={setDeleting}
         title={`Delete ${data.original_filename}?`}
-        description="The dataset will no longer be available in this project."
-        confirmLabel="Delete dataset"
+        description={t("The dataset will no longer be available in this project.")}
+        confirmLabel={t("Delete dataset")}
         destructive
         onConfirm={confirmDelete}
       />

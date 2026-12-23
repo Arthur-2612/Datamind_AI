@@ -1,3 +1,5 @@
+"use client";
+
 /**
  * Tabela de resultado, usada pelas tabelas das ferramentas e pela versão em
  * tabela de cada gráfico.
@@ -10,15 +12,15 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { formatNumber } from "@/lib/format";
+import { useI18n, type I18n } from "@/i18n";
 
 import type { ResultValue } from "./api";
 
 /** Texto de um valor do resultado: números formatados, vazio vira traço. */
-export function valueText(value: ResultValue): string {
+export function valueText(value: ResultValue, { t, fmt }: Pick<I18n, "t" | "fmt">): string {
   if (value === null) return "—";
-  if (typeof value === "boolean") return value ? "Yes" : "No";
-  if (typeof value === "number") return formatNumber(value);
+  if (typeof value === "boolean") return value ? t("Yes") : t("No");
+  if (typeof value === "number") return fmt.formatNumber(value);
   return value;
 }
 
@@ -33,6 +35,7 @@ export function numericColumnIndexes(rows: ResultValue[][], columnCount: number)
 }
 
 export function ResultTable({ columns, rows }: { columns: string[]; rows: ResultValue[][] }) {
+  const i18n = useI18n();
   const numeric = numericColumnIndexes(rows, columns.length);
   return (
     <div className="overflow-x-auto rounded-xl border border-border bg-surface">
@@ -54,7 +57,7 @@ export function ResultTable({ columns, rows }: { columns: string[]; rows: Result
                   key={c}
                   className={numeric.has(c) ? "text-right tabular" : "max-w-64 truncate"}
                 >
-                  {valueText(cell)}
+                  {valueText(cell, i18n)}
                 </TableCell>
               ))}
             </TableRow>

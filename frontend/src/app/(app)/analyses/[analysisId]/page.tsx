@@ -1,8 +1,12 @@
 import type { Metadata } from "next";
 
+import { pageMetadata } from "@/i18n/server";
+
 import { AnalysisView } from "@/features/analyses/analysis-view";
 
-export const metadata: Metadata = { title: "Analysis" };
+export function generateMetadata(): Promise<Metadata> {
+  return pageMetadata("Analysis");
+}
 
 export default async function AnalysisPage({
   params,

@@ -1,8 +1,12 @@
 import type { Metadata } from "next";
 
+import { pageMetadata } from "@/i18n/server";
+
 import { HistoryView } from "@/features/history/history-view";
 
-export const metadata: Metadata = { title: "History" };
+export function generateMetadata(): Promise<Metadata> {
+  return pageMetadata("History");
+}
 
 export default function HistoryPage() {
   return <HistoryView />;

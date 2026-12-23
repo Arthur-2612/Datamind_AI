@@ -11,11 +11,11 @@ import { useEffect, useRef, useState } from "react";
 
 import { Skeleton } from "@/components/ui/skeleton";
 import { useTheme } from "@/hooks/use-theme";
-import { formatInteger } from "@/lib/format";
 
 import type { Chart } from "./api";
 import { chartTable, toLayout, toTraces, type ChartTheme } from "./chart-spec";
 import { ResultTable } from "./result-table";
+import { useI18n } from "@/i18n";
 
 type DrawState = "loading" | "drawn" | "failed";
 
@@ -34,6 +34,7 @@ function readChartTheme(): ChartTheme {
 }
 
 export function ChartView({ chart }: { chart: Chart }) {
+  const { t, fmt } = useI18n();
   const plot = useRef<HTMLDivElement>(null);
   const [state, setState] = useState<DrawState>("loading");
   const { theme } = useTheme();
@@ -78,11 +79,11 @@ export function ChartView({ chart }: { chart: Chart }) {
       <figcaption className="text-sm font-medium text-fg">{chart.title}</figcaption>
       <div className="relative min-h-[300px] rounded-xl border border-border bg-surface p-2">
         {state === "loading" ? (
-          <Skeleton className="absolute inset-2" aria-label="Loading chart" />
+          <Skeleton className="absolute inset-2" aria-label={t("Loading chart")} />
         ) : null}
         {state === "failed" ? (
           <p role="alert" className="p-4 text-sm text-fg-muted">
-            The chart could not be drawn. Its numbers are in the table below.
+            {t("The chart could not be drawn. Its numbers are in the table below.")}
           </p>
         ) : null}
         {/* O Plotly desenha aqui. aria-hidden: a tabela abaixo tem os mesmos dados. */}
@@ -90,14 +91,14 @@ export function ChartView({ chart }: { chart: Chart }) {
       </div>
       <details open={state === "failed"} className="group text-sm">
         <summary className="cursor-pointer text-fg-muted hover:text-fg">
-          Chart data as a table
+          {t("Chart data as a table")}
         </summary>
         <div className="mt-2 grid gap-2">
           <ResultTable columns={data.columns} rows={data.rows} />
           {data.total > data.rows.length ? (
             <p className="text-fg-muted">
-              Showing the first {formatInteger(data.rows.length)} of {formatInteger(data.total)}{" "}
-              points.
+              {t("Showing the first")} {fmt.formatInteger(data.rows.length)} {t("of")}{" "}
+              {fmt.formatInteger(data.total)} {t("points.")}
             </p>
           ) : null}
         </div>

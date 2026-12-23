@@ -17,23 +17,26 @@ import { ApiError } from "@/services/api-client";
 
 import { useProject } from "./api";
 import { ProjectActions } from "./projects-view";
+import { useI18n } from "@/i18n";
 
 function BackLink() {
+  const { t } = useI18n();
   return (
     <Link
       href="/projects"
       className="inline-flex items-center gap-1.5 text-sm text-fg-muted hover:text-fg"
     >
       <ArrowLeft aria-hidden className="size-4" />
-      All projects
+      {t("All projects")}
     </Link>
   );
 }
 
 function ProjectDatasets({ projectId }: { projectId: string }) {
+  const { t } = useI18n();
   const datasets = useDatasets(projectId);
 
-  if (datasets.isPending) return <LoadingState label="Loading datasets" rows={3} />;
+  if (datasets.isPending) return <LoadingState label={t("Loading datasets")} rows={3} />;
   if (datasets.isError) {
     return (
       <ErrorState
@@ -47,8 +50,10 @@ function ProjectDatasets({ projectId }: { projectId: string }) {
     return (
       <EmptyState
         icon={Database}
-        title="No datasets in this project"
-        description="Upload a file above. DataMind reads it, checks its quality and describes every column."
+        title={t("No datasets in this project")}
+        description={t(
+          "Upload a file above. DataMind reads it, checks its quality and describes every column.",
+        )}
       />
     );
   }
@@ -56,12 +61,13 @@ function ProjectDatasets({ projectId }: { projectId: string }) {
 }
 
 export function ProjectView({ projectId }: { projectId: string }) {
+  const { t } = useI18n();
   const router = useRouter();
   const project = useProject(projectId);
 
   if (project.isPending) {
     return (
-      <div role="status" aria-label="Loading project" className="grid gap-4">
+      <div role="status" aria-label={t("Loading project")} className="grid gap-4">
         <Skeleton className="h-4 w-24" />
         <Skeleton className="h-8 w-64" />
         <Skeleton className="h-24" />
@@ -76,8 +82,8 @@ export function ProjectView({ projectId }: { projectId: string }) {
         {missing ? (
           <EmptyState
             headingLevel={1}
-            title="Project not found"
-            description="It may have been deleted, or the link is wrong."
+            title={t("Project not found")}
+            description={t("It may have been deleted, or the link is wrong.")}
           />
         ) : (
           <ErrorState
@@ -102,7 +108,7 @@ export function ProjectView({ projectId }: { projectId: string }) {
               <Button asChild>
                 <Link href={`/projects/${projectId}/workspace`}>
                   <MessagesSquare aria-hidden />
-                  Open workspace
+                  {t("Open workspace")}
                 </Link>
               </Button>
               <ProjectActions project={project.data} onDeleted={() => router.push("/projects")} />
@@ -112,7 +118,7 @@ export function ProjectView({ projectId }: { projectId: string }) {
       </div>
       <section aria-labelledby="datasets-heading" className="grid gap-4">
         <h2 id="datasets-heading" className="text-md font-semibold text-fg">
-          Datasets
+          {t("Datasets")}
         </h2>
         <UploadDropzone projectId={projectId} />
         <ProjectDatasets projectId={projectId} />

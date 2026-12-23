@@ -34,15 +34,15 @@ import { AnalysisStatusBadge, TYPE_LABEL } from "@/features/analyses/labels";
 import { ANALYSIS_TYPES } from "@/features/analyses/start-analysis";
 import { useDatasets } from "@/features/datasets/api";
 import { useProjects } from "@/features/projects/api";
-import { formatDuration, formatRelativeTime } from "@/lib/format";
 
 import { Comparison } from "./comparison";
+import { useI18n, type I18n, type MessageKey } from "@/i18n";
 
 export const PAGE_SIZE = 50;
 // O servidor devolve no máximo 200 por pedido; além disso, os filtros ajudam mais.
 export const MAX_ROWS = 200;
 
-const STATUSES: { value: AnalysisStatus; label: string }[] = [
+const STATUSES: { value: AnalysisStatus; label: MessageKey }[] = [
   { value: "completed", label: "Completed" },
   { value: "failed", label: "Failed" },
   { value: "cancelled", label: "Cancelled" },
@@ -60,9 +60,9 @@ interface Filters {
 
 const NO_FILTERS: Filters = { project: "", dataset: "", type: "", status: "" };
 
-function duration(analysis: Analysis): string {
+function duration(analysis: Analysis, fmt: I18n["fmt"]): string {
   if (!analysis.started_at || !analysis.finished_at) return "—";
-  return formatDuration(Date.parse(analysis.finished_at) - Date.parse(analysis.started_at));
+  return fmt.formatDuration(Date.parse(analysis.finished_at) - Date.parse(analysis.started_at));
 }
 
 function FilterBar({
@@ -72,17 +72,18 @@ function FilterBar({
   filters: Filters;
   onChange: (filters: Filters) => void;
 }) {
+  const { t } = useI18n();
   const projects = useProjects();
   const datasets = useDatasets(filters.project || undefined);
   const active = Object.values(filters).some(Boolean);
 
   return (
     <fieldset className="grid gap-3">
-      <legend className="sr-only">Filters</legend>
+      <legend className="sr-only">{t("Filters")}</legend>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[repeat(4,minmax(0,1fr))_auto] lg:items-end">
         <div className="grid gap-1.5">
           <label htmlFor="history-project" className="text-sm font-medium text-fg">
-            Project
+            {t("Project")}
           </label>
           <Select
             id="history-project"
@@ -90,7 +91,7 @@ function FilterBar({
             // Outro projeto: o dataset escolhido deixa de valer.
             onChange={(event) => onChange({ ...filters, project: event.target.value, dataset: "" })}
           >
-            <option value="">All projects</option>
+            <option value="">{t("All projects")}</option>
             {projects.data?.map((project) => (
               <option key={project.id} value={project.id}>
                 {project.name}
@@ -100,14 +101,14 @@ function FilterBar({
         </div>
         <div className="grid gap-1.5">
           <label htmlFor="history-dataset" className="text-sm font-medium text-fg">
-            Dataset
+            {t("Dataset")}
           </label>
           <Select
             id="history-dataset"
             value={filters.dataset}
             onChange={(event) => onChange({ ...filters, dataset: event.target.value })}
           >
-            <option value="">All datasets</option>
+            <option value="">{t("All datasets")}</option>
             {datasets.data?.map((dataset) => (
               <option key={dataset.id} value={dataset.id}>
                 {dataset.original_filename}
@@ -117,7 +118,7 @@ function FilterBar({
         </div>
         <div className="grid gap-1.5">
           <label htmlFor="history-type" className="text-sm font-medium text-fg">
-            Analysis
+            {t("Analysis")}
           </label>
           <Select
             id="history-type"
@@ -126,17 +127,17 @@ function FilterBar({
               onChange({ ...filters, type: event.target.value as Filters["type"] })
             }
           >
-            <option value="">All types</option>
+            <option value="">{t("All types")}</option>
             {ANALYSIS_TYPES.map((type) => (
               <option key={type} value={type}>
-                {TYPE_LABEL[type]}
+                {t(TYPE_LABEL[type])}
               </option>
             ))}
           </Select>
         </div>
         <div className="grid gap-1.5">
           <label htmlFor="history-status" className="text-sm font-medium text-fg">
-            Status
+            {t("Status")}
           </label>
           <Select
             id="history-status"
@@ -145,17 +146,17 @@ function FilterBar({
               onChange({ ...filters, status: event.target.value as Filters["status"] })
             }
           >
-            <option value="">All statuses</option>
+            <option value="">{t("All statuses")}</option>
             {STATUSES.map((status) => (
               <option key={status.value} value={status.value}>
-                {status.label}
+                {t(status.label)}
               </option>
             ))}
           </Select>
         </div>
         <Button variant="ghost" onClick={() => onChange(NO_FILTERS)} disabled={!active}>
           <X aria-hidden />
-          Clear filters
+          {t("Clear filters")}
         </Button>
       </div>
     </fieldset>
@@ -171,23 +172,24 @@ function HistoryTable({
   selected: string[];
   onToggle: (id: string) => void;
 }) {
+  const { t, fmt } = useI18n();
   const full = selected.length >= 2;
   return (
     <Table>
       <TableHeader>
         <TableRow className="hover:bg-transparent">
-          <TableHead className="w-24">Compare</TableHead>
-          <TableHead>Analysis</TableHead>
-          <TableHead>Dataset</TableHead>
-          <TableHead>Status</TableHead>
-          <TableHead className="text-right">Started</TableHead>
-          <TableHead className="text-right">Duration</TableHead>
+          <TableHead className="w-24">{t("Compare")}</TableHead>
+          <TableHead>{t("Analysis")}</TableHead>
+          <TableHead>{t("Dataset")}</TableHead>
+          <TableHead>{t("Status")}</TableHead>
+          <TableHead className="text-right">{t("Started")}</TableHead>
+          <TableHead className="text-right">{t("Duration")}</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
         {analyses.map((analysis) => {
           const checked = selected.includes(analysis.id);
-          const name = `${TYPE_LABEL[analysis.analysis_type]} of ${analysis.dataset_name}, ${formatRelativeTime(analysis.created_at)}`;
+          const name = `${t(TYPE_LABEL[analysis.analysis_type])} of ${analysis.dataset_name}, ${fmt.formatRelativeTime(analysis.created_at)}`;
           return (
             <TableRow key={analysis.id}>
               <TableCell>
@@ -205,7 +207,7 @@ function HistoryTable({
                   href={`/analyses/${analysis.id}`}
                   className="block truncate font-medium text-fg hover:text-primary hover:underline"
                 >
-                  {TYPE_LABEL[analysis.analysis_type]}
+                  {t(TYPE_LABEL[analysis.analysis_type])}
                 </Link>
                 {analysis.question ? (
                   <p className="truncate text-sm text-fg-muted">{analysis.question}</p>
@@ -219,10 +221,10 @@ function HistoryTable({
                 <AnalysisStatusBadge status={analysis.status} />
               </TableCell>
               <TableCell className="text-right whitespace-nowrap text-fg-muted">
-                {formatRelativeTime(analysis.created_at)}
+                {fmt.formatRelativeTime(analysis.created_at)}
               </TableCell>
               <TableCell className="text-right whitespace-nowrap text-fg-muted tabular">
-                {duration(analysis)}
+                {duration(analysis, fmt)}
               </TableCell>
             </TableRow>
           );
@@ -233,6 +235,7 @@ function HistoryTable({
 }
 
 export function HistoryView() {
+  const { t } = useI18n();
   const [filters, setFilters] = useState<Filters>(NO_FILTERS);
   const [limit, setLimit] = useState(PAGE_SIZE);
   const [selected, setSelected] = useState<string[]>([]);
@@ -267,8 +270,10 @@ export function HistoryView() {
   return (
     <div className="grid gap-8">
       <PageHeader
-        title="History"
-        description="Every analysis you ran. Filter the list, or pick two analyses to compare their results side by side."
+        title={t("History")}
+        description={t(
+          "Every analysis you ran. Filter the list, or pick two analyses to compare their results side by side.",
+        )}
       />
       <FilterBar filters={filters} onChange={changeFilters} />
 
@@ -276,11 +281,11 @@ export function HistoryView() {
         <section ref={comparison} aria-labelledby="comparison-heading" className="grid gap-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 id="comparison-heading" className="text-lg font-semibold text-fg">
-              Comparison
+              {t("Comparison")}
             </h2>
             <Button variant="secondary" size="sm" onClick={() => setSelected([])}>
               <X aria-hidden />
-              Clear comparison
+              {t("Clear comparison")}
             </Button>
           </div>
           <Comparison leftId={selected[0]!} rightId={selected[1]!} />
@@ -289,12 +294,12 @@ export function HistoryView() {
         <p role="status" className="text-sm text-fg-muted">
           {selected.length === 1
             ? "1 analysis selected. Pick one more to compare."
-            : "Pick two analyses in the list to compare them."}
+            : t("Pick two analyses in the list to compare them.")}
         </p>
       )}
 
       {history.isPending ? (
-        <LoadingState label="Loading history" rows={5} />
+        <LoadingState label={t("Loading history")} rows={5} />
       ) : history.isError ? (
         <ErrorState
           error={history.error}
@@ -305,22 +310,22 @@ export function HistoryView() {
         filtered ? (
           <EmptyState
             icon={History}
-            title="No analysis matches these filters"
-            description="Change or clear the filters to see more."
+            title={t("No analysis matches these filters")}
+            description={t("Change or clear the filters to see more.")}
             action={
               <Button variant="secondary" onClick={() => changeFilters(NO_FILTERS)}>
-                Clear filters
+                {t("Clear filters")}
               </Button>
             }
           />
         ) : (
           <EmptyState
             icon={History}
-            title="No analyses yet"
-            description="Analyses you run on your datasets are listed here."
+            title={t("No analyses yet")}
+            description={t("Analyses you run on your datasets are listed here.")}
             action={
               <Button asChild>
-                <Link href="/datasets">Go to datasets</Link>
+                <Link href="/datasets">{t("Go to datasets")}</Link>
               </Button>
             }
           />
@@ -330,7 +335,8 @@ export function HistoryView() {
           <HistoryTable analyses={history.data} selected={selected} onToggle={toggle} />
           {history.data.length >= MAX_ROWS ? (
             <p className="text-sm text-fg-muted">
-              Showing the {MAX_ROWS} most recent. Use the filters to find older analyses.
+              {t("Showing the")} {MAX_ROWS}{" "}
+              {t("most recent. Use the filters to find older analyses.")}
             </p>
           ) : history.data.length >= limit ? (
             <Button
@@ -340,7 +346,7 @@ export function HistoryView() {
               disabled={history.isFetching}
             >
               {history.isFetching ? <Spinner /> : null}
-              Show more
+              {t("Show more")}
             </Button>
           ) : null}
         </div>

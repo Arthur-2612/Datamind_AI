@@ -41,6 +41,7 @@ import {
   type OperationName,
   type StepColumn,
 } from "./cleaning";
+import { useI18n } from "@/i18n";
 
 interface CleaningEditorProps {
   datasetId: string;
@@ -52,6 +53,7 @@ interface CleaningEditorProps {
 }
 
 export function CleaningEditor({ datasetId, versions, nextNumber, onClose }: CleaningEditorProps) {
+  const { t } = useI18n();
   const [baseNumber, setBaseNumber] = useState(versions[0]?.version_number ?? 1);
   const base = useDatasetVersion(datasetId, baseNumber);
 
@@ -62,14 +64,14 @@ export function CleaningEditor({ datasetId, versions, nextNumber, onClose }: Cle
     >
       <div className="grid gap-1">
         <h3 id="cleaning-heading" className="font-semibold text-fg">
-          Clean data into version {nextNumber}
+          {t("Clean data into version")} {nextNumber}
         </h3>
         <p className="text-sm text-fg-muted">
-          The steps run in order on a copy. The version you start from stays as it is.
+          {t("The steps run in order on a copy. The version you start from stays as it is.")}
         </p>
       </div>
       {versions.length > 1 ? (
-        <FormField label="Start from" className="max-w-xs">
+        <FormField label={t("Start from")} className="max-w-xs">
           {(control) => (
             <Select
               {...control}
@@ -78,7 +80,7 @@ export function CleaningEditor({ datasetId, versions, nextNumber, onClose }: Cle
             >
               {versions.map((v, i) => (
                 <option key={v.id} value={v.version_number}>
-                  Version {v.version_number}
+                  {t("Version")} {v.version_number}
                   {i === 0 ? " (current)" : ""}
                 </option>
               ))}
@@ -87,7 +89,7 @@ export function CleaningEditor({ datasetId, versions, nextNumber, onClose }: Cle
         </FormField>
       ) : null}
       {base.isPending ? (
-        <LoadingState label="Loading the columns" rows={3} />
+        <LoadingState label={t("Loading the columns")} rows={3} />
       ) : base.isError || !base.data.profile ? (
         <ErrorState error={base.error} onRetry={() => base.refetch()} retrying={base.isFetching} />
       ) : (
@@ -115,6 +117,7 @@ function Recipe({
   nextNumber: number;
   onClose: () => void;
 }) {
+  const { t, fmt } = useI18n();
   const clean = useCleanDataset(datasetId);
   const profile = base.profile!;
   const baseColumns: StepColumn[] = profile.columns.map((c) => ({ name: c.name, kind: c.kind }));
@@ -124,7 +127,7 @@ function Recipe({
   const [problems, setProblems] = useState<string[]>([]);
 
   const problemsByStep = steps.map((step, i) =>
-    stepProblem(step, columnsAt(baseColumns, steps, i)),
+    stepProblem(step, columnsAt(baseColumns, steps, i), { t, fmt }),
   );
   const ready = steps.length > 0 && problemsByStep.every((p) => p === null);
 
@@ -144,8 +147,10 @@ function Recipe({
   async function submit() {
     try {
       await clean.mutateAsync({ base_version: base.version_number, operations: steps });
-      toast.success("Cleaning started", {
-        description: `Version ${nextNumber} appears in the list when it is ready.`,
+      toast.success(t("Cleaning started"), {
+        description: t("Version {nextNumber} appears in the list when it is ready.", {
+          nextNumber,
+        }),
       });
       onClose();
     } catch (error) {
@@ -155,7 +160,7 @@ function Recipe({
         setProblems(found.map(String));
         return;
       }
-      toast.error("The cleaning could not start", { description: describeError(error) });
+      toast.error(t("The cleaning could not start"), { description: describeError(error, t) });
       throw error;
     }
   }
@@ -164,7 +169,7 @@ function Recipe({
     <div className="grid gap-5">
       {steps.length === 0 ? (
         <p className="rounded-md border border-dashed border-border px-4 py-6 text-center text-fg-muted">
-          No steps yet. Choose what to do first and add it.
+          {t("No steps yet. Choose what to do first and add it.")}
         </p>
       ) : (
         <ol className="grid gap-3">
@@ -172,12 +177,12 @@ function Recipe({
             <li key={i} className="grid gap-3 rounded-md border border-border p-4">
               <div className="flex items-center justify-between gap-3">
                 <h4 className="font-medium text-fg">
-                  Step {i + 1}: {OPERATION_LABEL[step.operation]}
+                  {t("Step")} {i + 1}: {t(OPERATION_LABEL[step.operation])}
                 </h4>
                 <Button
                   variant="ghost"
                   size="sm"
-                  aria-label={`Remove step ${i + 1}`}
+                  aria-label={t("Remove step {value}", { value: i + 1 })}
                   onClick={() => {
                     setSteps((current) => current.filter((_, j) => j !== i));
                     setProblems([]);
@@ -192,7 +197,9 @@ function Recipe({
                 onChange={(next) => update(i, next)}
               />
               {/* Os números do perfil só valem antes de qualquer passo mudar os dados. */}
-              {i === 0 ? <Fact text={baseFact(step, profile, base.version_number)} /> : null}
+              {i === 0 ? (
+                <Fact text={baseFact(step, profile, base.version_number, { t, fmt })} />
+              ) : null}
               {problemsByStep[i] ? (
                 <p className="text-sm text-warning">{problemsByStep[i]}</p>
               ) : null}
@@ -202,7 +209,7 @@ function Recipe({
       )}
 
       <div className="flex flex-wrap items-end gap-3">
-        <FormField label="Next step" className="min-w-60">
+        <FormField label={t("Next step")} className="min-w-60">
           {(control) => (
             <Select
               {...control}
@@ -211,7 +218,7 @@ function Recipe({
             >
               {OPERATION_NAMES.map((name) => (
                 <option key={name} value={name}>
-                  {OPERATION_LABEL[name]}
+                  {t(OPERATION_LABEL[name])}
                 </option>
               ))}
             </Select>
@@ -219,7 +226,7 @@ function Recipe({
         </FormField>
         <Button variant="secondary" onClick={add}>
           <Plus aria-hidden />
-          Add step
+          {t("Add step")}
         </Button>
       </div>
 
@@ -230,7 +237,7 @@ function Recipe({
         >
           <CircleAlert aria-hidden className="mt-0.5 size-4 shrink-0 text-danger" />
           <div className="grid gap-1">
-            <p className="font-medium text-fg">The cleaning was not saved</p>
+            <p className="font-medium text-fg">{t("The cleaning was not saved")}</p>
             <ul className="list-disc pl-5 text-fg-muted">
               {problems.map((problem) => (
                 <li key={problem}>{problem}</li>
@@ -242,24 +249,27 @@ function Recipe({
 
       <div className="flex flex-wrap gap-3">
         <Button disabled={!ready || clean.isPending} onClick={() => setReviewing(true)}>
-          Review cleaning
+          {t("Review cleaning")}
         </Button>
         <Button variant="secondary" onClick={onClose}>
-          Cancel
+          {t("Cancel")}
         </Button>
       </div>
 
       <ConfirmationDialog
         open={reviewing}
         onOpenChange={setReviewing}
-        title={`Create version ${nextNumber}?`}
-        description={`These steps run in this order on version ${base.version_number}, which stays as it is.`}
-        confirmLabel={`Create version ${nextNumber}`}
+        title={t("Create version {nextNumber}?", { nextNumber })}
+        description={t(
+          "These steps run in this order on version {version_number}, which stays as it is.",
+          { version_number: base.version_number },
+        )}
+        confirmLabel={t("Create version {nextNumber}", { nextNumber })}
         onConfirm={submit}
       >
         <ol className="list-decimal pl-5 text-fg">
           {steps.map((step, i) => (
-            <li key={i}>{describeStep(step)}</li>
+            <li key={i}>{describeStep(step, { t, fmt })}</li>
           ))}
         </ol>
       </ConfirmationDialog>
@@ -280,14 +290,15 @@ interface StepFieldsProps {
 }
 
 function StepFields({ step, columns, onChange }: StepFieldsProps) {
+  const { t } = useI18n();
   switch (step.operation) {
     case "remove_duplicate_rows":
       return null;
     case "remove_rows_with_empty":
       return (
         <ColumnChoice
-          legend="Look for empty cells in"
-          emptyMeans="Any column"
+          legend={t("Look for empty cells in")}
+          emptyMeans={t("Any column")}
           columns={columns}
           chosen={step.columns ?? []}
           onChange={(chosen) => onChange({ ...step, columns: chosen })}
@@ -296,7 +307,7 @@ function StepFields({ step, columns, onChange }: StepFieldsProps) {
     case "remove_columns":
       return (
         <ColumnChoice
-          legend="Columns to remove"
+          legend={t("Columns to remove")}
           columns={columns}
           chosen={step.columns}
           onChange={(chosen) => onChange({ ...step, columns: chosen })}
@@ -305,8 +316,8 @@ function StepFields({ step, columns, onChange }: StepFieldsProps) {
     case "trim_text":
       return (
         <ColumnChoice
-          legend="Text columns"
-          emptyMeans="Every text column"
+          legend={t("Text columns")}
+          emptyMeans={t("Every text column")}
           columns={columns.filter(isTextColumn)}
           chosen={step.columns ?? []}
           onChange={(chosen) => onChange({ ...step, columns: chosen })}
@@ -321,11 +332,11 @@ function StepFields({ step, columns, onChange }: StepFieldsProps) {
             onChange={(column) => onChange({ ...step, column })}
           />
           <FormField
-            label="New type"
+            label={t("New type")}
             hint={
               step.to === "date"
-                ? "Only dates like 2026-01-31 convert; others become empty."
-                : "Values that do not convert become empty and are counted."
+                ? t("Only dates like 2026-01-31 convert; others become empty.")
+                : t("Values that do not convert become empty and are counted.")
             }
           >
             {(control) => (
@@ -336,9 +347,9 @@ function StepFields({ step, columns, onChange }: StepFieldsProps) {
                   onChange({ ...step, to: event.target.value as typeof step.to })
                 }
               >
-                <option value="number">Number</option>
-                <option value="date">Date</option>
-                <option value="text">Text</option>
+                <option value="number">{t("Number")}</option>
+                <option value="date">{t("Date")}</option>
+                <option value="text">{t("Text")}</option>
               </Select>
             )}
           </FormField>
@@ -358,6 +369,7 @@ function FillFields({
   columns: StepColumn[];
   onChange: (step: CleaningOperation) => void;
 }) {
+  const { t } = useI18n();
   const kind = columns.find((c) => c.name === step.column)?.kind ?? "text";
   const numeric = kind === "numeric";
   const [text, setText] = useState(
@@ -380,7 +392,7 @@ function FillFields({
           onChange({ operation: "fill_empty", column, method, value: null });
         }}
       />
-      <FormField label="Fill with">
+      <FormField label={t("Fill with")}>
         {(control) => (
           <Select
             {...control}
@@ -391,16 +403,16 @@ function FillFields({
               onChange({ ...step, method, value: null });
             }}
           >
-            {numeric ? <option value="mean">The mean</option> : null}
-            {numeric ? <option value="median">The median</option> : null}
-            <option value="most_common">The most common value</option>
-            <option value="value">A value I type</option>
+            {numeric ? <option value="mean">{t("The mean")}</option> : null}
+            {numeric ? <option value="median">{t("The median")}</option> : null}
+            <option value="most_common">{t("The most common value")}</option>
+            <option value="value">{t("A value I type")}</option>
           </Select>
         )}
       </FormField>
       {step.method === "value" ? (
         kind === "boolean" ? (
-          <FormField label="Value">
+          <FormField label={t("Value")}>
             {(control) => (
               <Select
                 {...control}
@@ -410,15 +422,15 @@ function FillFields({
                   onChange({ ...step, value: parseFillValue(event.target.value, kind) });
                 }}
               >
-                <option value="">Choose</option>
-                <option value="true">true</option>
-                <option value="false">false</option>
+                <option value="">{t("Choose")}</option>
+                <option value="true">{t("true")}</option>
+                <option value="false">{t("false")}</option>
               </Select>
             )}
           </FormField>
         ) : (
           <FormField
-            label="Value"
+            label={t("Value")}
             hint={kind === "datetime" ? "A date like 2026-01-31." : undefined}
           >
             {(control) => (
@@ -449,11 +461,12 @@ function ColumnSelect({
   value: string;
   onChange: (column: string) => void;
 }) {
+  const { t } = useI18n();
   return (
-    <FormField label="Column">
+    <FormField label={t("Column")}>
       {(control) => (
         <Select {...control} value={value} onChange={(event) => onChange(event.target.value)}>
-          {columns.some((c) => c.name === value) ? null : <option value="">Choose</option>}
+          {columns.some((c) => c.name === value) ? null : <option value="">{t("Choose")}</option>}
           {columns.map((c) => (
             <option key={c.name} value={c.name}>
               {c.name}
@@ -479,6 +492,7 @@ function ColumnChoice({
   chosen: readonly string[];
   onChange: (chosen: string[]) => void;
 }) {
+  const { t } = useI18n();
   const selected = new Set(chosen);
   return (
     <fieldset className="grid gap-2">
@@ -487,12 +501,14 @@ function ColumnChoice({
         {emptyMeans ? (
           <span className="font-normal text-fg-muted">
             {" "}
-            (none marked: {emptyMeans.toLowerCase()})
+            {t("(none marked:")} {emptyMeans.toLowerCase()})
           </span>
         ) : null}
       </legend>
       {columns.length === 0 ? (
-        <p className="text-sm text-fg-muted">There are no columns of this kind at this step.</p>
+        <p className="text-sm text-fg-muted">
+          {t("There are no columns of this kind at this step.")}
+        </p>
       ) : (
         <div className="flex flex-wrap gap-x-5 gap-y-2">
           {columns.map((c) => (

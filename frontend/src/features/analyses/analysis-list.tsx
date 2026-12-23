@@ -10,10 +10,10 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { formatRelativeTime } from "@/lib/format";
 
 import type { Analysis } from "./api";
 import { AnalysisStatusBadge, TYPE_LABEL } from "./labels";
+import { useI18n } from "@/i18n";
 
 interface AnalysisListProps {
   analyses: readonly Analysis[];
@@ -22,14 +22,15 @@ interface AnalysisListProps {
 }
 
 export function AnalysisList({ analyses, showDataset = false }: AnalysisListProps) {
+  const { t, fmt } = useI18n();
   return (
     <Table>
       <TableHeader>
         <TableRow className="hover:bg-transparent">
-          <TableHead>Analysis</TableHead>
-          {showDataset ? <TableHead>Dataset</TableHead> : null}
-          <TableHead>Status</TableHead>
-          <TableHead className="text-right">Started</TableHead>
+          <TableHead>{t("Analysis")}</TableHead>
+          {showDataset ? <TableHead>{t("Dataset")}</TableHead> : null}
+          <TableHead>{t("Status")}</TableHead>
+          <TableHead className="text-right">{t("Started")}</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -40,7 +41,7 @@ export function AnalysisList({ analyses, showDataset = false }: AnalysisListProp
                 href={`/analyses/${analysis.id}`}
                 className="block truncate font-medium text-fg hover:text-primary hover:underline"
               >
-                {TYPE_LABEL[analysis.analysis_type]}
+                {t(TYPE_LABEL[analysis.analysis_type])}
               </Link>
               {analysis.question ? (
                 <p className="truncate text-sm text-fg-muted">{analysis.question}</p>
@@ -57,7 +58,7 @@ export function AnalysisList({ analyses, showDataset = false }: AnalysisListProp
               <AnalysisStatusBadge status={analysis.status} />
             </TableCell>
             <TableCell className="text-right whitespace-nowrap text-fg-muted">
-              {formatRelativeTime(analysis.created_at)}
+              {fmt.formatRelativeTime(analysis.created_at)}
             </TableCell>
           </TableRow>
         ))}
