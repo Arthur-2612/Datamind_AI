@@ -5,10 +5,11 @@
  * versão e a métrica principal. Marque dois ou mais do mesmo tipo de
  * problema para compará-los.
  */
-import { Boxes, X } from "lucide-react";
+import { Boxes, Columns2, X } from "lucide-react";
 import Link from "next/link";
 import { useRef, useState } from "react";
 
+import { SectionHeading } from "@/components/layout/section-heading";
 import { PageHeader } from "@/components/layout/page-header";
 import { EmptyState } from "@/components/states/empty-state";
 import { ErrorState } from "@/components/states/error-state";
@@ -105,9 +106,9 @@ export function ModelsView() {
       {selected.length >= 2 ? (
         <section ref={comparison} aria-labelledby="model-comparison" className="grid gap-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 id="model-comparison" className="text-lg font-semibold text-fg">
+            <SectionHeading id="model-comparison" icon={Columns2}>
               {t("Comparison")}
-            </h2>
+            </SectionHeading>
             <Button variant="secondary" size="sm" onClick={() => setSelected([])}>
               <X aria-hidden />
               {t("Clear comparison")}

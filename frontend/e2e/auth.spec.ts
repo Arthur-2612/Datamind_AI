@@ -81,7 +81,6 @@ test("another session can be signed out from settings", async ({ page, browser }
   await expect(secondPage).toHaveURL(/\/overview$/);
 
   await page.goto("/settings");
-  await page.getByRole("tab", { name: "Security" }).click();
   const sessions = page.getByRole("list").filter({ hasText: "This device" });
   await expect(sessions.getByRole("listitem")).toHaveCount(2);
   await sessions.getByRole("button", { name: "Sign out" }).click();
