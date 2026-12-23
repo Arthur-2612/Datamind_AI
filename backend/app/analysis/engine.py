@@ -484,7 +484,7 @@ async def _interpret(
     # A explicação passa pela mesma conferência do resumo: um número que não
     # está no resultado (ou um link) indica invenção ou instrução vinda dos
     # dados. Nesse caso a explicação é descartada e o resultado fica sozinho.
-    bad = unsupported_numbers(text, known_numbers([result]))
+    bad = unsupported_numbers(text, known_numbers([result]), llm.language)
     if bad or has_link(text):
         logger.info(
             "llm_interpretation_rejected", analysis_id=str(analysis.id), task=task.key, numbers=bad
