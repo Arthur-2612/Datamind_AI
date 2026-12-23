@@ -76,7 +76,7 @@ export function Interpretation({ task, model }: { task: AnalysisTask; model: str
       <div className="grid gap-1 border-l-2 border-primary pl-4">
         <p className="flex flex-wrap items-center gap-x-1.5 text-sm text-fg-muted">
           <Sparkles aria-hidden className="size-3.5" />
-          {t("Interpretation by")} {model ?? "the AI"}
+          {t("Interpretation by")} {model ?? t("the AI")}
           {stepUsageText(task.llm_usage, { t, fmt }) ? (
             <span className="tabular">({stepUsageText(task.llm_usage, { t, fmt })})</span>
           ) : null}

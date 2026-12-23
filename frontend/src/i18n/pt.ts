@@ -727,6 +727,18 @@ export const pt = {
     "A IA escreveu esta análise em português, o idioma em que ela foi pedida.",
   "The AI wrote this analysis in English, the language it was requested in.":
     "A IA escreveu esta análise em inglês, o idioma em que ela foi pedida.",
+  "none empty": "nenhuma vazia",
+  "the AI": "a IA",
+  current: "atual",
+  "A date like 2026-01-31.": "Uma data como 2026-01-31.",
+  "A cleaning is running. You can start another when it finishes.":
+    "Uma limpeza está em andamento. Você pode começar outra quando ela terminar.",
+  "1 analysis selected. Pick one more to compare.":
+    "1 análise selecionada. Escolha mais uma para comparar.",
+  "active now": "ativa agora",
+  Group: "Grupo",
+  Series: "Série",
+  "{name} (bin center)": "{name} (centro da faixa)",
 } as const satisfies Record<string, string>;
 
 export type MessageKey = keyof typeof pt;

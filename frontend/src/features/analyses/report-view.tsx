@@ -35,7 +35,7 @@ export function ReportView({ report, model }: { report: Report; model: string | 
           </p>
           <p className="flex items-center gap-1.5 text-sm text-fg-muted">
             <ShieldCheck aria-hidden className="size-3.5" />
-            {t("Written by")} {model ?? "the AI"}
+            {t("Written by")} {model ?? t("the AI")}
             {t(". Every number was checked against the results.")}
           </p>
         </div>

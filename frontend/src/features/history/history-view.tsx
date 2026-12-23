@@ -293,7 +293,7 @@ export function HistoryView() {
       ) : (
         <p role="status" className="text-sm text-fg-muted">
           {selected.length === 1
-            ? "1 analysis selected. Pick one more to compare."
+            ? t("1 analysis selected. Pick one more to compare.")
             : t("Pick two analyses in the list to compare them.")}
         </p>
       )}

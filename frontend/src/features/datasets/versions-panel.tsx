@@ -62,7 +62,7 @@ export function VersionsPanel({ datasetId }: { datasetId: string }) {
           </Button>
           <p className="text-sm text-fg-muted">
             {running
-              ? "A cleaning is running. You can start another when it finishes."
+              ? t("A cleaning is running. You can start another when it finishes.")
               : t("Cleaning creates a new version; earlier versions stay available.")}
           </p>
         </div>

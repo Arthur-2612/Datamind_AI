@@ -136,7 +136,7 @@ export function StartAnalysis({
               {versions.map((v, i) => (
                 <option key={v.id} value={v.version_number}>
                   {t("Version")} {v.version_number}
-                  {i === 0 ? " (current)" : ""}
+                  {i === 0 ? ` (${t("current")})` : ""}
                 </option>
               ))}
             </Select>
