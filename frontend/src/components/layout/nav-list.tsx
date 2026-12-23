@@ -14,7 +14,7 @@ interface NavListProps {
 }
 
 const itemBase =
-  "relative flex h-9 items-center gap-3 rounded-md px-2.5 text-base transition-colors duration-150 [&_svg]:size-4 [&_svg]:shrink-0";
+  "relative flex h-11 items-center gap-3.5 rounded-lg px-3 text-md transition-colors duration-150 [&_svg]:size-5 [&_svg]:shrink-0";
 
 export function NavList({ items, collapsed = false, onNavigate }: NavListProps) {
   const pathname = usePathname();
@@ -39,8 +39,8 @@ export function NavList({ items, collapsed = false, onNavigate }: NavListProps) 
             className={cn(
               itemBase,
               active
-                ? // A marca âmbar à esquerda mostra onde você está, além da cor do ícone.
-                  "bg-surface-raised font-medium text-fg before:absolute before:inset-y-2 before:-left-2 before:w-0.5 before:rounded-full before:bg-primary [&_svg]:text-primary"
+                ? // O item ativo vira uma pílula azul preenchida; o ícone ganha a cor de destaque.
+                  "bg-primary-subtle font-medium text-fg [&_svg]:text-primary"
                 : "text-fg-muted hover:bg-surface-hover hover:text-fg",
             )}
           >

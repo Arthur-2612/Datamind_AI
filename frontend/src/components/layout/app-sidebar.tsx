@@ -1,6 +1,6 @@
 "use client";
 
-import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { ArrowLeft, ArrowRight } from "lucide-react";
 import Link from "next/link";
 
 import { Logo } from "@/components/layout/logo";
@@ -20,7 +20,7 @@ export function AppSidebar({ collapsed, onCollapsedChange }: AppSidebarProps) {
       data-collapsed={collapsed}
       className={cn(
         "sticky top-0 hidden h-dvh shrink-0 flex-col border-r border-border bg-bg-subtle transition-[width] duration-200 ease-standard md:flex",
-        collapsed ? "w-14" : "w-60",
+        collapsed ? "w-16" : "w-64",
       )}
     >
       <div className={cn("flex h-16 items-center", collapsed ? "justify-center" : "px-4")}>
@@ -30,20 +30,23 @@ export function AppSidebar({ collapsed, onCollapsedChange }: AppSidebarProps) {
       </div>
       <nav
         aria-label="Main"
-        className="flex flex-1 flex-col justify-between overflow-y-auto px-2 pb-2"
+        className="flex flex-1 flex-col justify-between overflow-y-auto px-3 pt-2 pb-3"
       >
         <NavList items={PRIMARY_NAV} collapsed={collapsed} />
-        <div className="grid gap-1 border-t border-border pt-2">
+        <div className="grid gap-1 border-t border-border pt-3">
           <NavList items={SECONDARY_NAV} collapsed={collapsed} />
           <Button
             variant="ghost"
-            size="sm"
+            size="lg"
             onClick={() => onCollapsedChange(!collapsed)}
             aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
             aria-expanded={!collapsed}
-            className={cn("justify-start gap-3 px-2.5", collapsed && "justify-center px-0")}
+            className={cn(
+              "h-11 justify-start gap-3.5 px-3 text-md [&_svg]:size-5",
+              collapsed && "justify-center px-0",
+            )}
           >
-            {collapsed ? <PanelLeftOpen aria-hidden /> : <PanelLeftClose aria-hidden />}
+            {collapsed ? <ArrowRight aria-hidden /> : <ArrowLeft aria-hidden />}
             {collapsed ? null : <span className="font-normal">Collapse</span>}
           </Button>
         </div>

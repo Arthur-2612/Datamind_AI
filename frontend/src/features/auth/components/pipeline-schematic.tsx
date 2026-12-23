@@ -3,7 +3,7 @@
  * docs/agents/agent-architecture.md. Product information, not decoration:
  * specialists call Python tools, so every number in a result is computed.
  *
- * Ao abrir a página, uma linha âmbar percorre uma vez o caminho da pergunta
+ * Ao abrir a página, uma linha na cor de destaque percorre uma vez o caminho da pergunta
  * até o relatório e acende cada etapa quando passa por ela. Para quem pede
  * menos movimento, o desenho já aparece pronto (veja globals.css).
  */

@@ -9,7 +9,7 @@ import { THEME_BOOT_SCRIPT } from "@/lib/theme";
 import "@/styles/globals.css";
 
 export const metadata: Metadata = {
-  title: { default: "DataMind AI", template: "%s · DataMind AI" },
+  title: { default: "DataMind AI", template: "%s | DataMind AI" },
   description: "Analyze datasets with a team of specialized AI agents running real computations.",
 };
 

@@ -1,12 +1,12 @@
 import {
   Bot,
-  Boxes,
-  ChartNoAxesColumn,
+  Box,
+  ChartColumn,
   Database,
   FileText,
-  FolderKanban,
+  Folder,
   History,
-  LayoutDashboard,
+  LayoutGrid,
   Settings,
   type LucideIcon,
 } from "lucide-react";
@@ -20,12 +20,12 @@ export interface NavItem {
 }
 
 export const PRIMARY_NAV: readonly NavItem[] = [
-  { label: "Overview", href: "/overview", icon: LayoutDashboard, available: true },
-  { label: "Projects", href: "/projects", icon: FolderKanban, available: true },
+  { label: "Overview", href: "/overview", icon: LayoutGrid, available: true },
+  { label: "Projects", href: "/projects", icon: Folder, available: true },
   { label: "Datasets", href: "/datasets", icon: Database, available: true },
-  { label: "Analyses", href: "/analyses", icon: ChartNoAxesColumn, available: true },
+  { label: "Analyses", href: "/analyses", icon: ChartColumn, available: true },
   { label: "AI agents", href: "/agents", icon: Bot, available: true },
-  { label: "Models", href: "/models", icon: Boxes, available: true },
+  { label: "Models", href: "/models", icon: Box, available: true },
   { label: "Reports", href: "/reports", icon: FileText, available: true },
   { label: "History", href: "/history", icon: History, available: true },
 ];
