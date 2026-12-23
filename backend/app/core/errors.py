@@ -18,6 +18,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.core.context import current_request_id
 from app.core.logging import get_logger
+from app.i18n import Locale, localize, request_locale
 
 logger = get_logger("app.errors")
 
@@ -104,12 +105,27 @@ def _json(
     return JSONResponse(status_code=status, content=payload, headers=headers)
 
 
-async def _app_error_handler(_request: Request, exc: Exception) -> JSONResponse:
+def _localized_details(details: dict[str, Any], locale: Locale) -> dict[str, Any]:
+    """Listas de problemas (previsões, limpeza) também vão no idioma de quem pediu."""
+    problems = details.get("problems")
+    if not isinstance(problems, list):
+        return details
+    texts = [localize(p, locale) if isinstance(p, str) else p for p in problems]
+    return {**details, "problems": texts}
+
+
+async def _app_error_handler(request: Request, exc: Exception) -> JSONResponse:
     assert isinstance(exc, AppError)
-    return _json(exc.status_code, error_payload(exc.code, exc.message, exc.details), exc.headers)
+    # As mensagens são escritas em inglês; o catálogo traduz na resposta
+    # (ADR-0022). O "code" continua igual em qualquer idioma.
+    locale = request_locale(request)
+    payload = error_payload(
+        exc.code, localize(exc.message, locale), _localized_details(exc.details, locale)
+    )
+    return _json(exc.status_code, payload, exc.headers)
 
 
-async def _validation_handler(_request: Request, exc: Exception) -> JSONResponse:
+async def _validation_handler(request: Request, exc: Exception) -> JSONResponse:
     assert isinstance(exc, RequestValidationError)
     fields = [
         {
@@ -119,9 +135,8 @@ async def _validation_handler(_request: Request, exc: Exception) -> JSONResponse
         }
         for err in exc.errors()
     ]
-    payload = error_payload(
-        "validation_error", "The request contains invalid data.", {"fields": fields}
-    )
+    message = localize("The request contains invalid data.", request_locale(request))
+    payload = error_payload("validation_error", message, {"fields": fields})
     return _json(HTTPStatus.UNPROCESSABLE_ENTITY, payload)
 
 
@@ -141,9 +156,10 @@ async def _http_handler(_request: Request, exc: Exception) -> JSONResponse:
     return _json(exc.status_code, error_payload(code, message), headers)
 
 
-async def _unhandled_handler(_request: Request, exc: Exception) -> JSONResponse:
+async def _unhandled_handler(request: Request, exc: Exception) -> JSONResponse:
     logger.exception("unhandled_error", error_type=type(exc).__name__)
-    payload = error_payload("internal_error", "An unexpected error occurred.")
+    message = localize("An unexpected error occurred.", request_locale(request))
+    payload = error_payload("internal_error", message)
     return _json(HTTPStatus.INTERNAL_SERVER_ERROR, payload)
 
 

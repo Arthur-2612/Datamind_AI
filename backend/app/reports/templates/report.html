@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{ lang }}">
 <head>
 <meta charset="utf-8">
 <title>{{ doc.title }}</title>
@@ -8,8 +8,8 @@
   @page {
     size: A4;
     margin: 18mm 16mm 20mm;
-    @bottom-left { content: "DataMind AI report"; font-size: 8pt; color: #5b6472; font-family: "DejaVu Sans", sans-serif; }
-    @bottom-right { content: "Page " counter(page) " of " counter(pages); font-size: 8pt; color: #5b6472; font-family: "DejaVu Sans", sans-serif; }
+    @bottom-left { content: "{{ t('DataMind AI report') }}"; font-size: 8pt; color: #5b6472; font-family: "DejaVu Sans", sans-serif; }
+    @bottom-right { content: "{{ t('Page') }} " counter(page) " {{ t('of') }} " counter(pages); font-size: 8pt; color: #5b6472; font-family: "DejaVu Sans", sans-serif; }
   }
   body { font-family: "DejaVu Sans", "Liberation Sans", sans-serif; font-size: 9.5pt; color: #1c2430; line-height: 1.45; }
   h1 { font-size: 18pt; margin: 0 0 2mm; }
@@ -40,23 +40,23 @@
 <body>
 <h1>{{ doc.title }}</h1>
 <dl class="meta">
-  <dt>Project</dt><dd>{{ doc.project }}</dd>
-  <dt>Dataset</dt><dd>{{ doc.dataset }} (version {{ doc.dataset_version }})</dd>
-  <dt>Started</dt><dd>{{ doc.created_at.strftime("%b %d, %Y %H:%M UTC") }}</dd>
-  {% if doc.finished_at %}<dt>Finished</dt><dd>{{ doc.finished_at.strftime("%b %d, %Y %H:%M UTC") }}</dd>{% endif %}
+  <dt>{{ t("Project") }}</dt><dd>{{ doc.project }}</dd>
+  <dt>{{ t("Dataset") }}</dt><dd>{{ doc.dataset }} ({{ t("version") }} {{ doc.dataset_version }})</dd>
+  <dt>{{ t("Started") }}</dt><dd>{{ stamp(doc.created_at) }}</dd>
+  {% if doc.finished_at %}<dt>{{ t("Finished") }}</dt><dd>{{ stamp(doc.finished_at) }}</dd>{% endif %}
 </dl>
 {% if doc.question %}<p class="question">{{ doc.question }}</p>{% endif %}
 
-<h2>Summary</h2>
+<h2>{{ t("Summary") }}</h2>
 {% if doc.report.summary %}
   <p>{{ doc.report.summary }}</p>
-  <p class="muted">Every number in this summary was checked against the calculated results.</p>
+  <p class="muted">{{ t("Every number in this summary was checked against the calculated results.") }}</p>
 {% else %}
-  <p class="muted">{{ doc.report.summary_note or "No written summary for this analysis." }}</p>
+  <p class="muted">{{ doc.report.summary_note or t("No written summary for this analysis.") }}</p>
 {% endif %}
 
 {% if doc.report.highlights %}
-<h2>Highlights</h2>
+<h2>{{ t("Highlights") }}</h2>
 {% for highlight in doc.report.highlights %}
   <h3>{{ highlight.task }}</h3>
   <dl class="facts">
@@ -66,7 +66,7 @@
 {% endif %}
 
 {% if doc.report.problems %}
-<h2>Problems</h2>
+<h2>{{ t("Problems") }}</h2>
 <ul class="problems">{% for problem in doc.report.problems %}<li>{{ problem }}</li>{% endfor %}</ul>
 {% endif %}
 
@@ -84,11 +84,11 @@
       <thead><tr>{% for column in table.columns %}<th>{{ column }}</th>{% endfor %}</tr></thead>
       <tbody>{% for row in table.rows %}<tr>{% for cell in row %}<td>{{ cell }}</td>{% endfor %}</tr>{% endfor %}</tbody>
     </table>
-    {% if table.hidden_rows %}<p class="muted">Showing the first {{ max_rows }} rows; {{ "{:,}".format(table.hidden_rows) }} more are in the CSV download.</p>{% endif %}
+    {% if table.hidden_rows %}<p class="muted">{{ t("Showing the first {shown} rows; {hidden} more are in the CSV download.", shown=max_rows, hidden="{:,}".format(table.hidden_rows)) }}</p>{% endif %}
   </div>
   {% endfor %}
   {% if step.chart_titles %}
-  <p class="muted">Charts are available in the web report: {{ step.chart_titles | join(", ") }}.</p>
+  <p class="muted">{{ t("Charts are available in the web report: {titles}.", titles=step.chart_titles | join(", ")) }}</p>
   {% endif %}
   {% if step.notes %}<ul class="muted">{% for note in step.notes %}<li>{{ note }}</li>{% endfor %}</ul>{% endif %}
 </section>

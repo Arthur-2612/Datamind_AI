@@ -14,6 +14,7 @@ from app.core.context import bind_correlation
 from app.core.errors import AuthenticationError, PermissionDeniedError, RateLimitedError
 from app.core.security import InvalidTokenError, PasswordHasher, decode_access_token, tokens_match
 from app.database.session import get_session
+from app.i18n import Locale, request_locale
 from app.infrastructure.rate_limit import RateLimiter
 from app.models import User, UserSession
 from app.services.auth import AuthService, ClientInfo
@@ -35,6 +36,10 @@ SettingsDep = Annotated[Settings, Depends(get_app_settings)]
 # de a resposta ser enviada. Assim a conexão volta para o pool e não fica presa
 # enquanto uma tarefa em segundo plano (ex.: processar um dataset) roda.
 DbSession = Annotated[AsyncSession, Depends(get_session, scope="function")]
+
+
+# O idioma do pedido (cookie do seletor ou Accept-Language), ADR-0022.
+RequestLocale = Annotated[Locale, Depends(request_locale)]
 
 
 def get_client_info(request: Request) -> ClientInfo:

@@ -68,7 +68,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m app.evals")
     commands = parser.add_subparsers(dest="command", required=True)
     run = commands.add_parser("run", help="Run an evaluation set.")
-    run.add_argument("--set", dest="version", default="v1")
+    run.add_argument("--set", dest="version", default="v2")
     run.add_argument("--planner", choices=["template", "llm"], default="template")
     run.add_argument("--case", dest="case_id")
     args = parser.parse_args(argv)

@@ -116,3 +116,25 @@ async def test_markdown_report_lists_every_case() -> None:
     text = to_markdown("v1", "template", [result])
     assert "1 of 1 cases passed." in text
     assert "| sales-quality | pass | template |" in text
+
+
+async def test_v2_adds_portuguese_cases_that_pass_with_the_template_planner() -> None:
+    cases = load_set("v2").cases
+    v1 = {case.id for case in load_set("v1").cases}
+    # O v2 mantém todos os casos do v1 e acrescenta os casos em português.
+    assert v1 <= {case.id for case in cases}
+    portuguese = [case for case in cases if case.language == "pt"]
+    assert len(portuguese) >= 3
+    for case in portuguese:
+        result = await run_case(case, None, LIMITS)
+        assert result.passed, (case.id, result)
+
+
+async def test_portuguese_cases_ask_the_llm_in_portuguese() -> None:
+    case = next(case for case in load_set("v2").cases if case.id == "sales-statistical-pt")
+    plan = ExecutionPlan(
+        tasks=[PlannedTask(id="t1", title="Valores ausentes", tool="missing_values")]
+    )
+    fake = FakeLlm(plans=[plan], interpretation="Nenhuma célula vazia.")
+    await run_case(case, fake, LIMITS)
+    assert set(fake.languages) == {"pt"}
