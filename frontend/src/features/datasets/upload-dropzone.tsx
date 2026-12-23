@@ -78,7 +78,7 @@ export function UploadDropzone({ projectId }: { projectId: string }) {
         signal: controller.signal,
         onProgress: (progress) => setCurrent((u) => (u ? { ...u, progress } : u)),
       });
-      toast.success(`${file.name} uploaded`, {
+      toast.success(t("{name} uploaded", { name: file.name }), {
         description: t("It is being processed; the profile appears when it is ready."),
       });
     } catch (err) {
@@ -114,7 +114,7 @@ export function UploadDropzone({ projectId }: { projectId: string }) {
         </div>
         <div
           role="progressbar"
-          aria-label={`Uploading ${current.name}`}
+          aria-label={t("Uploading {name}", { name: current.name })}
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={percent}
@@ -152,7 +152,10 @@ export function UploadDropzone({ projectId }: { projectId: string }) {
           <p className="font-medium text-fg">{t("Drop a file here to add a dataset")}</p>
           <p className="text-sm text-fg-muted">
             {capabilities.data
-              ? `${formats.map((f) => f.toUpperCase()).join(", ")} up to ${fmt.formatBytes(maxBytes)}`
+              ? t("{formats} up to {size}", {
+                  formats: formats.map((f) => f.toUpperCase()).join(", "),
+                  size: fmt.formatBytes(maxBytes),
+                })
               : t("Checking upload limits…")}
           </p>
         </div>

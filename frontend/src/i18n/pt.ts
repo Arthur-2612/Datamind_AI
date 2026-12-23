@@ -739,6 +739,22 @@ export const pt = {
   Group: "Grupo",
   Series: "Série",
   "{name} (bin center)": "{name} (centro da faixa)",
+  "{formats} up to {size}": "{formats} de até {size}",
+  "Exploratory analysis report": "Relatório de análise exploratória",
+  "Data quality report": "Relatório de qualidade dos dados",
+  "Statistical analysis report": "Relatório de análise estatística",
+  "Anomaly detection report": "Relatório de detecção de anomalias",
+  "Machine learning report": "Relatório de machine learning",
+  "At least {minLength} characters.": "Pelo menos {minLength} caracteres.",
+  "Delete {name}?": "Excluir {name}?",
+  "Compare {name}": "Comparar {name}",
+  "Uploading {name}": "Enviando {name}",
+  "{name} uploaded": "{name} enviado",
+  "{name} deleted": "{name} excluído",
+  "{algorithm} predicting {target} ({problem}), trained {date}.":
+    "{algorithm} prevendo {target} ({problem}), treinado em {date}.",
+  "{percent} empty": "{percent} vazias",
+  "{name} metrics": "Métricas de {name}",
 } as const satisfies Record<string, string>;
 
 export type MessageKey = keyof typeof pt;

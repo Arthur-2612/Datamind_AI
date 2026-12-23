@@ -23,7 +23,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { TYPE_LABEL } from "@/features/analyses/labels";
+import { REPORT_TITLE } from "@/features/analyses/labels";
 import { useProjects } from "@/features/projects/api";
 
 import type { ReportFilters } from "./api";
@@ -122,7 +122,7 @@ export function ReportsView() {
             </TableHeader>
             <TableBody>
               {reports.data.map((report) => {
-                const name = `${t(TYPE_LABEL[report.analysis_type])} report`;
+                const name = t(REPORT_TITLE[report.analysis_type]);
                 return (
                   <TableRow key={report.id}>
                     <TableCell className="max-w-80">

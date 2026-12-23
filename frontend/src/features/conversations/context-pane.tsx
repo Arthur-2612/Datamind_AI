@@ -76,7 +76,9 @@ function DatasetContext({ datasetId }: { datasetId: string }) {
                   {column.name}
                 </span>
                 <span className="flex shrink-0 items-center gap-2 text-sm text-fg-muted tabular">
-                  {column.missing > 0 ? `${fmt.formatPercent(column.missing_pct)} empty` : null}
+                  {column.missing > 0
+                    ? t("{percent} empty", { percent: fmt.formatPercent(column.missing_pct) })
+                    : null}
                   <Badge>{t(KIND_LABEL[column.kind])}</Badge>
                 </span>
               </li>

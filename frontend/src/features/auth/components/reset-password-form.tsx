@@ -109,7 +109,7 @@ export function ResetPasswordForm() {
         <FormField
           label={t("New password")}
           error={errors.password?.message}
-          hint={`At least ${minLength} characters.`}
+          hint={t("At least {minLength} characters.", { minLength })}
         >
           {(control) => (
             <PasswordInput

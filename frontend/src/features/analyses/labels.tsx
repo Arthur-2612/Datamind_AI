@@ -19,6 +19,15 @@ export const TYPE_LABEL = {
   machine_learning: "Machine learning",
 } satisfies Record<AnalysisType, MessageKey>;
 
+/** O título do relatório de cada tipo, o mesmo que o PDF usa. */
+export const REPORT_TITLE = {
+  exploratory: "Exploratory analysis report",
+  data_quality: "Data quality report",
+  statistical: "Statistical analysis report",
+  anomaly_detection: "Anomaly detection report",
+  machine_learning: "Machine learning report",
+} satisfies Record<AnalysisType, MessageKey>;
+
 export const TYPE_DESCRIPTION = {
   exploratory: "Statistics, correlations, frequent categories and trends over time.",
   data_quality: "Column types, empty cells, repeated rows and mixed value types.",
