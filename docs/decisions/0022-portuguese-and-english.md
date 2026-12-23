@@ -99,3 +99,27 @@ ajudam podem ser removidos ou fundidos. O documento
   troca de idioma não traduziria nada que já existe.
 - **Traduzir com o modelo de linguagem:** depende de chave e custa dinheiro,
   e pode alterar números (viola "ferramentas Python calculam").
+
+## Notas de implementação
+
+Registradas depois da aprovação, sem mudar a decisão acima:
+
+- **Item 1:** não há `en.ts`. O texto em inglês é a própria chave e só
+  `pt.ts` existe; o tipo das chaves vem dele, então o TypeScript continua
+  recusando uma tradução que falte. As frases com números usam marcadores
+  (`"{count} rows removed"`) em vez de funções.
+- **Item 2:** em vez de gravar `key` e `params` em cada resultado, o
+  catálogo Python usa a frase em inglês como chave e casa as frases com
+  partes variáveis por modelos (`"Showing the {shown} strongest of {total}
+  pairs."`). Resultado: nenhum campo novo no JSON, e as análises antigas
+  também saem traduzidas (a limitação descrita no item 2 deixou de existir).
+  Os nomes das colunas do dataset são protegidos e nunca mudam.
+- **Item 3:** os códigos de erro são compartilhados por mensagens
+  diferentes (por exemplo, quatro mensagens usam `dataset_not_ready`), então
+  traduzir pelo código perderia informação. A API traduz a própria mensagem
+  com o mesmo catálogo, e o `code` continua estável para quem integra.
+- **Item 4:** o idioma da análise fica numa coluna `language` da tabela
+  `analyses` (migração 0014), necessária para a tela dizer em que idioma a
+  IA escreveu. Na conferência de números, o texto em português tem os
+  números convertidos para o formato inglês antes da comparação.
+
