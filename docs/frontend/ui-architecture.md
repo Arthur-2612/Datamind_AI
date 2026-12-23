@@ -5,15 +5,23 @@
 ## 1. Princípios de produto
 
 - Ferramenta de trabalho, não vitrine: densidade útil, hierarquia clara,
-  navegação previsível.
+  navegação previsível. A **única vitrine** são as telas de entrada (login,
+  cadastro, senha): lá um título grande e o desenho do fluxo dos agentes
+  explicam o produto a quem chega. Dentro do app, as telas continuam sóbrias.
+- Identidade: um laboratório de medição à noite. Fundo azul-meia-noite, âmbar
+  de mostrador para o que o sistema mediu e para as ações, números de medida
+  na fonte de títulos.
 - **Nenhum dado fictício.** Sem dados reais, o componente mostra um estado
   vazio com a próxima ação ("Envie um dataset para começar"), nunca números
   inventados.
 - **Atividade dos agentes vem apenas de eventos reais** do backend; não há
-  animação de "pensando".
+  animação de "pensando". O desenho animado das telas de entrada mostra a
+  arquitetura (como uma análise percorre os agentes), não uma análise de
+  verdade, e roda uma vez só.
 - Cada tela implementa os estados **loading, empty, success, error e disabled**.
 - Proibido: gradientes chamativos, fundos roxos genéricos, glassmorphism,
-  emojis, ícones decorativos, títulos gigantes, textos de marketing.
+  emojis, ícones decorativos; títulos gigantes e textos de marketing fora das
+  telas de entrada.
 
 ## 2. Design tokens
 
@@ -24,37 +32,42 @@ via `@theme`. Os componentes usam apenas tokens, nunca cores literais.
 
 | Token | Escuro | Claro | Uso |
 |---|---|---|---|
-| `--bg` | `#0B0D10` | `#FFFFFF` | Fundo da aplicação |
-| `--bg-subtle` | `#11151B` | `#F7F8FA` | Sidebar, áreas secundárias |
-| `--surface` | `#171C24` | `#FFFFFF` | Painéis, tabelas |
-| `--surface-raised` | `#1D2430` | `#FFFFFF` + sombra | Menus, popovers, diálogos |
-| `--border` | `#29313D` | `#E3E6EB` | Divisórias e contornos |
-| `--text` | `#F1F3F5` | `#0F1419` | Texto principal |
-| `--text-muted` | `#9AA4B2` | `#5B6573` | Metadados, legendas |
-| `--primary` | `#4F8CFF` | `#2563D9` | Ação principal, foco, links |
-| `--success` | `#36B37E` | `#18794E` | Concluído |
-| `--warning` | `#E5A93D` | `#8F5B00` | Aguardando, avisos |
-| `--danger` | `#E05B65` | `#C42F3C` | Erro, ações destrutivas |
+| `--bg` | `#0B0F1E` | `#F5F6FB` | Fundo da aplicação |
+| `--bg-subtle` | `#0F1427` | `#ECEEF7` | Sidebar, áreas secundárias |
+| `--surface` | `#141A31` | `#FFFFFF` | Painéis, tabelas |
+| `--surface-raised` | `#1A2140` | `#FFFFFF` + sombra | Menus, popovers, diálogos, item ativo |
+| `--border` | `#252D4D` | `#DDE0EE` | Divisórias e contornos |
+| `--text` | `#EEF0FA` | `#121731` | Texto principal |
+| `--text-muted` | `#A5ACCE` | `#4F5677` | Metadados, legendas |
+| `--primary` | `#F6B04A` | `#8F5300` | Ação principal, foco, links, item ativo |
+| `--success` | `#4FD1A5` | `#11744F` | Concluído |
+| `--warning` | `#FF9466` | `#A8441A` | Aguardando, avisos |
+| `--danger` | `#FF6B85` | `#C0283F` | Erro, ações destrutivas |
+| `--grid-line` | `#1D2442` | `#E1E4F0` | Papel milimetrado das telas de entrada e dos estados vazios |
 
 Contraste medido (fórmula WCAG 2.x) para texto sobre `--bg`, `--bg-subtle` e
 `--surface`: todas as cores de texto e de status ficam **≥ 4,5:1 (AA)** nos dois
-temas. Exceção: no tema escuro, cores de status sobre `--surface-raised` ficam
-entre 4,3 e 4,9:1; ali elas são usadas só em ícones e badges com texto em
-`--text`. Na Fase 1 um teste automatizado dos tokens impede regressões.
-A paleta de gráficos é separada (`--chart-1…8`) e validada para daltonismo.
+temas; o teste `src/styles/tokens.test.ts` impede regressões. No tema escuro,
+sobre `--surface-raised` (item ativo do menu, menus), as cores de texto e de
+status ficam entre 5,3:1 e 13,8:1. O texto dos botões principais tem 9,9:1
+(escuro) e 6,2:1 (claro).
+A paleta de gráficos é separada (`--chart-1…5`); o teste confere que cada
+série tem pelo menos 3:1 contra `--surface`. Ela não foi validada por um
+simulador de daltonismo, então os gráficos não dependem só da cor: cada série
+tem nome na legenda e a tabela com os dados fica abaixo do gráfico.
 
 ### Tipografia, espaço e forma
 
 | Token | Valor |
 |---|---|
-| Fonte | **Geist Sans** (interface) e **Geist Mono** (números, ids, código), via `next/font` |
-| Escala | 12 · 13 · 14 (corpo) · 16 · 20 · 24 px |
+| Fonte | **Geist Sans** (interface), **Bricolage Grotesque** (títulos e números de medida, classe `type-display`, servida pelo próprio site) e **Geist Mono** (ids, código) |
+| Escala | 12 · 13 · 14 (corpo) · 16 · 20 · 24 · 30 · 44 · 60 px |
 | Números | `font-variant-numeric: tabular-nums` em tabelas e métricas |
 | Espaçamento | Base 4 px: 4, 8, 12, 16, 24, 32, 48 |
-| Raios | 4 px (inputs, badges), 6 px (botões, painéis), 8 px (diálogos) |
+| Raios | 6 px (inputs, botões), 12 px (painéis, tabelas, diálogos), selos em pílula |
 | Sombras | Apenas em elementos flutuantes (`--shadow-popover`) |
 | Breakpoints | `sm 640` · `md 768` · `lg 1024` · `xl 1280` · `2xl 1536` |
-| Movimento | 120–180 ms, só para feedback (hover, abrir menu); respeita `prefers-reduced-motion` |
+| Movimento | 120–180 ms, só para feedback (hover, abrir menu); a única animação sem ação da pessoa é o fluxo das telas de entrada, uma vez; tudo respeita `prefers-reduced-motion` |
 
 ## 3. Layout
 

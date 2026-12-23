@@ -32,7 +32,7 @@ export function AnalysisReply({
   if (analysis.isPending) return <Skeleton className="h-24" />;
   if (analysis.isError) {
     return (
-      <p className="rounded-lg border border-border px-4 py-3 text-sm text-fg-muted">
+      <p className="rounded-xl border border-border bg-surface px-4 py-3 text-sm text-fg-muted">
         The analysis for this message could not be loaded.
       </p>
     );
@@ -85,7 +85,9 @@ export function AnalysisReply({
           {facts.map((fact, index) => (
             <div key={`${fact.label}-${index}`} className="grid gap-0.5">
               <dt className="text-sm text-fg-muted">{fact.label}</dt>
-              <dd className="font-semibold text-fg tabular">{valueText(fact.value)}</dd>
+              <dd className="type-display text-md font-semibold text-fg tabular">
+                {valueText(fact.value)}
+              </dd>
             </div>
           ))}
         </dl>

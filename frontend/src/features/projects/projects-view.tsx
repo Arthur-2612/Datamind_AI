@@ -124,7 +124,7 @@ export function ProjectsView() {
     );
   } else {
     content = (
-      <ul className="divide-y divide-border rounded-lg border border-border">
+      <ul className="divide-y divide-border rounded-xl border border-border bg-surface">
         {projects.data.map((project) => (
           <li key={project.id} className="flex items-center gap-4 px-4 py-3">
             <div className="grid min-w-0 flex-1 gap-0.5">

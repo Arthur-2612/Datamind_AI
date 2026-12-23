@@ -76,7 +76,7 @@ export function ChartView({ chart }: { chart: Chart }) {
   return (
     <figure className="grid gap-2">
       <figcaption className="text-sm font-medium text-fg">{chart.title}</figcaption>
-      <div className="relative min-h-[300px] rounded-lg border border-border p-2">
+      <div className="relative min-h-[300px] rounded-xl border border-border bg-surface p-2">
         {state === "loading" ? (
           <Skeleton className="absolute inset-2" aria-label="Loading chart" />
         ) : null}

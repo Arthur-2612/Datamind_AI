@@ -72,7 +72,7 @@ export function BatchPrediction({ model }: { model: Model }) {
       {predict.isError ? (
         <div
           role="alert"
-          className="flex items-start gap-3 rounded-lg border border-danger/40 bg-danger-subtle px-5 py-4"
+          className="flex items-start gap-3 rounded-xl border border-danger/40 bg-danger-subtle px-5 py-4"
         >
           <CircleAlert aria-hidden className="mt-0.5 size-4 shrink-0 text-danger" />
           {problems.length > 0 ? (
@@ -86,7 +86,10 @@ export function BatchPrediction({ model }: { model: Model }) {
           )}
         </div>
       ) : predict.data ? (
-        <div role="status" className="grid gap-3 rounded-lg border border-border px-5 py-4">
+        <div
+          role="status"
+          className="grid gap-3 rounded-xl border border-border bg-surface px-5 py-4"
+        >
           <p className="text-fg">
             Predicted {formatInteger(predict.data.rows)} {predict.data.rows === 1 ? "row" : "rows"}.
           </p>

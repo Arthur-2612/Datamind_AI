@@ -140,7 +140,7 @@ export function ColumnProfiles({
   rowCount: number;
 }) {
   return (
-    <ul className="divide-y divide-border rounded-lg border border-border">
+    <ul className="divide-y divide-border rounded-xl border border-border bg-surface">
       {columns.map((column) => (
         <li
           key={column.name}

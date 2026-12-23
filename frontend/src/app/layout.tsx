@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { GeistMono } from "geist/font/mono";
 import { GeistSans } from "geist/font/sans";
+// Fonte servida pelo próprio site (a política de segurança bloqueia fontes de fora).
+import "@fontsource-variable/bricolage-grotesque/opsz.css";
 
 import { Providers } from "@/app/providers";
 import { THEME_BOOT_SCRIPT } from "@/lib/theme";

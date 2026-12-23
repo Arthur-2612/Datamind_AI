@@ -9,8 +9,11 @@ export const buttonVariants = cva(
   {
     variants: {
       variant: {
-        primary: "bg-primary text-primary-fg hover:bg-primary-hover",
-        secondary: "border border-border-strong bg-surface text-fg hover:bg-surface-hover",
+        // Um brilho fino no alto dá ao botão principal o ar de uma tecla física.
+        primary:
+          "bg-primary text-primary-fg shadow-[inset_0_1px_0_0_rgb(255_255_255/0.25)] hover:bg-primary-hover",
+        secondary:
+          "border border-border-strong bg-surface text-fg hover:border-fg-faint hover:bg-surface-hover",
         ghost: "text-fg-muted hover:bg-surface-hover hover:text-fg",
         danger: "bg-danger text-primary-fg hover:bg-danger-hover",
         link: "h-auto px-0 text-primary underline-offset-4 hover:underline",

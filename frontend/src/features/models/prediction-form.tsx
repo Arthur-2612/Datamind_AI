@@ -49,7 +49,7 @@ export function PredictionResultView({ model, result }: { model: Model; result: 
   const value =
     typeof result.prediction === "number" ? formatNumber(result.prediction) : result.prediction;
   return (
-    <div role="status" className="grid gap-4 rounded-lg border border-border px-5 py-4">
+    <div role="status" className="grid gap-4 rounded-xl border border-border bg-surface px-5 py-4">
       <div className="grid gap-0.5">
         <p className="text-sm text-fg-muted">Predicted {model.target_column}</p>
         <p className="text-xl font-semibold text-fg tabular">{String(value ?? "—")}</p>
@@ -149,7 +149,7 @@ export function PredictionForm({ model }: { model: Model }) {
       {predict.isError ? (
         <div
           role="alert"
-          className="flex items-start gap-3 rounded-lg border border-danger/40 bg-danger-subtle px-5 py-4"
+          className="flex items-start gap-3 rounded-xl border border-danger/40 bg-danger-subtle px-5 py-4"
         >
           <CircleAlert aria-hidden className="mt-0.5 size-4 shrink-0 text-danger" />
           {problems.length > 0 ? (

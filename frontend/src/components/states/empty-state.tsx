@@ -28,13 +28,17 @@ export function EmptyState({
   return (
     <div
       className={cn(
-        "flex flex-col items-start gap-3 rounded-lg border border-dashed border-border-strong px-6 py-10 sm:items-center sm:text-center",
+        "flex flex-col items-start gap-3 rounded-xl border border-dashed border-border-strong bg-bg-subtle graph-paper px-6 py-12 sm:items-center sm:text-center",
         className,
       )}
     >
-      {Icon ? <Icon aria-hidden className="size-5 text-fg-muted" /> : null}
+      {Icon ? (
+        <span className="grid size-10 place-items-center rounded-xl border border-border-strong bg-surface text-primary">
+          <Icon aria-hidden className="size-5" />
+        </span>
+      ) : null}
       <div className="grid max-w-md gap-1">
-        <Heading className="text-md font-semibold text-fg">{title}</Heading>
+        <Heading className="type-display text-lg font-semibold text-fg">{title}</Heading>
         {description ? <p className="text-base text-fg-muted">{description}</p> : null}
       </div>
       {action ? <div className="mt-1">{action}</div> : null}
