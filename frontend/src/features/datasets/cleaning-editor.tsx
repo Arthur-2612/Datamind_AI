@@ -39,6 +39,7 @@ import {
   type StepColumn,
 } from "./cleaning";
 import { StepFields } from "./cleaning-fields";
+import { VersionSelect } from "./version-select";
 import { useI18n } from "@/i18n";
 
 interface CleaningEditorProps {
@@ -69,22 +70,12 @@ export function CleaningEditor({ datasetId, versions, nextNumber, onClose }: Cle
         </p>
       </div>
       {versions.length > 1 ? (
-        <FormField label={t("Start from")} className="max-w-xs">
-          {(control) => (
-            <Select
-              {...control}
-              value={baseNumber}
-              onChange={(event) => setBaseNumber(Number(event.target.value))}
-            >
-              {versions.map((v, i) => (
-                <option key={v.id} value={v.version_number}>
-                  {t("Version")} {v.version_number}
-                  {i === 0 ? ` (${t("current")})` : ""}
-                </option>
-              ))}
-            </Select>
-          )}
-        </FormField>
+        <VersionSelect
+          label={t("Start from")}
+          versions={versions}
+          value={baseNumber}
+          onChange={setBaseNumber}
+        />
       ) : null}
       {base.isPending ? (
         <LoadingState label={t("Loading the columns")} rows={3} />

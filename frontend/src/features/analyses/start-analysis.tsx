@@ -28,6 +28,7 @@ import {
   type ColumnProfile,
   type DatasetVersion,
 } from "@/features/datasets/api";
+import { VersionSelect } from "@/features/datasets/version-select";
 import { useCapabilities } from "@/features/system/capabilities";
 import { cn } from "@/lib/cn";
 
@@ -125,25 +126,15 @@ export function StartAnalysis({
       </fieldset>
 
       {versions.length > 1 ? (
-        <FormField label={t("Dataset version")} className="max-w-xs">
-          {(control) => (
-            <Select
-              {...control}
-              value={versionNumber ?? current?.version_number ?? ""}
-              onChange={(event) => {
-                setVersionNumber(Number(event.target.value));
-                setTarget(""); // a coluna escolhida pode não existir na outra versão
-              }}
-            >
-              {versions.map((v, i) => (
-                <option key={v.id} value={v.version_number}>
-                  {t("Version")} {v.version_number}
-                  {i === 0 ? ` (${t("current")})` : ""}
-                </option>
-              ))}
-            </Select>
-          )}
-        </FormField>
+        <VersionSelect
+          label={t("Dataset version")}
+          versions={versions}
+          value={versionNumber ?? current?.version_number ?? ""}
+          onChange={(number) => {
+            setVersionNumber(number);
+            setTarget(""); // a coluna escolhida pode não existir na outra versão
+          }}
+        />
       ) : null}
 
       {type === "machine_learning" ? (
