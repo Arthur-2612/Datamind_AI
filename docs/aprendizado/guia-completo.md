@@ -148,6 +148,12 @@ E alguns andares de apoio:
 | `i18n/` | As traduções da tela. |
 | `styles/` | As cores (`tokens.css`) e os estilos gerais (`globals.css`). |
 | `types/api.d.ts` | Os tipos da API, gerados automaticamente a partir do backend. |
+
+Algumas peças aparecem em mais de uma tela e por isso têm arquivo próprio:
+`VersionSelect` (escolher a versão do dataset), `TargetSelect` (a coluna a
+prever), `ProjectFilter` (filtro de projeto das listas) e `ShowMore` (o botão
+"Mostrar mais"). Quando você achar a mesma peça em duas telas, é o mesmo
+componente.
 | `proxy.ts` | Manda para o login quem tenta abrir uma página interna sem estar logado. |
 
 ---
@@ -206,18 +212,27 @@ Vamos seguir esse pedido parada por parada.
 
 ### Parada 1: `main.py`, a montagem da aplicação
 
-Quando o servidor liga, `create_app()` monta tudo: conecta ao banco e ao
-Redis, prepara o "embaralhador" de senhas, o LLM (se houver chave) e registra
-as rotas.
+Quando o servidor liga, `create_app()` monta tudo. Ela se lê de cima para
+baixo, na ordem em que as coisas acontecem:
 
 ```python
-app.add_middleware(SecurityHeadersMiddleware, hsts=settings.is_production)
-app.add_middleware(RequestContextMiddleware)
-...
+app = FastAPI(..., lifespan=_lifespan)
+_add_services(app, settings)      # banco, Redis, senhas, e-mail, disco, LLM
+register_error_handlers(app)      # todo erro vira o mesmo formato de resposta
+_add_middlewares(app, settings)   # CORS, cabeçalhos de segurança, request id
+app.state.tracer_provider = configure_telemetry(app, settings)
+app.include_router(health.router)
 app.include_router(
     api_router, prefix=settings.api_prefix, dependencies=[Depends(api_rate_limit)]
 )
 ```
+
+- `_add_services` cria **uma vez** os objetos que todo pedido usa e guarda em
+  `app.state`. As rotas recebem esses objetos pelas dependências
+  (`api/deps.py`).
+- `_lifespan` é o que roda ao **ligar** (marcar como falhas as análises que a
+  última parada interrompeu, iniciar a limpeza periódica) e ao **desligar**
+  (fechar conexões).
 
 O pedido passa primeiro pelos **middlewares**, que são como os seguranças na
 porta do prédio: todo pedido passa por eles, não importa o andar.
@@ -387,6 +402,16 @@ Você pediu: "quais regiões vendem mais?". O motor segue sete passos:
 6. EXPLICA     → com LLM: um texto curto para cada resultado
 7. Se treinou um modelo, guarda o modelo
 ```
+
+No código, `_run` (em `engine.py`) segue essa lista quase linha por linha:
+`_make_plan` planeja e valida, `_save_tasks` grava as tarefas, `_load_data` lê
+a planilha uma vez, e um laço chama `_run_task` para cada tarefa. Dentro de
+`_run_task` ficam três ajudantes: `_skip` (a dependência falhou), `_call_tool`
+(roda a ferramenta numa thread) e `_emit_finished` (avisa a tela).
+
+O motor nunca chama o LLM direto: ele usa o **medidor** `LlmMeter`
+(`analysis/meter.py`), que repassa o pedido, anota os tokens gastos em
+`llm_calls` e para de chamar o LLM quando o orçamento da análise acaba.
 
 **O plano é só uma lista de pedidos.** O LLM não escreve código. Ele devolve
 algo como:
@@ -972,6 +997,67 @@ Sugestão de ordem, do mais fácil para o mais difícil:
   HttpOnly. Na aba **Rede/Network**, veja o cabeçalho `X-CSRF-Token` num POST.
 
 ---
+
+## Parte 12 — Perguntas de entrevista sobre o DataMind
+
+Respostas curtas, cada uma com o arquivo onde você mostra a prova.
+
+**1. "Como você garante que a IA não inventa números?"**
+A IA nunca calcula: as ferramentas Python calculam (`analysis/tools/`). Depois,
+`known_numbers` (`analysis/report.py`) junta todos os números dos resultados e
+`unsupported_numbers` procura no texto da IA algum número que não esteja lá.
+Se achar, o texto é descartado e o resultado aparece sem explicação.
+
+**2. "O que acontece se o LLM devolver um plano errado?"**
+`validate_plan` (`analysis/plan.py`) confere ferramenta, parâmetros e colunas.
+Se houver problema, o LLM recebe a lista de erros e tenta mais uma vez. Se
+falhar de novo, roda o plano pronto do tipo (`template_plan`).
+
+**3. "Como um usuário fica impedido de ver os dados de outro?"**
+Todo serviço busca o recurso já filtrando pelo dono (`Project.user_id ==
+user.id`). Recurso de outra pessoa responde 404, não 403, para nem revelar que
+existe. `tests/integration/test_access_coverage.py` confere isso em todas as
+rotas.
+
+**4. "Por que o treino de modelos roda em outro processo?"**
+Treinar pode gastar muita memória e tempo. `analysis/heavy.py` roda a
+ferramenta num processo filho com limite de memória e de tempo; se passar, o
+filho é encerrado e a API continua no ar.
+
+**5. "Como funciona a escolha do teste estatístico?"**
+`compare_groups` (`tools/statistician.py`) testa se os grupos parecem normais
+(Shapiro) ou são grandes. Se sim, compara médias: teste t de Welch com 2
+grupos; ANOVA com 3 ou mais, desde que as variâncias pareçam iguais (Levene).
+Se não, compara postos (Mann-Whitney com 2 grupos, Kruskal-Wallis com mais).
+Sempre informa o tamanho do efeito, não só o p-valor.
+
+**6. "Como o modelo recomendado é escolhido?"**
+`train_models` (`tools/ml_engineer.py`) compara cada candidato com um baseline
+na validação cruzada. Fica o de melhor nota; um modelo mais simples ganha se
+estiver a até um desvio padrão do melhor. Se ninguém vence o baseline, nenhum
+modelo é salvo.
+
+**7. "Como o front acompanha a análise ao vivo?"**
+O motor grava eventos (`analysis/events.py`) e o navegador recebe esses
+eventos por SSE (`features/analyses/events.ts`). Se a conexão cair, a tela
+volta a consultar a análise de tempos em tempos.
+
+**8. "Você usou o ADK do Google como?"**
+Cada agente é um `LlmAgent` com uma instrução fixa (`analysis/agents.py`). Os
+agentes não chamam ferramentas sozinhos: o motor em Python executa o plano. O
+motor só conhece um contrato (`analysis/llm.py`), e nos testes entra um LLM
+falso no mesmo lugar.
+
+**9. "E se a planilha tiver um texto tentando dar ordens à IA?"**
+Os dados vão para o LLM dentro de um bloco JSON, com a instrução de tratar
+tudo ali como dado (`_data_block` em `agents.py`). Mesmo que a IA obedeça,
+qualquer número inventado ou link no texto faz a explicação ser descartada.
+
+**10. "Como você testou tudo isso?"**
+Testes de unidade e de integração no backend (pytest, com PostgreSQL e Redis
+de verdade), testes de componentes no front (Vitest) e testes de ponta a ponta
+num navegador (Playwright, com verificação de acessibilidade). O CI roda tudo a
+cada envio.
 
 ## Glossário rápido
 

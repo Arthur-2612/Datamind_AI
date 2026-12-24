@@ -115,22 +115,13 @@ class CompareGroupsParams(Params):
 
 
 def compare_groups(frame: pd.DataFrame, params: CompareGroupsParams) -> ToolResult:
-    data = frame[[params.group_by, params.value]].dropna()
-    groups = {
-        str(name): part[params.value].astype("float64")
-        for name, part in data.groupby(params.group_by, observed=True)
-    }
-    groups = {name: values for name, values in groups.items() if len(values) >= MIN_GROUP}
-    notes: list[str] = []
-    if len(groups) > MAX_GROUPS:
-        largest = sorted(groups, key=lambda name: len(groups[name]), reverse=True)[:MAX_GROUPS]
-        notes.append(f"Only the {MAX_GROUPS} largest of {len(groups)} groups were compared.")
-        groups = {name: groups[name] for name in largest}
-    if len(groups) < 2:
-        raise ToolError(
-            f"Need at least two groups with {MIN_GROUP} or more values of {params.value}."
-        )
+    """Compara um valor numérico entre grupos e escolhe o teste certo sozinho.
 
+    - 2 grupos: teste t de Welch (médias) ou Mann-Whitney (postos);
+    - 3 ou mais: ANOVA (médias) ou Kruskal-Wallis (postos).
+    "Médias" só quando os grupos parecem normais ou são grandes.
+    """
+    groups, notes = _collect_groups(frame, params)
     values = list(groups.values())
     normal = {name: shapiro_p(v) for name, v in groups.items()}
     # Paramétrico (usa médias) quando cada grupo parece normal ou é grande.
@@ -140,34 +131,11 @@ def compare_groups(frame: pd.DataFrame, params: CompareGroupsParams) -> ToolResu
     )
     levene = stats.levene(*values, center="median")
     equal_variances = bool(levene.pvalue > ALPHA)
-
     if len(groups) == 2:
-        a, b = values
-        if parametric:
-            test_name = "Welch's t-test"
-            statistic, p_value = _numbers(stats.ttest_ind(a, b, equal_var=False))
-            pooled = math.sqrt(
-                ((len(a) - 1) * a.var() + (len(b) - 1) * b.var()) / (len(a) + len(b) - 2)
-            )
-            effect, effect_value = "Cohen's d", (a.mean() - b.mean()) / pooled if pooled else 0.0
-        else:
-            test_name = "Mann-Whitney U test"
-            statistic, p_value = _numbers(stats.mannwhitneyu(a, b, alternative="two-sided"))
-            effect = "Rank-biserial r"
-            effect_value = 2 * statistic / (len(a) * len(b)) - 1
-    elif parametric and equal_variances:
-        test_name = "One-way ANOVA"
-        statistic, p_value = _numbers(stats.f_oneway(*values))
-        everything = pd.concat(values)
-        between = sum(len(v) * (v.mean() - everything.mean()) ** 2 for v in values)
-        total = float(((everything - everything.mean()) ** 2).sum())
-        effect, effect_value = "Eta squared", between / total if total else 0.0
+        test = _two_groups(values[0], values[1], parametric)
     else:
-        test_name = "Kruskal-Wallis test"
-        statistic, p_value = _numbers(stats.kruskal(*values))
-        n, k = sum(len(v) for v in values), len(values)
-        effect = "Eta squared"
-        effect_value = max(0.0, (statistic - k + 1) / (n - k))
+        test = _many_groups(values, parametric and equal_variances)
+    test_name, statistic, p_value, effect, effect_value = test
 
     summary = pd.DataFrame(
         {
@@ -209,6 +177,60 @@ def compare_groups(frame: pd.DataFrame, params: CompareGroupsParams) -> ToolResu
         charts=[charts.box(f"{params.value} by {params.group_by}", groups, params.value)],
         notes=notes,
     )
+
+
+def _collect_groups(
+    frame: pd.DataFrame, params: CompareGroupsParams
+) -> tuple[dict[str, pd.Series], list[str]]:
+    """Os valores de cada grupo (só grupos com valores suficientes) e avisos."""
+    data = frame[[params.group_by, params.value]].dropna()
+    groups = {
+        str(name): part[params.value].astype("float64")
+        for name, part in data.groupby(params.group_by, observed=True)
+    }
+    groups = {name: values for name, values in groups.items() if len(values) >= MIN_GROUP}
+    notes: list[str] = []
+    if len(groups) > MAX_GROUPS:
+        largest = sorted(groups, key=lambda name: len(groups[name]), reverse=True)[:MAX_GROUPS]
+        notes.append(f"Only the {MAX_GROUPS} largest of {len(groups)} groups were compared.")
+        groups = {name: groups[name] for name in largest}
+    if len(groups) < 2:
+        raise ToolError(
+            f"Need at least two groups with {MIN_GROUP} or more values of {params.value}."
+        )
+    return groups, notes
+
+
+# Resultado de um teste: nome, estatística, p-valor, nome do efeito e tamanho do efeito.
+_TestResult = tuple[str, float, float, str, float]
+
+
+def _two_groups(a: pd.Series, b: pd.Series, parametric: bool) -> _TestResult:
+    if parametric:
+        statistic, p_value = _numbers(stats.ttest_ind(a, b, equal_var=False))
+        # Cohen's d: diferença das médias dividida pelo desvio padrão "combinado".
+        pooled = math.sqrt(
+            ((len(a) - 1) * a.var() + (len(b) - 1) * b.var()) / (len(a) + len(b) - 2)
+        )
+        d = (a.mean() - b.mean()) / pooled if pooled else 0.0
+        return "Welch's t-test", statistic, p_value, "Cohen's d", d
+    statistic, p_value = _numbers(stats.mannwhitneyu(a, b, alternative="two-sided"))
+    r = 2 * statistic / (len(a) * len(b)) - 1
+    return "Mann-Whitney U test", statistic, p_value, "Rank-biserial r", r
+
+
+def _many_groups(values: list[pd.Series], use_means: bool) -> _TestResult:
+    if use_means:
+        statistic, p_value = _numbers(stats.f_oneway(*values))
+        # Eta²: quanto da variação total é explicado pela diferença entre grupos.
+        everything = pd.concat(values)
+        between = sum(len(v) * (v.mean() - everything.mean()) ** 2 for v in values)
+        total = float(((everything - everything.mean()) ** 2).sum())
+        return "One-way ANOVA", statistic, p_value, "Eta squared", between / total if total else 0.0
+    statistic, p_value = _numbers(stats.kruskal(*values))
+    n, k = sum(len(v) for v in values), len(values)
+    eta = max(0.0, (statistic - k + 1) / (n - k))
+    return "Kruskal-Wallis test", statistic, p_value, "Eta squared", eta
 
 
 def _check_compare(params: CompareGroupsParams, profile: DatasetProfile) -> str | None:

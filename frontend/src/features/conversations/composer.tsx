@@ -18,7 +18,8 @@ import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 import type { AnalysisType } from "@/features/analyses/api";
 import { TYPE_LABEL } from "@/features/analyses/labels";
-import { ANALYSIS_TYPES, TARGET_KINDS } from "@/features/analyses/start-analysis";
+import { ANALYSIS_TYPES } from "@/features/analyses/start-analysis";
+import { TargetSelect } from "@/features/analyses/target-select";
 import { useDataset, type Dataset } from "@/features/datasets/api";
 import { useCapabilities } from "@/features/system/capabilities";
 
@@ -49,7 +50,6 @@ export function Composer({
 
   const llmConfigured = capabilities.data?.llm_configured ?? false;
   const columns = dataset.data?.profile?.columns ?? [];
-  const targets = columns.filter((column) => TARGET_KINDS.includes(column.kind));
   const tooLong = content.length > MESSAGE_MAX_LENGTH;
   const blank = content.trim() === "";
 
@@ -67,7 +67,7 @@ export function Composer({
 
   function onKeyDown(event: React.KeyboardEvent<HTMLTextAreaElement>) {
     // Ctrl+Enter (ou Cmd+Enter no Mac) envia sem tirar a mão do teclado.
-    if (event.key === t("Enter") && (event.ctrlKey || event.metaKey)) {
+    if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
       event.preventDefault();
       event.currentTarget.form?.requestSubmit();
     }
@@ -116,21 +116,7 @@ export function Composer({
       </div>
 
       {type === "machine_learning" ? (
-        <FormField
-          label={t("Column to predict")}
-          hint={t("Choose none to find groups of similar rows instead.")}
-        >
-          {(control) => (
-            <Select {...control} value={target} onChange={(event) => setTarget(event.target.value)}>
-              <option value="">{t("None: find groups")}</option>
-              {targets.map((column) => (
-                <option key={column.name} value={column.name}>
-                  {column.name}
-                </option>
-              ))}
-            </Select>
-          )}
-        </FormField>
+        <TargetSelect columns={columns} value={target} onChange={setTarget} />
       ) : null}
 
       <FormField

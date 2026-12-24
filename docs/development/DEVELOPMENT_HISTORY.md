@@ -827,3 +827,23 @@ sem explicação escrita. Os resultados calculados não eram afetados.
 - Verificado: 239 testes do Vitest e 21 de ponta a ponta (com axe), lint e
   typecheck limpos, capturas nos temas escuro e claro. O teste de
   acessibilidade da visão geral passou a esperar o fim das animações.
+
+## Simplificação do código para estudo
+
+- Backend: nenhuma função passa mais de complexidade 10 (antes eram 6). As
+  maiores foram divididas em passos com nome: `create_app`, `train_models`,
+  `clustering`, `compare_groups`, `_run`, `_run_task`, `_check_step`,
+  `_prepare` (previsão), `known_numbers`, `localize_result`, `template_plan`
+  e `create_version`. O medidor de tokens foi para `analysis/meter.py`.
+- Frontend: componentes grandes divididos (editor de limpeza, abas da análise,
+  espaço de trabalho, histórico, visão geral, modelos, início de análise) e
+  quatro peças repetidas viraram componentes únicos: `VersionSelect`,
+  `TargetSelect`, `ProjectFilter` e `ShowMore`.
+- Correção: o atalho Ctrl+Enter comparava a tecla com a tradução de "Enter";
+  agora compara com o nome da tecla, com um teste em português.
+- O guia ganhou a Parte 12, com perguntas de entrevista.
+- Verificado: 412 testes do backend, `ruff` e `mypy` limpos; 240 testes do
+  Vitest, lint e typecheck limpos; 21 testes de ponta a ponta. Para treino de
+  modelos, agrupamento e testes estatísticos, a saída foi comparada antes e
+  depois com os mesmos dados e é igual (no agrupamento, igual até a 8ª casa:
+  o K-Means com várias threads varia no último dígito entre execuções).
