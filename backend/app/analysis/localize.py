@@ -12,11 +12,11 @@ O cuidado principal é não traduzir dados do usuário:
 
 from __future__ import annotations
 
-from collections.abc import Collection
+from collections.abc import Callable, Collection
 from typing import TYPE_CHECKING, Any
 
 from app.analysis.report import Report
-from app.analysis.results import ToolResult
+from app.analysis.results import Table, ToolResult
 from app.i18n import Locale, localize
 from app.schemas.analysis import AnalysisDetail, AnalysisRead
 
@@ -30,6 +30,7 @@ TOOL_VALUE_COLUMNS = {"Model", "Severity", "Looks like", "Test"}
 def localize_result(
     result: ToolResult, locale: Locale, protected: Collection[str] = ()
 ) -> ToolResult:
+    """Cópia traduzida de um resultado: fatos, tabelas, gráficos e notas."""
     if locale == "en":
         return result
     copy = result.model_copy(deep=True)
@@ -42,14 +43,7 @@ def localize_result(
         if isinstance(fact.value, str):
             fact.value = tr(fact.value, words=True)
     for table in copy.tables:
-        tool_columns = [i for i, c in enumerate(table.columns) if c in TOOL_VALUE_COLUMNS]
-        table.title = tr(table.title)
-        table.columns = [tr(column) for column in table.columns]
-        for row in table.rows:
-            for i in tool_columns:
-                cell = row[i]
-                if isinstance(cell, str):
-                    row[i] = tr(cell, words=True)
+        _localize_table(table, tr)
     for chart in copy.charts:
         chart.title = tr(chart.title)
         chart.x_label = tr(chart.x_label)
@@ -58,6 +52,17 @@ def localize_result(
             series.name = tr(series.name)
     copy.notes = [tr(note) for note in copy.notes]
     return copy
+
+
+def _localize_table(table: Table, tr: Callable[..., str]) -> None:
+    """Traduz título e cabeçalhos; das células, só as que a ferramenta escreveu."""
+    tool_columns = [i for i, c in enumerate(table.columns) if c in TOOL_VALUE_COLUMNS]
+    table.title = tr(table.title)
+    table.columns = [tr(column) for column in table.columns]
+    for row in table.rows:
+        for i in tool_columns:
+            if isinstance(row[i], str):
+                row[i] = tr(row[i], words=True)
 
 
 def localize_report(report: Report, locale: Locale, protected: Collection[str] = ()) -> Report:
