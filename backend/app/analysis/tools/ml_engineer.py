@@ -556,13 +556,8 @@ class ClusterParams(Params):
     max_clusters: int = Field(default=8, ge=2, le=12, description="Largest number of groups tried.")
 
 
-def clustering(frame: pd.DataFrame, params: ClusterParams) -> ToolResult:
-    from sklearn.cluster import KMeans
-    from sklearn.impute import SimpleImputer
-    from sklearn.metrics import silhouette_score
-    from sklearn.pipeline import make_pipeline
-    from sklearn.preprocessing import StandardScaler
-
+def _cluster_data(frame: pd.DataFrame, params: ClusterParams) -> tuple[pd.DataFrame, list[str]]:
+    """As colunas numéricas usadas no agrupamento (as que variam) e avisos."""
     chosen = params.columns or numeric_columns(frame)
     notes = []
     if len(chosen) > MAX_COLUMNS:
@@ -574,19 +569,45 @@ def clustering(frame: pd.DataFrame, params: ClusterParams) -> ToolResult:
         raise ToolError("There are no numeric columns with at least two different values.")
     if len(data) < MIN_ROWS:
         raise ToolError(f"Need at least {MIN_ROWS} rows to look for groups.")
+    return data, notes
 
-    prepared = make_pipeline(SimpleImputer(strategy="median"), StandardScaler()).fit_transform(data)
+
+def _try_group_counts(
+    prepared: np.ndarray, max_groups: int
+) -> tuple[list[dict[str, float]], dict[int, np.ndarray]]:
+    """Roda o K-Means para cada número de grupos e anota a silhueta de cada um."""
+    from sklearn.cluster import KMeans
+    from sklearn.metrics import silhouette_score
+
     tries = []
     labels_by_k = {}
-    for k in range(2, min(params.max_clusters, len(data) - 1) + 1):
+    for k in range(2, max_groups + 1):
         model = KMeans(n_clusters=k, n_init=10, random_state=SAMPLE_SEED)
         labels = model.fit_predict(prepared)
         # A silhueta compara cada linha com todas: usamos até 5.000 delas.
         score = silhouette_score(
-            prepared, labels, sample_size=min(5_000, len(data)), random_state=SAMPLE_SEED
+            prepared, labels, sample_size=min(5_000, len(prepared)), random_state=SAMPLE_SEED
         )
         tries.append({"Groups": k, "Silhouette": float(score), "Inertia": float(model.inertia_)})
         labels_by_k[k] = labels
+    return tries, labels_by_k
+
+
+def clustering(frame: pd.DataFrame, params: ClusterParams) -> ToolResult:
+    """Procura grupos parecidos de linhas com K-Means.
+
+    Testa de 2 até ``max_clusters`` grupos e fica com o número de grupos de
+    maior silhueta (o quanto cada linha está perto do seu grupo e longe dos
+    outros).
+    """
+    from sklearn.impute import SimpleImputer
+    from sklearn.pipeline import make_pipeline
+    from sklearn.preprocessing import StandardScaler
+
+    data, notes = _cluster_data(frame, params)
+    # Mediana nos vazios e mesma escala em todas as colunas, senão a maior manda.
+    prepared = make_pipeline(SimpleImputer(strategy="median"), StandardScaler()).fit_transform(data)
+    tries, labels_by_k = _try_group_counts(prepared, min(params.max_clusters, len(data) - 1))
     chosen_try = max(tries, key=lambda t: t["Silhouette"])
     k = int(chosen_try["Groups"])
     labels = labels_by_k[k]
