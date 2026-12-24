@@ -47,6 +47,48 @@ export const ANALYSIS_TYPES: readonly AnalysisType[] = [
 // Os mesmos tipos de coluna que o backend aceita como alvo.
 export const TARGET_KINDS: readonly ColumnProfile["kind"][] = ["numeric", "categorical", "boolean"];
 
+/** Os tipos de análise como cartões de escolha única (botões de rádio). */
+function TypePicker({
+  value: selected,
+  onChange,
+}: {
+  value: AnalysisType;
+  onChange: (type: AnalysisType) => void;
+}) {
+  const { t } = useI18n();
+  return (
+    <fieldset className="grid gap-2">
+      <legend className="mb-2 font-medium text-fg">{t("What should DataMind look at?")}</legend>
+      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+        {ANALYSIS_TYPES.map((value) => (
+          <label
+            key={value}
+            className={cn(
+              "spotlight flex lift cursor-pointer items-start gap-3 rounded-md border px-4 py-3",
+              selected === value
+                ? "border-primary bg-primary-subtle"
+                : "border-border hover:border-border-strong",
+            )}
+          >
+            <input
+              type="radio"
+              name="analysis-type"
+              value={value}
+              checked={selected === value}
+              onChange={() => onChange(value)}
+              className="mt-1 accent-primary"
+            />
+            <span className="grid gap-0.5">
+              <span className="font-medium text-fg">{t(TYPE_LABEL[value])}</span>
+              <span className="text-sm text-fg-muted">{t(TYPE_DESCRIPTION[value])}</span>
+            </span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
 export function StartAnalysis({
   datasetId,
   columns,
@@ -95,35 +137,7 @@ export function StartAnalysis({
 
   return (
     <form onSubmit={submit} className="grid gap-5 rounded-xl border border-border bg-surface p-5">
-      <fieldset className="grid gap-2">
-        <legend className="mb-2 font-medium text-fg">{t("What should DataMind look at?")}</legend>
-        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-          {ANALYSIS_TYPES.map((value) => (
-            <label
-              key={value}
-              className={cn(
-                "spotlight flex lift cursor-pointer items-start gap-3 rounded-md border px-4 py-3",
-                type === value
-                  ? "border-primary bg-primary-subtle"
-                  : "border-border hover:border-border-strong",
-              )}
-            >
-              <input
-                type="radio"
-                name="analysis-type"
-                value={value}
-                checked={type === value}
-                onChange={() => setType(value)}
-                className="mt-1 accent-primary"
-              />
-              <span className="grid gap-0.5">
-                <span className="font-medium text-fg">{t(TYPE_LABEL[value])}</span>
-                <span className="text-sm text-fg-muted">{t(TYPE_DESCRIPTION[value])}</span>
-              </span>
-            </label>
-          ))}
-        </div>
-      </fieldset>
+      <TypePicker value={type} onChange={setType} />
 
       {versions.length > 1 ? (
         <VersionSelect
