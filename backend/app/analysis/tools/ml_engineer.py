@@ -294,10 +294,12 @@ def _clean_target(
 
 
 def train_models(frame: pd.DataFrame, params: TrainParams) -> ToolResult:
-    from sklearn.inspection import permutation_importance
-    from sklearn.model_selection import cross_val_score
-    from sklearn.pipeline import make_pipeline
+    """Treina os candidatos, compara e recomenda o melhor (ou nenhum).
 
+    Passos: (1) limpar o alvo e escolher colunas; (2) separar treino e teste;
+    (3) treinar e comparar cada candidato; (4) explicar o recomendado e
+    prepará-lo para ser salvo.
+    """
     data, target, kind, notes = _clean_target(frame, params.target)
     exclude = {params.target} | ({params.date_column} if params.date_column else set())
     features = choose_features(data, exclude)
@@ -309,6 +311,7 @@ def train_models(frame: pd.DataFrame, params: TrainParams) -> ToolResult:
     # A data só serviu para ordenar; ela não entra no modelo.
     x_train, x_test = x_train[features.all], x_test[features.all]
     notes.append(split_note)
+    split = _Split(x_train, x_test, y_train, y_test, folds)
 
     # Métrica principal. Na classificação, F1 maior é melhor; na regressão,
     # RMSE (erro) menor é melhor. "direction" deixa as duas como "maior = melhor".
@@ -317,15 +320,73 @@ def train_models(frame: pd.DataFrame, params: TrainParams) -> ToolResult:
     else:
         scoring, metric, direction = "neg_root_mean_squared_error", "CV RMSE", -1
 
+    rows, fitted = _compare(kind, features, split, scoring, metric, direction)
+    comparison = pd.DataFrame(rows)
+    # "Ganho" sobre o baseline (primeira linha), sempre "maior = melhor".
+    gain = direction * (comparison[metric] - comparison[metric].iloc[0])
+    comparison["Beats baseline"] = gain > 0
+    recommended = recommend(comparison, metric, direction)
+    result = ToolResult(
+        facts=[
+            Fact(label="Problem", value=kind),
+            Fact(label="Target", value=params.target),
+            Fact(label="Training rows", value=len(x_train)),
+            Fact(label="Test rows", value=len(x_test)),
+            Fact(label="Columns used", value=len(features.all)),
+            Fact(label="Recommended model", value=recommended),
+        ],
+        tables=[table("Model comparison", comparison)],
+        notes=notes,
+    )
+    if recommended is None:
+        result.notes.append(
+            "No model beat the baseline: the other columns do not predict the target."
+        )
+    else:
+        result.notes.append(
+            "Recommended = best cross-validation score; a simpler model is preferred when it "
+            "is within one standard deviation of the best."
+        )
+        best = rows[list(fitted).index(recommended)]
+        result.facts += [Fact(label=label, value=best[label]) for label in _headline(kind)]
+        model = fitted[recommended]
+        _explain(result, recommended, model, kind, features, split, scoring, params.target)
+        # Só existe modelo para salvar quando algum candidato vence o baseline.
+        result._model_to_save = ModelToSave(
+            model, _model_info(recommended, kind, params.target, features, split, best)
+        )
+    result.notes.append(f"Random forest trees each learn from up to {TREE_ROWS:,} sampled rows.")
+    return result
+
+
+@dataclass
+class _Split:
+    """Treino e teste já separados, mais as dobras da validação cruzada."""
+
+    x_train: pd.DataFrame
+    x_test: pd.DataFrame
+    y_train: pd.Series
+    y_test: pd.Series
+    folds: Any
+
+
+def _compare(
+    kind: str, features: Features, split: _Split, scoring: str, metric: str, direction: int
+) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    """Treina cada candidato: nota na validação cruzada e métricas no teste."""
+    from sklearn.model_selection import cross_val_score
+    from sklearn.pipeline import make_pipeline
+
     rows: list[dict[str, Any]] = []
     fitted: dict[str, Any] = {}
-    plots: list[Chart] = []
-    for name, estimator in _candidates(kind, len(x_train)):
+    for name, estimator in _candidates(kind, len(split.x_train)):
         pipeline = make_pipeline(_preprocessor(features), estimator)
         started = time.perf_counter()
         # cross_val_score devolve "maior = melhor"; para o RMSE, isso é o RMSE negativo.
-        scores = direction * cross_val_score(pipeline, x_train, y_train, cv=folds, scoring=scoring)
-        pipeline.fit(x_train, y_train)
+        scores = direction * cross_val_score(
+            pipeline, split.x_train, split.y_train, cv=split.folds, scoring=scoring
+        )
+        pipeline.fit(split.x_train, split.y_train)
         seconds = time.perf_counter() - started
         fitted[name] = pipeline
         rows.append(
@@ -333,91 +394,74 @@ def train_models(frame: pd.DataFrame, params: TrainParams) -> ToolResult:
                 "Model": name,
                 metric: float(scores.mean()),
                 f"{metric} std": float(scores.std()),
-                **_test_metrics(kind, y_test, pipeline.predict(x_test)),
+                **_test_metrics(kind, split.y_test, pipeline.predict(split.x_test)),
                 "Training seconds": round(seconds, 2),
             }
         )
+    return rows, fitted
 
-    comparison = pd.DataFrame(rows)
-    # "Ganho" sobre o baseline (primeira linha), sempre "maior = melhor".
-    gain = direction * (comparison[metric] - comparison[metric].iloc[0])
-    comparison["Beats baseline"] = gain > 0
-    recommended = recommend(comparison, metric, direction)
-    tables = [table("Model comparison", comparison)]
-    facts = [
-        Fact(label="Problem", value=kind),
-        Fact(label="Target", value=params.target),
-        Fact(label="Training rows", value=len(x_train)),
-        Fact(label="Test rows", value=len(x_test)),
-        Fact(label="Columns used", value=len(features.all)),
-        Fact(label="Recommended model", value=recommended),
-    ]
 
-    model_to_save: ModelToSave | None = None  # só existe se algum modelo vencer o baseline
-    if recommended is None:
-        notes.append("No model beat the baseline: the other columns do not predict the target.")
-    else:
-        notes.append(
-            "Recommended = best cross-validation score; a simpler model is preferred when it "
-            "is within one standard deviation of the best."
+def _explain(
+    result: ToolResult,
+    name: str,
+    model: Any,
+    kind: str,
+    features: Features,
+    split: _Split,
+    scoring: str,
+    target: str,
+) -> None:
+    """Acrescenta ao resultado as colunas mais importantes e os gráficos do modelo."""
+    from sklearn.inspection import permutation_importance
+
+    importance = permutation_importance(
+        model, split.x_test, split.y_test, n_repeats=5, random_state=SAMPLE_SEED, scoring=scoring
+    )
+    ranking = pd.DataFrame(
+        {"Column": features.all, "Importance": importance.importances_mean.round(4)}
+    ).sort_values("Importance", ascending=False)
+    top = ranking.head(TOP_FEATURES)
+    title = f"Most important columns ({name})"
+    result.tables.append(table(title, top))
+    result.charts.append(
+        charts.bar(title, top["Column"], top["Importance"], "Column", "Importance")
+    )
+    if kind == "regression":
+        # Pontos perto da diagonal = previsões perto do valor real.
+        predicted = pd.DataFrame(
+            {"Actual": split.y_test.to_numpy(), "Predicted": model.predict(split.x_test)}
         )
-        best = rows[list(fitted).index(recommended)]
-        facts += [Fact(label=label, value=best[label]) for label in _headline(kind)]
-        model = fitted[recommended]
-        importance = permutation_importance(
-            model, x_test, y_test, n_repeats=5, random_state=SAMPLE_SEED, scoring=scoring
+        chart, sample_note = charts.scatter(
+            f"Predicted vs actual {target} (test rows)", predicted, "Actual", "Predicted"
         )
-        ranking = pd.DataFrame(
-            {"Column": features.all, "Importance": importance.importances_mean.round(4)}
-        ).sort_values("Importance", ascending=False)
-        top = ranking.head(TOP_FEATURES)
-        tables.append(table(f"Most important columns ({recommended})", top))
-        plots.append(
-            charts.bar(
-                f"Most important columns ({recommended})",
-                top["Column"],
-                top["Importance"],
-                "Column",
-                "Importance",
-            )
-        )
-        if kind == "regression":
-            # Pontos perto da diagonal = previsões perto do valor real.
-            predicted = pd.DataFrame(
-                {"Actual": y_test.to_numpy(), "Predicted": model.predict(x_test)}
-            )
-            chart, sample_note = charts.scatter(
-                f"Predicted vs actual {params.target} (test rows)", predicted, "Actual", "Predicted"
-            )
-            plots.append(chart)
-            notes += [sample_note] if sample_note else []
-        notes.append(
-            "Importance = how much the test score drops when a column is shuffled "
-            "(permutation importance)."
-        )
-        if kind == "classification":
-            tables.append(_class_report(y_test, model.predict(x_test)))
-        model_to_save = ModelToSave(
-            model,
-            ModelInfo(
-                algorithm=recommended,
-                problem_type="classification" if kind == "classification" else "regression",
-                target_column=params.target,
-                features=features.all,
-                input_schema=input_schema(x_train, features),
-                metrics=[
-                    Metric(name=name, value=float(best[name]), higher_is_better=higher)
-                    for name, higher in METRIC_DIRECTION.items()
-                    if name in best
-                ],
-                training_rows=len(x_train),
-                classes=sorted(map(str, y_train.unique())) if kind == "classification" else [],
-            ),
-        )
-    notes.append(f"Random forest trees each learn from up to {TREE_ROWS:,} sampled rows.")
-    result = ToolResult(facts=facts, tables=tables, charts=plots, notes=notes)
-    result._model_to_save = model_to_save
-    return result
+        result.charts.append(chart)
+        result.notes += [sample_note] if sample_note else []
+    result.notes.append(
+        "Importance = how much the test score drops when a column is shuffled "
+        "(permutation importance)."
+    )
+    if kind == "classification":
+        result.tables.append(_class_report(split.y_test, model.predict(split.x_test)))
+
+
+def _model_info(
+    name: str, kind: str, target: str, features: Features, split: _Split, best: dict[str, Any]
+) -> ModelInfo:
+    """O que fica gravado junto do modelo salvo (ADR-0018)."""
+    return ModelInfo(
+        algorithm=name,
+        problem_type="classification" if kind == "classification" else "regression",
+        target_column=target,
+        features=features.all,
+        input_schema=input_schema(split.x_train, features),
+        metrics=[
+            Metric(name=metric, value=float(best[metric]), higher_is_better=higher)
+            for metric, higher in METRIC_DIRECTION.items()
+            if metric in best
+        ],
+        training_rows=len(split.x_train),
+        classes=sorted(map(str, split.y_train.unique())) if kind == "classification" else [],
+    )
 
 
 def input_schema(x_train: pd.DataFrame, features: Features) -> list[InputColumn]:
