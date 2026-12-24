@@ -75,7 +75,7 @@ export function LoginForm() {
           error={errors.password?.message}
           labelAside={
             recoveryAvailable ? (
-              <Link href="/forgot-password" className="text-sm text-primary hover:underline">
+              <Link href="/forgot-password" className="link-grow text-sm text-primary">
                 {t("Forgot password?")}
               </Link>
             ) : null
@@ -95,7 +95,7 @@ export function LoginForm() {
       </form>
       <p className="mt-8 text-base text-fg-muted">
         {t("New to DataMind?")}{" "}
-        <Link href="/register" className="font-medium text-primary hover:underline">
+        <Link href="/register" className="link-grow font-medium text-primary">
           {t("Create an account")}
         </Link>
       </p>

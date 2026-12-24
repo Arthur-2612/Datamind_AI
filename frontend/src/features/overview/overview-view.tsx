@@ -99,12 +99,15 @@ function CounterCard({
   return (
     <Link
       href={href}
-      className="group flex items-center gap-5 rounded-xl border border-border bg-surface px-6 py-5 transition-colors hover:border-border-strong hover:bg-surface-hover"
+      className="group spotlight flex lift items-center gap-5 rounded-xl border border-border bg-surface px-6 py-5 hover:border-border-strong"
     >
       <Icon
         aria-hidden
         strokeWidth={1.5}
-        className={cn("size-10 shrink-0", tone === "primary" ? "text-primary" : "text-success")}
+        className={cn(
+          "size-10 shrink-0 transition-transform duration-500 ease-[var(--ease-spring)] group-hover:-translate-y-0.5 group-hover:scale-110",
+          tone === "primary" ? "text-primary" : "text-success",
+        )}
       />
       <span className="grid gap-0.5">
         <span className="text-fg-muted">{label}</span>
@@ -125,7 +128,7 @@ function EmptyPanel({
   action?: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-col items-start gap-5 rounded-xl border border-border bg-surface px-6 py-6 sm:flex-row sm:items-center sm:px-8">
+    <div className="spotlight flex flex-col items-start gap-5 rounded-xl border border-border bg-surface px-6 py-6 sm:flex-row sm:items-center sm:px-8">
       <span className="grid size-14 shrink-0 place-items-center rounded-xl bg-primary-subtle text-primary">
         <Icon aria-hidden strokeWidth={1.5} className="size-7" />
       </span>

@@ -22,7 +22,10 @@ export function TabsTrigger({
   return (
     <TabsPrimitive.Trigger
       className={cn(
-        "-mb-px inline-flex h-10 items-center gap-2 rounded-t-sm border-b-2 border-transparent text-base font-medium text-fg-muted transition-colors hover:text-fg focus-visible:outline-offset-0 disabled:pointer-events-none disabled:opacity-50 data-[state=active]:border-primary data-[state=active]:text-fg [&_svg]:size-4",
+        // O traço da aba ativa cresce do centro (scale-x) com efeito de mola; ao passar
+        // o ponteiro numa aba inativa, aparece um traço fraco como prévia.
+        "relative -mb-px inline-flex h-10 items-center gap-2 rounded-t-sm text-base font-medium text-fg-muted transition-colors hover:text-fg focus-visible:outline-offset-0 disabled:pointer-events-none disabled:opacity-50 data-[state=active]:text-fg [&_svg]:size-4",
+        "after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:origin-center after:scale-x-0 after:rounded-full after:bg-border-strong after:transition-transform after:duration-500 after:ease-[var(--ease-spring)] hover:after:scale-x-50 data-[state=active]:after:scale-x-100 data-[state=active]:after:bg-primary",
         className,
       )}
       {...props}

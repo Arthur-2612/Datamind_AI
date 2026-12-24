@@ -808,3 +808,22 @@ sem explicação escrita. Os resultados calculados não eram afetados.
   (`19,15`) era descartada por engano.
 - Verificado: 412 testes do backend (7 novos de ritmo e repetição, 1 de
   integração que falha sem a correção do idioma), `ruff` e `mypy` limpos.
+
+## Movimento e interações no frontend
+
+- Efeitos ao passar o ponteiro, feitos com CSS do navegador:
+  - holofote que segue o ponteiro e acende a borda dos cartões;
+  - cartões que sobem;
+  - reflexo no botão principal;
+  - sublinhado que cresce nos links;
+  - traço de aba com mola;
+  - linha de tabela com barra de destaque.
+- O item ativo do menu lateral é uma pílula que desliza até a página atual.
+- O logo se espalha ao passar o ponteiro.
+- A troca de tema se abre num círculo a partir do botão (View Transitions API).
+- As páginas internas entram em cascata (`app/(app)/template.tsx`).
+- Menus, dicas e janelas abrem crescendo a partir de onde foram chamados.
+- Com "reduzir movimento" ativado no sistema, tudo fica parado.
+- Verificado: 239 testes do Vitest e 21 de ponta a ponta (com axe), lint e
+  typecheck limpos, capturas nos temas escuro e claro. O teste de
+  acessibilidade da visão geral passou a esperar o fim das animações.

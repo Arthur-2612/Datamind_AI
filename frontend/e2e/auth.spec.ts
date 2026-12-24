@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
-import { PASSWORD, registerViaUi, signOut, uniqueEmail } from "./helpers";
+import { PASSWORD, accessibilityViolations, registerViaUi, signOut, uniqueEmail } from "./helpers";
 
 test("visitors without a session are sent to sign in and returned afterwards", async ({ page }) => {
   const email = uniqueEmail("redirect");
@@ -107,7 +107,7 @@ test.describe("accessibility", () => {
   test("the signed-in overview has no detectable WCAG A/AA violations", async ({ page }) => {
     await registerViaUi(page, "Alex Access", uniqueEmail("a11y"));
     await expect(page.getByText("Upload limit")).toBeVisible();
-    const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
-    expect(results.violations).toEqual([]);
+    // A página entra com animação; o helper espera ela terminar antes de medir o contraste.
+    expect(await accessibilityViolations(page)).toEqual([]);
   });
 });

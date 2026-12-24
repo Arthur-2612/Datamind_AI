@@ -31,7 +31,7 @@ function Section({
   return (
     <section
       aria-labelledby={id}
-      className="grid gap-6 rounded-xl border border-border bg-surface p-6 lg:grid-cols-[minmax(14rem,20rem)_1fr] lg:gap-10"
+      className="spotlight grid gap-6 rounded-xl border border-border bg-surface p-6 lg:grid-cols-[minmax(14rem,20rem)_1fr] lg:gap-10"
     >
       <div className="grid content-start gap-1.5">
         <SectionHeading id={id} icon={icon} className="text-md">
