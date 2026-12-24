@@ -89,30 +89,32 @@ def _as_float(raw: str) -> float:
 
 
 def known_numbers(results: Iterable[ToolResult]) -> list[float]:
-    """Todo número que aparece nos fatos e tabelas (também dentro de textos)."""
-    found: list[float] = []
+    """Todo número que aparece nos fatos e tabelas (também dentro de textos).
 
-    def add(value: object) -> None:
-        if isinstance(value, bool) or value is None:
-            return
-        if isinstance(value, int | float):
-            found.append(float(value))
-        elif isinstance(value, str):
-            found.extend(_as_float(raw) for raw in _numbers(value))
-
+    Primeiro juntamos tudo o que a ferramenta mostrou numa lista só; depois
+    tiramos os números de cada pedaço.
+    """
+    pieces: list[object] = []
     for result in results:
         for fact in result.facts:
-            add(fact.label)
-            add(fact.value)
+            pieces += [fact.label, fact.value]
         for table in result.tables:
-            for column in table.columns:
-                add(column)
+            pieces += table.columns
             for row in table.rows:
-                for cell in row:
-                    add(cell)
-        for note in result.notes:
-            add(note)
-    return found
+                pieces += row
+        pieces += result.notes
+    return [number for piece in pieces for number in _numbers_in(piece)]
+
+
+def _numbers_in(piece: object) -> list[float]:
+    """Os números de um valor: o próprio número, ou os que estão escritos no texto."""
+    if isinstance(piece, bool) or piece is None:  # True/False não são números aqui
+        return []
+    if isinstance(piece, int | float):
+        return [float(piece)]
+    if isinstance(piece, str):
+        return [_as_float(raw) for raw in _numbers(piece)]
+    return []
 
 
 def _matches(value: float, decimals: int, known: float) -> bool:
