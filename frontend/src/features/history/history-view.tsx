@@ -66,6 +66,39 @@ function duration(analysis: Analysis, fmt: I18n["fmt"]): string {
   return fmt.formatDuration(Date.parse(analysis.finished_at) - Date.parse(analysis.started_at));
 }
 
+/** Um filtro: rótulo e lista de opções, com "todos" (valor vazio) no topo. */
+function FilterSelect({
+  id,
+  label,
+  value,
+  allLabel,
+  options,
+  onChange,
+}: {
+  id: string;
+  label: string;
+  value: string;
+  allLabel: string;
+  options: { value: string; label: string }[];
+  onChange: (value: string) => void;
+}) {
+  return (
+    <div className="grid gap-1.5">
+      <label htmlFor={id} className="text-sm font-medium text-fg">
+        {label}
+      </label>
+      <Select id={id} value={value} onChange={(event) => onChange(event.target.value)}>
+        <option value="">{allLabel}</option>
+        {options.map((option) => (
+          <option key={option.value} value={option.value}>
+            {option.label}
+          </option>
+        ))}
+      </Select>
+    </div>
+  );
+}
+
 function FilterBar({
   filters,
   onChange,
@@ -82,79 +115,39 @@ function FilterBar({
     <fieldset className="grid gap-3">
       <legend className="sr-only">{t("Filters")}</legend>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[repeat(4,minmax(0,1fr))_auto] lg:items-end">
-        <div className="grid gap-1.5">
-          <label htmlFor="history-project" className="text-sm font-medium text-fg">
-            {t("Project")}
-          </label>
-          <Select
-            id="history-project"
-            value={filters.project}
-            // Outro projeto: o dataset escolhido deixa de valer.
-            onChange={(event) => onChange({ ...filters, project: event.target.value, dataset: "" })}
-          >
-            <option value="">{t("All projects")}</option>
-            {projects.data?.map((project) => (
-              <option key={project.id} value={project.id}>
-                {project.name}
-              </option>
-            ))}
-          </Select>
-        </div>
-        <div className="grid gap-1.5">
-          <label htmlFor="history-dataset" className="text-sm font-medium text-fg">
-            {t("Dataset")}
-          </label>
-          <Select
-            id="history-dataset"
-            value={filters.dataset}
-            onChange={(event) => onChange({ ...filters, dataset: event.target.value })}
-          >
-            <option value="">{t("All datasets")}</option>
-            {datasets.data?.map((dataset) => (
-              <option key={dataset.id} value={dataset.id}>
-                {dataset.original_filename}
-              </option>
-            ))}
-          </Select>
-        </div>
-        <div className="grid gap-1.5">
-          <label htmlFor="history-type" className="text-sm font-medium text-fg">
-            {t("Analysis")}
-          </label>
-          <Select
-            id="history-type"
-            value={filters.type}
-            onChange={(event) =>
-              onChange({ ...filters, type: event.target.value as Filters["type"] })
-            }
-          >
-            <option value="">{t("All types")}</option>
-            {ANALYSIS_TYPES.map((type) => (
-              <option key={type} value={type}>
-                {t(TYPE_LABEL[type])}
-              </option>
-            ))}
-          </Select>
-        </div>
-        <div className="grid gap-1.5">
-          <label htmlFor="history-status" className="text-sm font-medium text-fg">
-            {t("Status")}
-          </label>
-          <Select
-            id="history-status"
-            value={filters.status}
-            onChange={(event) =>
-              onChange({ ...filters, status: event.target.value as Filters["status"] })
-            }
-          >
-            <option value="">{t("All statuses")}</option>
-            {STATUSES.map((status) => (
-              <option key={status.value} value={status.value}>
-                {t(status.label)}
-              </option>
-            ))}
-          </Select>
-        </div>
+        <FilterSelect
+          id="history-project"
+          label={t("Project")}
+          value={filters.project}
+          allLabel={t("All projects")}
+          options={(projects.data ?? []).map((p) => ({ value: p.id, label: p.name }))}
+          // Outro projeto: o dataset escolhido deixa de valer.
+          onChange={(project) => onChange({ ...filters, project, dataset: "" })}
+        />
+        <FilterSelect
+          id="history-dataset"
+          label={t("Dataset")}
+          value={filters.dataset}
+          allLabel={t("All datasets")}
+          options={(datasets.data ?? []).map((d) => ({ value: d.id, label: d.original_filename }))}
+          onChange={(dataset) => onChange({ ...filters, dataset })}
+        />
+        <FilterSelect
+          id="history-type"
+          label={t("Analysis")}
+          value={filters.type}
+          allLabel={t("All types")}
+          options={ANALYSIS_TYPES.map((type) => ({ value: type, label: t(TYPE_LABEL[type]) }))}
+          onChange={(type) => onChange({ ...filters, type: type as Filters["type"] })}
+        />
+        <FilterSelect
+          id="history-status"
+          label={t("Status")}
+          value={filters.status}
+          allLabel={t("All statuses")}
+          options={STATUSES.map((status) => ({ value: status.value, label: t(status.label) }))}
+          onChange={(status) => onChange({ ...filters, status: status as Filters["status"] })}
+        />
         <Button variant="ghost" onClick={() => onChange(NO_FILTERS)} disabled={!active}>
           <X aria-hidden />
           {t("Clear filters")}
