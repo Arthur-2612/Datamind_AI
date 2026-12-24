@@ -210,7 +210,7 @@ function HistoryTable({
               <TableCell className="max-w-80">
                 <Link
                   href={`/analyses/${analysis.id}`}
-                  className="block truncate font-medium text-fg hover:text-primary hover:underline"
+                  className="block truncate link-grow font-medium text-fg hover:text-primary"
                 >
                   {t(TYPE_LABEL[analysis.analysis_type])}
                 </Link>

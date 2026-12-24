@@ -78,9 +78,9 @@ function AgentRow({ stats }: { stats: AgentStats }) {
   const Icon = AGENT_ICON[stats.agent] ?? Bot;
 
   return (
-    <li className="grid gap-x-10 gap-y-4 border-b border-border px-5 py-5 last:border-b-0 lg:grid-cols-[minmax(14rem,18rem)_1fr]">
+    <li className="group spotlight grid gap-x-10 gap-y-4 border-b border-border px-5 py-5 first:rounded-t-xl last:rounded-b-xl last:border-b-0 lg:grid-cols-[minmax(14rem,18rem)_1fr]">
       <div className="flex content-start items-start gap-4">
-        <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-primary-subtle text-primary">
+        <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-primary-subtle text-primary transition-transform duration-500 ease-[var(--ease-spring)] group-hover:scale-110 group-hover:rotate-6">
           <Icon aria-hidden strokeWidth={1.75} className="size-5" />
         </span>
         <div className="grid gap-1">
@@ -132,7 +132,7 @@ function AgentRow({ stats }: { stats: AgentStats }) {
         ) : null}
 
         <details className="group">
-          <summary className="cursor-pointer text-sm text-primary underline-offset-4 hover:underline">
+          <summary className="cursor-pointer link-grow text-sm text-primary">
             {stats.tools.length} {t("tools")}
           </summary>
           <ul className="mt-3 grid gap-2">
@@ -177,7 +177,7 @@ export function AgentsView() {
           {stats.data.every((item) => item.tasks_completed + item.tasks_failed === 0) ? (
             <p className="rounded-xl border border-border bg-surface-raised px-5 py-4 text-fg">
               {t("No step has run yet. Start an analysis from a")}{" "}
-              <Link href="/datasets" className="text-primary underline-offset-4 hover:underline">
+              <Link href="/datasets" className="link-grow text-primary">
                 {t("dataset")}
               </Link>{" "}
               {t("and the numbers appear here.")}

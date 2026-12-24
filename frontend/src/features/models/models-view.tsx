@@ -177,7 +177,7 @@ export function ModelsView() {
                     <TableCell className="max-w-72">
                       <Link
                         href={`/models/${model.id}`}
-                        className="block truncate font-medium text-fg hover:text-primary hover:underline"
+                        className="block truncate link-grow font-medium text-fg hover:text-primary"
                       >
                         {modelLabel(model)}
                       </Link>

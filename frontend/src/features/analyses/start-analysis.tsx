@@ -101,8 +101,10 @@ export function StartAnalysis({
             <label
               key={value}
               className={cn(
-                "flex cursor-pointer items-start gap-3 rounded-md border px-4 py-3",
-                type === value ? "border-primary bg-primary-subtle" : "border-border",
+                "spotlight flex lift cursor-pointer items-start gap-3 rounded-md border px-4 py-3",
+                type === value
+                  ? "border-primary bg-primary-subtle"
+                  : "border-border hover:border-border-strong",
               )}
             >
               <input

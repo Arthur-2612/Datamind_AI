@@ -84,7 +84,7 @@ export function RegisterForm() {
       </form>
       <p className="mt-8 text-base text-fg-muted">
         {t("Already have an account?")}{" "}
-        <Link href="/login" className="font-medium text-primary hover:underline">
+        <Link href="/login" className="link-grow font-medium text-primary">
           {t("Sign in")}
         </Link>
       </p>

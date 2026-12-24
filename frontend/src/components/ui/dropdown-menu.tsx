@@ -18,7 +18,8 @@ export function DropdownMenuContent({
       <MenuPrimitive.Content
         sideOffset={sideOffset}
         className={cn(
-          "z-50 min-w-44 overflow-hidden rounded-xl border border-border bg-surface-raised p-1 text-base shadow-popover",
+          // Abre crescendo a partir do botão que o chamou (a origem vem do Radix).
+          "z-50 min-w-44 origin-(--radix-dropdown-menu-content-transform-origin) overflow-hidden rounded-xl border border-border bg-surface-raised p-1 text-base shadow-popover data-[state=open]:animate-[pop-in_220ms_var(--ease-out-expo)]",
           className,
         )}
         {...props}
@@ -35,7 +36,8 @@ export function DropdownMenuItem({
   return (
     <MenuPrimitive.Item
       className={cn(
-        "flex h-8 cursor-default items-center gap-2 rounded-md px-2 outline-none select-none data-disabled:pointer-events-none data-disabled:opacity-50 data-highlighted:bg-surface-hover [&_svg]:size-4 [&_svg]:text-fg-muted",
+        // O item destacado desliza um pouco para a direita, junto com o fundo.
+        "flex h-8 cursor-default items-center gap-2 rounded-md px-2 transition-[background-color,padding] duration-200 ease-[var(--ease-out-expo)] outline-none select-none data-disabled:pointer-events-none data-disabled:opacity-50 data-highlighted:bg-surface-hover data-highlighted:pl-3 [&_svg]:size-4 [&_svg]:text-fg-muted",
         destructive && "text-danger data-highlighted:bg-danger-subtle [&_svg]:text-danger",
         className,
       )}

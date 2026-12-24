@@ -136,10 +136,14 @@ export function ProjectsView() {
         {projects.data.map((project) => (
           <li
             key={project.id}
-            className="relative flex min-h-40 flex-col gap-4 rounded-xl border border-border bg-surface p-5 transition-colors hover:border-border-strong hover:bg-surface-hover has-[a:focus-visible]:ring-3 has-[a:focus-visible]:ring-focus/40"
+            className="group spotlight flex min-h-40 lift flex-col gap-4 rounded-xl border border-border bg-surface p-5 hover:border-border-strong has-[a:focus-visible]:ring-3 has-[a:focus-visible]:ring-focus/40"
           >
             <div className="flex items-start justify-between gap-3">
-              <Folder aria-hidden strokeWidth={1.5} className="size-8 shrink-0 text-primary" />
+              <Folder
+                aria-hidden
+                strokeWidth={1.5}
+                className="size-8 shrink-0 text-primary transition-transform duration-500 ease-[var(--ease-spring)] group-hover:scale-110 group-hover:-rotate-6"
+              />
               {/* O menu fica acima do link que cobre o cartão, para continuar clicável. */}
               <div className="relative z-10">
                 <ProjectActions project={project} />

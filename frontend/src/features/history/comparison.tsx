@@ -31,7 +31,7 @@ function Side({ analysis, label }: { analysis: AnalysisDetail; label: string }) 
       <span className="text-sm text-fg-muted">{label}</span>
       <Link
         href={`/analyses/${analysis.id}`}
-        className="font-medium text-fg hover:text-primary hover:underline"
+        className="link-grow font-medium text-fg hover:text-primary"
       >
         {t(TYPE_LABEL[analysis.analysis_type])}
       </Link>
