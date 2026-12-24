@@ -42,8 +42,103 @@ function mainMetric(model: Model, fmt: I18n["fmt"]): string {
   return metric ? `${metric.name} ${fmt.formatNumber(metric.value)}` : "—";
 }
 
-export function ModelsView() {
+/** A tabela de modelos, com a caixa de comparar em cada linha. */
+function ModelsTable({
+  models,
+  selected,
+  onToggle,
+}: {
+  models: Model[];
+  selected: Model[];
+  onToggle: (model: Model) => void;
+}) {
+  const { t } = useI18n();
+  return (
+    <Table>
+      <TableHeader>
+        <TableRow className="hover:bg-transparent">
+          <TableHead className="w-24">{t("Compare")}</TableHead>
+          <TableHead>{t("Model")}</TableHead>
+          <TableHead>{t("Problem")}</TableHead>
+          <TableHead>{t("Trained on")}</TableHead>
+          <TableHead className="text-right">{t("Main metric")}</TableHead>
+          <TableHead className="text-right">{t("Trained")}</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {models.map((model) => {
+          const checked = selected.some((m) => m.id === model.id);
+          // Só dá para comparar modelos do mesmo tipo de problema, até MAX_COMPARED.
+          const blocked =
+            !checked && (!canCompareWith(selected, model) || selected.length >= MAX_COMPARED);
+          return (
+            <ModelRow
+              key={model.id}
+              model={model}
+              checked={checked}
+              blocked={blocked}
+              onToggle={() => onToggle(model)}
+            />
+          );
+        })}
+      </TableBody>
+    </Table>
+  );
+}
+
+function ModelRow({
+  model,
+  checked,
+  blocked,
+  onToggle,
+}: {
+  model: Model;
+  checked: boolean;
+  blocked: boolean;
+  onToggle: () => void;
+}) {
   const { t, fmt } = useI18n();
+  return (
+    <TableRow>
+      <TableCell>
+        <input
+          type="checkbox"
+          className="size-4 accent-primary"
+          aria-label={t("Compare {name}", { name: modelLabel(model) })}
+          checked={checked}
+          disabled={blocked}
+          onChange={onToggle}
+        />
+      </TableCell>
+      <TableCell className="max-w-72">
+        <Link
+          href={`/models/${model.id}`}
+          className="block truncate link-grow font-medium text-fg hover:text-primary"
+        >
+          {modelLabel(model)}
+        </Link>
+        <span className="block truncate text-sm text-fg-muted">{model.algorithm}</span>
+      </TableCell>
+      <TableCell className="text-fg-muted">{t(PROBLEM_LABEL[model.problem_type])}</TableCell>
+      <TableCell className="max-w-56 text-fg-muted">
+        <span className="block truncate">
+          {model.dataset_name}
+          {t(", version")} {model.dataset_version_number}
+        </span>
+        <span className="block truncate text-sm">{model.project_name}</span>
+      </TableCell>
+      <TableCell className="text-right whitespace-nowrap text-fg tabular">
+        {mainMetric(model, fmt)}
+      </TableCell>
+      <TableCell className="text-right whitespace-nowrap text-fg-muted">
+        {fmt.formatDate(model.created_at)}
+      </TableCell>
+    </TableRow>
+  );
+}
+
+export function ModelsView() {
+  const { t } = useI18n();
   const [project, setProject] = useState("");
   const [limit, setLimit] = useState(PAGE_SIZE);
   const [selected, setSelected] = useState<Model[]>([]);
@@ -146,66 +241,7 @@ export function ModelsView() {
               {selectionHint}
             </p>
           ) : null}
-          <Table>
-            <TableHeader>
-              <TableRow className="hover:bg-transparent">
-                <TableHead className="w-24">{t("Compare")}</TableHead>
-                <TableHead>{t("Model")}</TableHead>
-                <TableHead>{t("Problem")}</TableHead>
-                <TableHead>{t("Trained on")}</TableHead>
-                <TableHead className="text-right">{t("Main metric")}</TableHead>
-                <TableHead className="text-right">{t("Trained")}</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {models.data.map((model) => {
-                const checked = selected.some((m) => m.id === model.id);
-                const blocked =
-                  !checked && (!canCompareWith(selected, model) || selected.length >= MAX_COMPARED);
-                return (
-                  <TableRow key={model.id}>
-                    <TableCell>
-                      <input
-                        type="checkbox"
-                        className="size-4 accent-primary"
-                        aria-label={t("Compare {name}", { name: modelLabel(model) })}
-                        checked={checked}
-                        disabled={blocked}
-                        onChange={() => toggle(model)}
-                      />
-                    </TableCell>
-                    <TableCell className="max-w-72">
-                      <Link
-                        href={`/models/${model.id}`}
-                        className="block truncate link-grow font-medium text-fg hover:text-primary"
-                      >
-                        {modelLabel(model)}
-                      </Link>
-                      <span className="block truncate text-sm text-fg-muted">
-                        {model.algorithm}
-                      </span>
-                    </TableCell>
-                    <TableCell className="text-fg-muted">
-                      {t(PROBLEM_LABEL[model.problem_type])}
-                    </TableCell>
-                    <TableCell className="max-w-56 text-fg-muted">
-                      <span className="block truncate">
-                        {model.dataset_name}
-                        {t(", version")} {model.dataset_version_number}
-                      </span>
-                      <span className="block truncate text-sm">{model.project_name}</span>
-                    </TableCell>
-                    <TableCell className="text-right whitespace-nowrap text-fg tabular">
-                      {mainMetric(model, fmt)}
-                    </TableCell>
-                    <TableCell className="text-right whitespace-nowrap text-fg-muted">
-                      {fmt.formatDate(model.created_at)}
-                    </TableCell>
-                  </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
+          <ModelsTable models={models.data} selected={selected} onToggle={toggle} />
           {models.data.length >= MAX_ROWS ? (
             <p className="text-sm text-fg-muted">
               {t("Showing the")} {MAX_ROWS} {t("most recent. Pick a project to find older models.")}
