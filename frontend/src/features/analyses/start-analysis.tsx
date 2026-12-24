@@ -20,7 +20,6 @@ import { useState } from "react";
 import { describeError } from "@/components/states/error-state";
 import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/ui/form-field";
-import { Select } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -28,6 +27,9 @@ import {
   type ColumnProfile,
   type DatasetVersion,
 } from "@/features/datasets/api";
+import { VersionSelect } from "@/features/datasets/version-select";
+
+import { TargetSelect } from "./target-select";
 import { useCapabilities } from "@/features/system/capabilities";
 import { cn } from "@/lib/cn";
 
@@ -43,8 +45,47 @@ export const ANALYSIS_TYPES: readonly AnalysisType[] = [
   "anomaly_detection",
   "machine_learning",
 ];
-// Os mesmos tipos de coluna que o backend aceita como alvo.
-export const TARGET_KINDS: readonly ColumnProfile["kind"][] = ["numeric", "categorical", "boolean"];
+/** Os tipos de análise como cartões de escolha única (botões de rádio). */
+function TypePicker({
+  value: selected,
+  onChange,
+}: {
+  value: AnalysisType;
+  onChange: (type: AnalysisType) => void;
+}) {
+  const { t } = useI18n();
+  return (
+    <fieldset className="grid gap-2">
+      <legend className="mb-2 font-medium text-fg">{t("What should DataMind look at?")}</legend>
+      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+        {ANALYSIS_TYPES.map((value) => (
+          <label
+            key={value}
+            className={cn(
+              "spotlight flex lift cursor-pointer items-start gap-3 rounded-md border px-4 py-3",
+              selected === value
+                ? "border-primary bg-primary-subtle"
+                : "border-border hover:border-border-strong",
+            )}
+          >
+            <input
+              type="radio"
+              name="analysis-type"
+              value={value}
+              checked={selected === value}
+              onChange={() => onChange(value)}
+              className="mt-1 accent-primary"
+            />
+            <span className="grid gap-0.5">
+              <span className="font-medium text-fg">{t(TYPE_LABEL[value])}</span>
+              <span className="text-sm text-fg-muted">{t(TYPE_DESCRIPTION[value])}</span>
+            </span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
 
 export function StartAnalysis({
   datasetId,
@@ -72,7 +113,6 @@ export function StartAnalysis({
   const older = chosen && chosen.id !== current?.id ? chosen : undefined;
   const olderDetail = useDatasetVersion(datasetId, older?.version_number ?? null);
   const versionColumns = older ? (olderDetail.data?.profile?.columns ?? []) : columns;
-  const targets = versionColumns.filter((column) => TARGET_KINDS.includes(column.kind));
 
   const llmConfigured = capabilities.data?.llm_configured ?? false;
   const tooLong = question.length > QUESTION_MAX_LENGTH;
@@ -94,74 +134,22 @@ export function StartAnalysis({
 
   return (
     <form onSubmit={submit} className="grid gap-5 rounded-xl border border-border bg-surface p-5">
-      <fieldset className="grid gap-2">
-        <legend className="mb-2 font-medium text-fg">{t("What should DataMind look at?")}</legend>
-        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-          {ANALYSIS_TYPES.map((value) => (
-            <label
-              key={value}
-              className={cn(
-                "spotlight flex lift cursor-pointer items-start gap-3 rounded-md border px-4 py-3",
-                type === value
-                  ? "border-primary bg-primary-subtle"
-                  : "border-border hover:border-border-strong",
-              )}
-            >
-              <input
-                type="radio"
-                name="analysis-type"
-                value={value}
-                checked={type === value}
-                onChange={() => setType(value)}
-                className="mt-1 accent-primary"
-              />
-              <span className="grid gap-0.5">
-                <span className="font-medium text-fg">{t(TYPE_LABEL[value])}</span>
-                <span className="text-sm text-fg-muted">{t(TYPE_DESCRIPTION[value])}</span>
-              </span>
-            </label>
-          ))}
-        </div>
-      </fieldset>
+      <TypePicker value={type} onChange={setType} />
 
       {versions.length > 1 ? (
-        <FormField label={t("Dataset version")} className="max-w-xs">
-          {(control) => (
-            <Select
-              {...control}
-              value={versionNumber ?? current?.version_number ?? ""}
-              onChange={(event) => {
-                setVersionNumber(Number(event.target.value));
-                setTarget(""); // a coluna escolhida pode não existir na outra versão
-              }}
-            >
-              {versions.map((v, i) => (
-                <option key={v.id} value={v.version_number}>
-                  {t("Version")} {v.version_number}
-                  {i === 0 ? ` (${t("current")})` : ""}
-                </option>
-              ))}
-            </Select>
-          )}
-        </FormField>
+        <VersionSelect
+          label={t("Dataset version")}
+          versions={versions}
+          value={versionNumber ?? current?.version_number ?? ""}
+          onChange={(number) => {
+            setVersionNumber(number);
+            setTarget(""); // a coluna escolhida pode não existir na outra versão
+          }}
+        />
       ) : null}
 
       {type === "machine_learning" ? (
-        <FormField
-          label={t("Column to predict")}
-          hint={t("Choose none to find groups of similar rows instead.")}
-        >
-          {(control) => (
-            <Select {...control} value={target} onChange={(event) => setTarget(event.target.value)}>
-              <option value="">{t("None: find groups")}</option>
-              {targets.map((column) => (
-                <option key={column.name} value={column.name}>
-                  {column.name}
-                </option>
-              ))}
-            </Select>
-          )}
-        </FormField>
+        <TargetSelect columns={versionColumns} value={target} onChange={setTarget} />
       ) : null}
 
       {llmConfigured ? (

@@ -16,7 +16,6 @@ import { describeError, ErrorState } from "@/components/states/error-state";
 import { LoadingState } from "@/components/states/loading-state";
 import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/ui/form-field";
-import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { toast } from "@/components/ui/toaster";
 import { ApiError } from "@/services/api-client";
@@ -32,15 +31,15 @@ import {
   baseFact,
   columnsAt,
   describeStep,
-  isTextColumn,
   newStep,
   OPERATION_LABEL,
   OPERATION_NAMES,
-  parseFillValue,
   stepProblem,
   type OperationName,
   type StepColumn,
 } from "./cleaning";
+import { StepFields } from "./cleaning-fields";
+import { VersionSelect } from "./version-select";
 import { useI18n } from "@/i18n";
 
 interface CleaningEditorProps {
@@ -71,22 +70,12 @@ export function CleaningEditor({ datasetId, versions, nextNumber, onClose }: Cle
         </p>
       </div>
       {versions.length > 1 ? (
-        <FormField label={t("Start from")} className="max-w-xs">
-          {(control) => (
-            <Select
-              {...control}
-              value={baseNumber}
-              onChange={(event) => setBaseNumber(Number(event.target.value))}
-            >
-              {versions.map((v, i) => (
-                <option key={v.id} value={v.version_number}>
-                  {t("Version")} {v.version_number}
-                  {i === 0 ? ` (${t("current")})` : ""}
-                </option>
-              ))}
-            </Select>
-          )}
-        </FormField>
+        <VersionSelect
+          label={t("Start from")}
+          versions={versions}
+          value={baseNumber}
+          onChange={setBaseNumber}
+        />
       ) : null}
       {base.isPending ? (
         <LoadingState label={t("Loading the columns")} rows={3} />
@@ -136,6 +125,11 @@ function Recipe({
     setProblems([]);
   }
 
+  function remove(index: number) {
+    setSteps((current) => current.filter((_, i) => i !== index));
+    setProblems([]);
+  }
+
   function add() {
     setSteps((current) => [
       ...current,
@@ -174,78 +168,24 @@ function Recipe({
       ) : (
         <ol className="grid gap-3">
           {steps.map((step, i) => (
-            <li key={i} className="grid gap-3 rounded-md border border-border p-4">
-              <div className="flex items-center justify-between gap-3">
-                <h4 className="font-medium text-fg">
-                  {t("Step")} {i + 1}: {t(OPERATION_LABEL[step.operation])}
-                </h4>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  aria-label={t("Remove step {value}", { value: i + 1 })}
-                  onClick={() => {
-                    setSteps((current) => current.filter((_, j) => j !== i));
-                    setProblems([]);
-                  }}
-                >
-                  <Trash2 aria-hidden />
-                </Button>
-              </div>
-              <StepFields
-                step={step}
-                columns={columnsAt(baseColumns, steps, i)}
-                onChange={(next) => update(i, next)}
-              />
-              {/* Os números do perfil só valem antes de qualquer passo mudar os dados. */}
-              {i === 0 ? (
-                <Fact text={baseFact(step, profile, base.version_number, { t, fmt })} />
-              ) : null}
-              {problemsByStep[i] ? (
-                <p className="text-sm text-warning">{problemsByStep[i]}</p>
-              ) : null}
-            </li>
+            <StepCard
+              key={i}
+              number={i + 1}
+              step={step}
+              columns={columnsAt(baseColumns, steps, i)}
+              // Os números do perfil só valem antes de qualquer passo mudar os dados.
+              fact={i === 0 ? baseFact(step, profile, base.version_number, { t, fmt }) : null}
+              problem={problemsByStep[i] ?? null}
+              onChange={(next) => update(i, next)}
+              onRemove={() => remove(i)}
+            />
           ))}
         </ol>
       )}
 
-      <div className="flex flex-wrap items-end gap-3">
-        <FormField label={t("Next step")} className="min-w-60">
-          {(control) => (
-            <Select
-              {...control}
-              value={adding}
-              onChange={(event) => setAdding(event.target.value as OperationName)}
-            >
-              {OPERATION_NAMES.map((name) => (
-                <option key={name} value={name}>
-                  {t(OPERATION_LABEL[name])}
-                </option>
-              ))}
-            </Select>
-          )}
-        </FormField>
-        <Button variant="secondary" onClick={add}>
-          <Plus aria-hidden />
-          {t("Add step")}
-        </Button>
-      </div>
+      <AddStep value={adding} onValueChange={setAdding} onAdd={add} />
 
-      {problems.length > 0 ? (
-        <div
-          role="alert"
-          className="flex items-start gap-3 rounded-xl border border-danger/40 bg-danger-subtle px-4 py-3"
-        >
-          <CircleAlert aria-hidden className="mt-0.5 size-4 shrink-0 text-danger" />
-          <div className="grid gap-1">
-            <p className="font-medium text-fg">{t("The cleaning was not saved")}</p>
-            <ul className="list-disc pl-5 text-fg-muted">
-              {problems.map((problem) => (
-                <li key={problem}>{problem}</li>
-              ))}
-            </ul>
-          </div>
-        </div>
-      ) : null}
+      {problems.length > 0 ? <RejectedProblems problems={problems} /> : null}
 
       <div className="flex flex-wrap gap-3">
         <Button disabled={!ready || clean.isPending} onClick={() => setReviewing(true)}>
@@ -277,259 +217,99 @@ function Recipe({
   );
 }
 
-function Fact({ text }: { text: string | null }) {
-  return text ? <p className="text-sm text-fg-muted">{text}</p> : null;
-}
-
-// --- Campos de cada operação -------------------------------------------------
-
-interface StepFieldsProps {
-  step: CleaningOperation;
-  columns: StepColumn[];
-  onChange: (step: CleaningOperation) => void;
-}
-
-function StepFields({ step, columns, onChange }: StepFieldsProps) {
-  const { t } = useI18n();
-  switch (step.operation) {
-    case "remove_duplicate_rows":
-      return null;
-    case "remove_rows_with_empty":
-      return (
-        <ColumnChoice
-          legend={t("Look for empty cells in")}
-          emptyMeans={t("Any column")}
-          columns={columns}
-          chosen={step.columns ?? []}
-          onChange={(chosen) => onChange({ ...step, columns: chosen })}
-        />
-      );
-    case "remove_columns":
-      return (
-        <ColumnChoice
-          legend={t("Columns to remove")}
-          columns={columns}
-          chosen={step.columns}
-          onChange={(chosen) => onChange({ ...step, columns: chosen })}
-        />
-      );
-    case "trim_text":
-      return (
-        <ColumnChoice
-          legend={t("Text columns")}
-          emptyMeans={t("Every text column")}
-          columns={columns.filter(isTextColumn)}
-          chosen={step.columns ?? []}
-          onChange={(chosen) => onChange({ ...step, columns: chosen })}
-        />
-      );
-    case "convert_type":
-      return (
-        <div className="grid gap-3 sm:grid-cols-2">
-          <ColumnSelect
-            columns={columns}
-            value={step.column}
-            onChange={(column) => onChange({ ...step, column })}
-          />
-          <FormField
-            label={t("New type")}
-            hint={
-              step.to === "date"
-                ? t("Only dates like 2026-01-31 convert; others become empty.")
-                : t("Values that do not convert become empty and are counted.")
-            }
-          >
-            {(control) => (
-              <Select
-                {...control}
-                value={step.to}
-                onChange={(event) =>
-                  onChange({ ...step, to: event.target.value as typeof step.to })
-                }
-              >
-                <option value="number">{t("Number")}</option>
-                <option value="date">{t("Date")}</option>
-                <option value="text">{t("Text")}</option>
-              </Select>
-            )}
-          </FormField>
-        </div>
-      );
-    case "fill_empty":
-      return <FillFields step={step} columns={columns} onChange={onChange} />;
-  }
-}
-
-function FillFields({
+/** Um passo da receita: título, campos, número do perfil e problema, se houver. */
+function StepCard({
+  number,
   step,
   columns,
+  fact,
+  problem,
   onChange,
+  onRemove,
 }: {
-  step: Extract<CleaningOperation, { operation: "fill_empty" }>;
+  number: number;
+  step: CleaningOperation;
   columns: StepColumn[];
+  fact: string | null;
+  problem: string | null;
   onChange: (step: CleaningOperation) => void;
+  onRemove: () => void;
 }) {
   const { t } = useI18n();
-  const kind = columns.find((c) => c.name === step.column)?.kind ?? "text";
-  const numeric = kind === "numeric";
-  const [text, setText] = useState(
-    step.value === null || step.value === undefined ? "" : String(step.value),
-  );
-
   return (
-    <div className="grid gap-3 sm:grid-cols-3">
-      <ColumnSelect
-        columns={columns}
-        value={step.column}
-        onChange={(column) => {
-          const nextKind = columns.find((c) => c.name === column)?.kind;
-          // Média e mediana só existem para números.
-          const method =
-            nextKind !== "numeric" && (step.method === "mean" || step.method === "median")
-              ? "most_common"
-              : step.method;
-          setText("");
-          onChange({ operation: "fill_empty", column, method, value: null });
-        }}
-      />
-      <FormField label={t("Fill with")}>
+    <li className="grid gap-3 rounded-md border border-border p-4">
+      <div className="flex items-center justify-between gap-3">
+        <h4 className="font-medium text-fg">
+          {t("Step")} {number}: {t(OPERATION_LABEL[step.operation])}
+        </h4>
+        <Button
+          variant="ghost"
+          size="sm"
+          aria-label={t("Remove step {value}", { value: number })}
+          onClick={onRemove}
+        >
+          <Trash2 aria-hidden />
+        </Button>
+      </div>
+      <StepFields step={step} columns={columns} onChange={onChange} />
+      {fact ? <p className="text-sm text-fg-muted">{fact}</p> : null}
+      {problem ? <p className="text-sm text-warning">{problem}</p> : null}
+    </li>
+  );
+}
+
+function AddStep({
+  value,
+  onValueChange,
+  onAdd,
+}: {
+  value: OperationName;
+  onValueChange: (name: OperationName) => void;
+  onAdd: () => void;
+}) {
+  const { t } = useI18n();
+  return (
+    <div className="flex flex-wrap items-end gap-3">
+      <FormField label={t("Next step")} className="min-w-60">
         {(control) => (
           <Select
             {...control}
-            value={step.method}
-            onChange={(event) => {
-              const method = event.target.value as typeof step.method;
-              setText("");
-              onChange({ ...step, method, value: null });
-            }}
+            value={value}
+            onChange={(event) => onValueChange(event.target.value as OperationName)}
           >
-            {numeric ? <option value="mean">{t("The mean")}</option> : null}
-            {numeric ? <option value="median">{t("The median")}</option> : null}
-            <option value="most_common">{t("The most common value")}</option>
-            <option value="value">{t("A value I type")}</option>
+            {OPERATION_NAMES.map((name) => (
+              <option key={name} value={name}>
+                {t(OPERATION_LABEL[name])}
+              </option>
+            ))}
           </Select>
         )}
       </FormField>
-      {step.method === "value" ? (
-        kind === "boolean" ? (
-          <FormField label={t("Value")}>
-            {(control) => (
-              <Select
-                {...control}
-                value={text}
-                onChange={(event) => {
-                  setText(event.target.value);
-                  onChange({ ...step, value: parseFillValue(event.target.value, kind) });
-                }}
-              >
-                <option value="">{t("Choose")}</option>
-                <option value="true">{t("true")}</option>
-                <option value="false">{t("false")}</option>
-              </Select>
-            )}
-          </FormField>
-        ) : (
-          <FormField
-            label={t("Value")}
-            hint={kind === "datetime" ? t("A date like 2026-01-31.") : undefined}
-          >
-            {(control) => (
-              <Input
-                {...control}
-                type={numeric ? "number" : kind === "datetime" ? "date" : "text"}
-                inputMode={numeric ? "decimal" : undefined}
-                value={text}
-                onChange={(event) => {
-                  setText(event.target.value);
-                  onChange({ ...step, value: parseFillValue(event.target.value, kind) });
-                }}
-              />
-            )}
-          </FormField>
-        )
-      ) : null}
+      <Button variant="secondary" onClick={onAdd}>
+        <Plus aria-hidden />
+        {t("Add step")}
+      </Button>
     </div>
   );
 }
 
-function ColumnSelect({
-  columns,
-  value,
-  onChange,
-}: {
-  columns: StepColumn[];
-  value: string;
-  onChange: (column: string) => void;
-}) {
+/** A receita que o servidor recusou: nada foi gravado. */
+function RejectedProblems({ problems }: { problems: string[] }) {
   const { t } = useI18n();
   return (
-    <FormField label={t("Column")}>
-      {(control) => (
-        <Select {...control} value={value} onChange={(event) => onChange(event.target.value)}>
-          {columns.some((c) => c.name === value) ? null : <option value="">{t("Choose")}</option>}
-          {columns.map((c) => (
-            <option key={c.name} value={c.name}>
-              {c.name}
-            </option>
+    <div
+      role="alert"
+      className="flex items-start gap-3 rounded-xl border border-danger/40 bg-danger-subtle px-4 py-3"
+    >
+      <CircleAlert aria-hidden className="mt-0.5 size-4 shrink-0 text-danger" />
+      <div className="grid gap-1">
+        <p className="font-medium text-fg">{t("The cleaning was not saved")}</p>
+        <ul className="list-disc pl-5 text-fg-muted">
+          {problems.map((problem) => (
+            <li key={problem}>{problem}</li>
           ))}
-        </Select>
-      )}
-    </FormField>
-  );
-}
-
-function ColumnChoice({
-  legend,
-  emptyMeans,
-  columns,
-  chosen,
-  onChange,
-}: {
-  legend: string;
-  /** O que acontece sem nenhuma coluna marcada; sem isso, marcar é obrigatório. */
-  emptyMeans?: string;
-  columns: StepColumn[];
-  chosen: readonly string[];
-  onChange: (chosen: string[]) => void;
-}) {
-  const { t } = useI18n();
-  const selected = new Set(chosen);
-  return (
-    <fieldset className="grid gap-2">
-      <legend className="mb-1 text-sm font-medium text-fg">
-        {legend}
-        {emptyMeans ? (
-          <span className="font-normal text-fg-muted">
-            {" "}
-            {t("(none marked:")} {emptyMeans.toLowerCase()})
-          </span>
-        ) : null}
-      </legend>
-      {columns.length === 0 ? (
-        <p className="text-sm text-fg-muted">
-          {t("There are no columns of this kind at this step.")}
-        </p>
-      ) : (
-        <div className="flex flex-wrap gap-x-5 gap-y-2">
-          {columns.map((c) => (
-            <label key={c.name} className="flex items-center gap-2 text-fg">
-              <input
-                type="checkbox"
-                className="accent-primary"
-                checked={selected.has(c.name)}
-                onChange={(event) =>
-                  onChange(
-                    event.target.checked
-                      ? [...chosen, c.name]
-                      : chosen.filter((name) => name !== c.name),
-                  )
-                }
-              />
-              {c.name}
-            </label>
-          ))}
-        </div>
-      )}
-    </fieldset>
+        </ul>
+      </div>
+    </div>
   );
 }

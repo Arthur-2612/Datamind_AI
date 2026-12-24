@@ -296,46 +296,69 @@ function ResultTabs({
 
       {withCharts.length > 0 ? (
         <TabsContent value="charts" className="grid gap-10 pt-6">
-          {withCharts.map((task) => (
-            <section key={task.id} aria-label={task.title} className="grid gap-4">
-              <h2 className="text-md font-semibold text-fg">{task.title}</h2>
-              {(task.result?.charts ?? []).map((chart, index) => (
-                <ChartView key={`${chart.title}-${index}`} chart={chart} />
-              ))}
-            </section>
-          ))}
+          <ChartsTab tasks={withCharts} />
         </TabsContent>
       ) : null}
 
       {hasSteps ? (
         <TabsContent value="plan" className="grid gap-8 pt-6">
-          <section aria-labelledby="plan-heading" className="grid gap-3">
-            <h2 id="plan-heading" className="text-md font-semibold text-fg">
-              {t("Plan")}
-            </h2>
-            <p className="text-sm text-fg-muted">
-              {t(
-                "Lines connect each step to the steps it depends on. A step runs only after they succeed.",
-              )}
-            </p>
-            <AnalysisPlan tasks={tasks} />
-          </section>
-          <section aria-labelledby="timeline-heading" className="grid gap-3">
-            <h2 id="timeline-heading" className="text-md font-semibold text-fg">
-              {t("Timeline")}
-            </h2>
-            {eventsExpired ? (
-              <p className="text-sm text-fg-muted">
-                {t(
-                  "The detailed event log of this analysis was removed after the retention period. Step times come from the saved results.",
-                )}
-              </p>
-            ) : null}
-            <ExecutionTimeline tasks={tasks} events={events} />
-          </section>
+          <PlanTab tasks={tasks} events={events} eventsExpired={eventsExpired} />
         </TabsContent>
       ) : null}
     </Tabs>
+  );
+}
+
+/** Os gráficos de cada passo, agrupados pelo título do passo. */
+function ChartsTab({ tasks }: { tasks: AnalysisTask[] }) {
+  return tasks.map((task) => (
+    <section key={task.id} aria-label={task.title} className="grid gap-4">
+      <h2 className="text-md font-semibold text-fg">{task.title}</h2>
+      {(task.result?.charts ?? []).map((chart, index) => (
+        <ChartView key={`${chart.title}-${index}`} chart={chart} />
+      ))}
+    </section>
+  ));
+}
+
+/** O plano (quem depende de quem) e a linha do tempo (quando cada passo rodou). */
+function PlanTab({
+  tasks,
+  events,
+  eventsExpired,
+}: {
+  tasks: AnalysisTask[];
+  events: AnalysisEvent[];
+  eventsExpired: boolean;
+}) {
+  const { t } = useI18n();
+  return (
+    <>
+      <section aria-labelledby="plan-heading" className="grid gap-3">
+        <h2 id="plan-heading" className="text-md font-semibold text-fg">
+          {t("Plan")}
+        </h2>
+        <p className="text-sm text-fg-muted">
+          {t(
+            "Lines connect each step to the steps it depends on. A step runs only after they succeed.",
+          )}
+        </p>
+        <AnalysisPlan tasks={tasks} />
+      </section>
+      <section aria-labelledby="timeline-heading" className="grid gap-3">
+        <h2 id="timeline-heading" className="text-md font-semibold text-fg">
+          {t("Timeline")}
+        </h2>
+        {eventsExpired ? (
+          <p className="text-sm text-fg-muted">
+            {t(
+              "The detailed event log of this analysis was removed after the retention period. Step times come from the saved results.",
+            )}
+          </p>
+        ) : null}
+        <ExecutionTimeline tasks={tasks} events={events} />
+      </section>
+    </>
   );
 }
 

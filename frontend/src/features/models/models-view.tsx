@@ -15,8 +15,7 @@ import { EmptyState } from "@/components/states/empty-state";
 import { ErrorState } from "@/components/states/error-state";
 import { LoadingState } from "@/components/states/loading-state";
 import { Button } from "@/components/ui/button";
-import { Select } from "@/components/ui/select";
-import { Spinner } from "@/components/ui/spinner";
+import { ShowMore } from "@/components/ui/show-more";
 import {
   Table,
   TableBody,
@@ -25,7 +24,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { useProjects } from "@/features/projects/api";
+import { ProjectFilter } from "@/features/projects/project-filter";
 
 import { PROBLEM_LABEL, useModels, type Model, type ModelFilters } from "./api";
 import { canCompareWith } from "./compare";
@@ -42,13 +41,107 @@ function mainMetric(model: Model, fmt: I18n["fmt"]): string {
   return metric ? `${metric.name} ${fmt.formatNumber(metric.value)}` : "—";
 }
 
-export function ModelsView() {
+/** A tabela de modelos, com a caixa de comparar em cada linha. */
+function ModelsTable({
+  models,
+  selected,
+  onToggle,
+}: {
+  models: Model[];
+  selected: Model[];
+  onToggle: (model: Model) => void;
+}) {
+  const { t } = useI18n();
+  return (
+    <Table>
+      <TableHeader>
+        <TableRow className="hover:bg-transparent">
+          <TableHead className="w-24">{t("Compare")}</TableHead>
+          <TableHead>{t("Model")}</TableHead>
+          <TableHead>{t("Problem")}</TableHead>
+          <TableHead>{t("Trained on")}</TableHead>
+          <TableHead className="text-right">{t("Main metric")}</TableHead>
+          <TableHead className="text-right">{t("Trained")}</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {models.map((model) => {
+          const checked = selected.some((m) => m.id === model.id);
+          // Só dá para comparar modelos do mesmo tipo de problema, até MAX_COMPARED.
+          const blocked =
+            !checked && (!canCompareWith(selected, model) || selected.length >= MAX_COMPARED);
+          return (
+            <ModelRow
+              key={model.id}
+              model={model}
+              checked={checked}
+              blocked={blocked}
+              onToggle={() => onToggle(model)}
+            />
+          );
+        })}
+      </TableBody>
+    </Table>
+  );
+}
+
+function ModelRow({
+  model,
+  checked,
+  blocked,
+  onToggle,
+}: {
+  model: Model;
+  checked: boolean;
+  blocked: boolean;
+  onToggle: () => void;
+}) {
   const { t, fmt } = useI18n();
+  return (
+    <TableRow>
+      <TableCell>
+        <input
+          type="checkbox"
+          className="size-4 accent-primary"
+          aria-label={t("Compare {name}", { name: modelLabel(model) })}
+          checked={checked}
+          disabled={blocked}
+          onChange={onToggle}
+        />
+      </TableCell>
+      <TableCell className="max-w-72">
+        <Link
+          href={`/models/${model.id}`}
+          className="block truncate link-grow font-medium text-fg hover:text-primary"
+        >
+          {modelLabel(model)}
+        </Link>
+        <span className="block truncate text-sm text-fg-muted">{model.algorithm}</span>
+      </TableCell>
+      <TableCell className="text-fg-muted">{t(PROBLEM_LABEL[model.problem_type])}</TableCell>
+      <TableCell className="max-w-56 text-fg-muted">
+        <span className="block truncate">
+          {model.dataset_name}
+          {t(", version")} {model.dataset_version_number}
+        </span>
+        <span className="block truncate text-sm">{model.project_name}</span>
+      </TableCell>
+      <TableCell className="text-right whitespace-nowrap text-fg tabular">
+        {mainMetric(model, fmt)}
+      </TableCell>
+      <TableCell className="text-right whitespace-nowrap text-fg-muted">
+        {fmt.formatDate(model.created_at)}
+      </TableCell>
+    </TableRow>
+  );
+}
+
+export function ModelsView() {
+  const { t } = useI18n();
   const [project, setProject] = useState("");
   const [limit, setLimit] = useState(PAGE_SIZE);
   const [selected, setSelected] = useState<Model[]>([]);
   const comparison = useRef<HTMLElement>(null);
-  const projects = useProjects();
 
   const filters: ModelFilters = { limit, ...(project ? { project_id: project } : {}) };
   const models = useModels(filters);
@@ -81,27 +174,15 @@ export function ModelsView() {
         )}
       />
 
-      <div className="grid max-w-xs gap-1.5">
-        <label htmlFor="models-project" className="text-sm font-medium text-fg">
-          {t("Project")}
-        </label>
-        <Select
-          id="models-project"
-          value={project}
-          onChange={(event) => {
-            setProject(event.target.value);
-            setLimit(PAGE_SIZE);
-            setSelected([]);
-          }}
-        >
-          <option value="">{t("All projects")}</option>
-          {projects.data?.map((item) => (
-            <option key={item.id} value={item.id}>
-              {item.name}
-            </option>
-          ))}
-        </Select>
-      </div>
+      <ProjectFilter
+        id="models-project"
+        value={project}
+        onChange={(projectId) => {
+          setProject(projectId);
+          setLimit(PAGE_SIZE);
+          setSelected([]);
+        }}
+      />
 
       {selected.length >= 2 ? (
         <section ref={comparison} aria-labelledby="model-comparison" className="grid gap-4">
@@ -146,81 +227,20 @@ export function ModelsView() {
               {selectionHint}
             </p>
           ) : null}
-          <Table>
-            <TableHeader>
-              <TableRow className="hover:bg-transparent">
-                <TableHead className="w-24">{t("Compare")}</TableHead>
-                <TableHead>{t("Model")}</TableHead>
-                <TableHead>{t("Problem")}</TableHead>
-                <TableHead>{t("Trained on")}</TableHead>
-                <TableHead className="text-right">{t("Main metric")}</TableHead>
-                <TableHead className="text-right">{t("Trained")}</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {models.data.map((model) => {
-                const checked = selected.some((m) => m.id === model.id);
-                const blocked =
-                  !checked && (!canCompareWith(selected, model) || selected.length >= MAX_COMPARED);
-                return (
-                  <TableRow key={model.id}>
-                    <TableCell>
-                      <input
-                        type="checkbox"
-                        className="size-4 accent-primary"
-                        aria-label={t("Compare {name}", { name: modelLabel(model) })}
-                        checked={checked}
-                        disabled={blocked}
-                        onChange={() => toggle(model)}
-                      />
-                    </TableCell>
-                    <TableCell className="max-w-72">
-                      <Link
-                        href={`/models/${model.id}`}
-                        className="block truncate link-grow font-medium text-fg hover:text-primary"
-                      >
-                        {modelLabel(model)}
-                      </Link>
-                      <span className="block truncate text-sm text-fg-muted">
-                        {model.algorithm}
-                      </span>
-                    </TableCell>
-                    <TableCell className="text-fg-muted">
-                      {t(PROBLEM_LABEL[model.problem_type])}
-                    </TableCell>
-                    <TableCell className="max-w-56 text-fg-muted">
-                      <span className="block truncate">
-                        {model.dataset_name}
-                        {t(", version")} {model.dataset_version_number}
-                      </span>
-                      <span className="block truncate text-sm">{model.project_name}</span>
-                    </TableCell>
-                    <TableCell className="text-right whitespace-nowrap text-fg tabular">
-                      {mainMetric(model, fmt)}
-                    </TableCell>
-                    <TableCell className="text-right whitespace-nowrap text-fg-muted">
-                      {fmt.formatDate(model.created_at)}
-                    </TableCell>
-                  </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
-          {models.data.length >= MAX_ROWS ? (
-            <p className="text-sm text-fg-muted">
-              {t("Showing the")} {MAX_ROWS} {t("most recent. Pick a project to find older models.")}
-            </p>
-          ) : models.data.length >= limit ? (
-            <Button
-              variant="secondary"
-              className="justify-self-start"
-              onClick={() => setLimit(Math.min(limit + PAGE_SIZE, MAX_ROWS))}
-              disabled={models.isFetching}
-            >
-              {models.isFetching ? <Spinner /> : null}
-              {t("Show more")}
-            </Button>
-          ) : null}
+          <ModelsTable models={models.data} selected={selected} onToggle={toggle} />
+          <ShowMore
+            shown={models.data.length}
+            limit={limit}
+            max={MAX_ROWS}
+            fetching={models.isFetching}
+            onMore={() => setLimit(Math.min(limit + PAGE_SIZE, MAX_ROWS))}
+            maxNote={
+              <>
+                {t("Showing the")} {MAX_ROWS}{" "}
+                {t("most recent. Pick a project to find older models.")}
+              </>
+            }
+          />
         </div>
       )}
     </div>

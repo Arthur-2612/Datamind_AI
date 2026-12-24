@@ -4,6 +4,10 @@ Este guia explica o DataMind AI do zero, sem supor que você já conhece os
 termos. Leia na ordem. Sempre que aparecer um caminho como
 `backend/app/main.py`, abra o arquivo e olhe enquanto lê.
 
+**Começando agora?** Leia primeiro o [guia completo](guia-completo.md): ele segue o
+caminho de um clique pelo frontend, pelo backend e pelo banco, e explica cada
+proteção de segurança com exemplos simples.
+
 Os capítulos de cada fase ficam nesta pasta:
 
 - [Fase 1: login, banco de dados e a estrutura do sistema](#parte-1--a-visão-geral) (este arquivo)

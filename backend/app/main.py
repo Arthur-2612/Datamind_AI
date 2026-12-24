@@ -1,4 +1,4 @@
-"""FastAPI application factory."""
+"""Ponto de entrada da API: ``create_app`` monta a aplicação FastAPI."""
 
 from __future__ import annotations
 
@@ -46,59 +46,17 @@ def _operation_id(route: APIRoute) -> str:
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
+    """Monta a aplicação: serviços compartilhados, middlewares e rotas.
+
+    A ordem de leitura é a ordem em que tudo acontece:
+    1. configurações e logs;
+    2. conexões (banco e Redis) e serviços guardados em ``app.state``;
+    3. tratamento de erros e middlewares;
+    4. rotas.
+    O que roda ao ligar e desligar o servidor está em ``_lifespan``.
+    """
     settings = settings or get_settings()
     configure_logging(settings.log_level, json_output=settings.log_json)
-
-    engine = create_engine(settings)
-    redis = create_redis(settings)
-
-    async def check_database() -> None:
-        await ping_database(engine)
-
-    async def check_redis() -> None:
-        await redis.ping()
-
-    @asynccontextmanager
-    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-        # Datasets que estavam sendo processados quando a API desligou não serão
-        # retomados (ADR-0014); marcamos como falhos para o usuário reenviar.
-        # Se o banco ainda não estiver pronto (ou sem migrações), a API sobe
-        # mesmo assim: o /ready mostra o problema, e a limpeza fica para o
-        # próximo início.
-        try:
-            interrupted = await fail_interrupted(app.state.session_factory)
-        except (SQLAlchemyError, OSError):
-            logger.warning("interrupted_datasets_check_skipped", exc_info=True)
-        else:
-            if interrupted:
-                logger.warning("datasets_marked_interrupted", count=interrupted)
-        try:
-            stopped = await analysis_engine.fail_interrupted(app.state.session_factory)
-        except (SQLAlchemyError, OSError):
-            logger.warning("interrupted_analyses_check_skipped", exc_info=True)
-        else:
-            if stopped:
-                logger.warning("analyses_marked_interrupted", count=stopped)
-        # Retenção periódica dentro da API (não há worker separado, ADR-0019).
-        retention: asyncio.Task[None] | None = None
-        if settings.retention_interval_hours > 0:
-            retention = asyncio.create_task(
-                retention_loop(app.state.session_factory, app.state.storage, settings)
-            )
-        logger.info("app_started", environment=settings.environment.value)
-        try:
-            yield
-        finally:
-            if retention is not None:
-                retention.cancel()
-                with contextlib.suppress(asyncio.CancelledError):
-                    await retention
-            await redis.aclose()
-            await engine.dispose()
-            if app.state.tracer_provider is not None:
-                # Envia os spans que ainda estão na fila antes de desligar.
-                app.state.tracer_provider.shutdown()
-            logger.info("app_stopped")
 
     app = FastAPI(
         title=settings.app_name,
@@ -106,7 +64,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         docs_url=f"{settings.api_prefix}/docs",
         redoc_url=None,
         openapi_url=f"{settings.api_prefix}/openapi.json",
-        lifespan=lifespan,
+        lifespan=_lifespan,
         generate_unique_id_function=_operation_id,
         responses={
             422: {"model": ErrorResponse, "description": "Validation error"},
@@ -114,6 +72,26 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             500: {"model": ErrorResponse, "description": "Unexpected error"},
         },
     )
+    _add_services(app, settings)
+    register_error_handlers(app)
+    _add_middlewares(app, settings)
+    app.state.tracer_provider = configure_telemetry(app, settings)
+
+    app.include_router(health.router)
+    app.include_router(
+        api_router, prefix=settings.api_prefix, dependencies=[Depends(api_rate_limit)]
+    )
+    return app
+
+
+def _add_services(app: FastAPI, settings: Settings) -> None:
+    """Cria uma vez os objetos que todas as requisições usam.
+
+    Ficam em ``app.state`` e as rotas os recebem pelas dependências
+    (``app/api/deps.py``).
+    """
+    engine = create_engine(settings)
+    redis = create_redis(settings)
     app.state.settings = settings
     app.state.engine = engine
     app.state.session_factory = create_session_factory(engine)
@@ -129,12 +107,21 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if model is not None
         else None
     )
+
+    async def check_database() -> None:
+        await ping_database(engine)
+
+    async def check_redis() -> None:
+        await redis.ping()
+
+    # Usadas pelo /ready para dizer se o banco e o Redis respondem.
     health_checks: dict[str, HealthCheck] = {"database": check_database, "redis": check_redis}
     app.state.health_checks = health_checks
 
-    register_error_handlers(app)
 
-    # Middleware order: the last added runs first.
+def _add_middlewares(app: FastAPI, settings: Settings) -> None:
+    # Ordem: o último adicionado roda primeiro. Assim o RequestContext (id da
+    # requisição) envolve tudo, e o CORS fica mais perto das rotas.
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origins,
@@ -146,10 +133,50 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.add_middleware(SecurityHeadersMiddleware, hsts=settings.is_production)
     app.add_middleware(RequestContextMiddleware)
 
-    app.state.tracer_provider = configure_telemetry(app, settings)
 
-    app.include_router(health.router)
-    app.include_router(
-        api_router, prefix=settings.api_prefix, dependencies=[Depends(api_rate_limit)]
-    )
-    return app
+@asynccontextmanager
+async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
+    """O que roda ao ligar (antes do ``yield``) e ao desligar (depois)."""
+    settings: Settings = app.state.settings
+    await _mark_interrupted_work(app)
+    # Retenção periódica dentro da API (não há worker separado, ADR-0019).
+    retention: asyncio.Task[None] | None = None
+    if settings.retention_interval_hours > 0:
+        retention = asyncio.create_task(
+            retention_loop(app.state.session_factory, app.state.storage, settings)
+        )
+    logger.info("app_started", environment=settings.environment.value)
+    try:
+        yield
+    finally:
+        if retention is not None:
+            retention.cancel()
+            with contextlib.suppress(asyncio.CancelledError):
+                await retention
+        await app.state.redis.aclose()
+        await app.state.engine.dispose()
+        if app.state.tracer_provider is not None:
+            # Envia os spans que ainda estão na fila antes de desligar.
+            app.state.tracer_provider.shutdown()
+        logger.info("app_stopped")
+
+
+async def _mark_interrupted_work(app: FastAPI) -> None:
+    """Marca como falhos os datasets e análises que a última parada interrompeu.
+
+    Eles não são retomados (ADR-0014): o usuário reenvia. Se o banco ainda não
+    estiver pronto (ou sem migrações), a API sobe mesmo assim: o /ready mostra
+    o problema, e a limpeza fica para o próximo início.
+    """
+    jobs = [
+        ("datasets", fail_interrupted),
+        ("analyses", analysis_engine.fail_interrupted),
+    ]
+    for kind, mark_failed in jobs:
+        try:
+            count = await mark_failed(app.state.session_factory)
+        except (SQLAlchemyError, OSError):
+            logger.warning(f"interrupted_{kind}_check_skipped", exc_info=True)
+            continue
+        if count:
+            logger.warning(f"{kind}_marked_interrupted", count=count)

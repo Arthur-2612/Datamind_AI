@@ -4,6 +4,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useAnalysis, type AnalysisDetail } from "@/features/analyses/api";
 import { useDataset, useDatasets, type Dataset, type DatasetDetail } from "@/features/datasets/api";
+import { LocaleProvider } from "@/i18n";
+import type { Locale } from "@/i18n/locale";
 import { useMediaQuery } from "@/lib/use-media-query";
 
 import {
@@ -174,6 +176,7 @@ function setup({
   datasets = [dataset()],
   conversations = [] as ConversationDetail[],
   wide = true,
+  locale = "en" as Locale,
 } = {}) {
   vi.mocked(useMediaQuery).mockReturnValue(wide);
   vi.mocked(useDatasets).mockReturnValue(query(datasets));
@@ -195,7 +198,11 @@ function setup({
     error: null,
   } as never);
   vi.mocked(useAnalysis).mockReturnValue(query(analysis()));
-  render(<WorkspaceView projectId="p1" />);
+  render(
+    <LocaleProvider initialLocale={locale}>
+      <WorkspaceView projectId="p1" />
+    </LocaleProvider>,
+  );
 }
 
 beforeEach(() => {
@@ -236,6 +243,15 @@ describe("workspace", () => {
       },
     });
     expect(screen.getByLabelText("Message")).toHaveValue("");
+  });
+
+  it("sends with Ctrl + Enter in any language", async () => {
+    // O nome da tecla não se traduz: em português o atalho também funciona.
+    const user = userEvent.setup();
+    setup({ locale: "pt" });
+    await user.type(screen.getByLabelText("Mensagem"), "Receita por região");
+    await user.keyboard("{Control>}{Enter}{/Control}");
+    expect(send).toHaveBeenCalledTimes(1);
   });
 
   it("offers only predictable columns as a machine learning target", async () => {

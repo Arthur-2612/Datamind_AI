@@ -81,17 +81,17 @@ async def get_version(
 # --- 1. Pedido de limpeza -----------------------------------------------------------
 
 
-async def create_version(
-    db: AsyncSession, user: User, dataset_id: uuid.UUID, data: VersionCreate, settings: Settings
-) -> DatasetVersion:
-    dataset = await datasets.get_dataset(db, user, dataset_id)
-    if dataset.status != DatasetStatus.READY:
-        raise ConflictError("The dataset is not ready yet.", code="dataset_not_ready")
+async def _check_room_for_version(
+    db: AsyncSession, dataset_id: uuid.UUID, settings: Settings
+) -> int:
+    """Recusa se já há uma limpeza rodando ou se o limite de versões chegou.
 
+    Devolve o número da última versão, para a nova ser a próxima.
+    """
     # Uma limpeza por vez em cada dataset.
     busy = await db.scalar(
         select(DatasetVersion.id).where(
-            DatasetVersion.dataset_id == dataset.id,
+            DatasetVersion.dataset_id == dataset_id,
             DatasetVersion.status == VersionStatus.PROCESSING,
         )
     )
@@ -101,7 +101,7 @@ async def create_version(
     count, last = (
         await db.execute(
             select(func.count(), func.max(DatasetVersion.version_number)).where(
-                DatasetVersion.dataset_id == dataset.id
+                DatasetVersion.dataset_id == dataset_id
             )
         )
     ).one()
@@ -111,6 +111,18 @@ async def create_version(
             code="too_many_versions",
         )
 
+    return int(last or 0)
+
+
+async def create_version(
+    db: AsyncSession, user: User, dataset_id: uuid.UUID, data: VersionCreate, settings: Settings
+) -> DatasetVersion:
+    dataset = await datasets.get_dataset(db, user, dataset_id)
+    if dataset.status != DatasetStatus.READY:
+        raise ConflictError("The dataset is not ready yet.", code="dataset_not_ready")
+
+    last = await _check_room_for_version(db, dataset.id, settings)
+
     base = await datasets.ready_version(db, dataset, data.base_version)
     recipe = Recipe(operations=data.operations)
     problems = check_recipe(
@@ -119,7 +131,7 @@ async def create_version(
     if problems:
         raise InvalidRecipeError(details={"problems": problems})
 
-    number = int(last or 0) + 1
+    number = last + 1
     version = DatasetVersion(
         dataset_id=dataset.id,
         version_number=number,

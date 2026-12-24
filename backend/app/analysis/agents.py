@@ -1,11 +1,18 @@
 """Agentes de IA com o Google ADK (ADR-0005, simplificada pela ADR-0015).
 
-Três agentes, cada um com uma instrução (prompt) versionada:
+Sete agentes (``LlmAgent``), todos com o mesmo modelo e cada um com sua
+instrução (prompt) versionada:
 
-- **Orchestrator**: lê a pergunta e devolve um plano em JSON usando só as
+- **orchestrator**: lê a pergunta e devolve um plano em JSON usando só as
   ferramentas registradas. O plano ainda passa por ``validate_plan``.
-- **Data Engineer** e **Data Analyst**: recebem o resultado já calculado de
-  uma tarefa e escrevem uma explicação curta. Eles não fazem contas.
+- **cinco especialistas** (``AGENT_INSTRUCTIONS``): engenheiro de dados,
+  analista, estatístico, detector de anomalias e engenheiro de ML. Cada um
+  explica o resultado já calculado das ferramentas que são dele. Eles não
+  fazem contas.
+- **report_writer**: escreve o resumo executivo a partir dos destaques.
+
+Os agentes não chamam ferramentas sozinhos: quem executa o plano é o motor
+(``engine.py``), em Python.
 
 Segurança: nomes de colunas e valores do dataset são **dados**, nunca
 instruções. Eles chegam ao modelo dentro de JSON e a instrução diz para

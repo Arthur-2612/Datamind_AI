@@ -29,9 +29,9 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from app.analysis.events import EventType, emit
 from app.analysis.heavy import HeavyLimits, run_heavy
 from app.analysis.llm import AnalysisLlm
+from app.analysis.meter import LlmMeter
 from app.analysis.plan import (
     AnalysisType,
-    ExecutionPlan,
     PlanError,
     ValidTask,
     template_plan,
@@ -47,15 +47,13 @@ from app.analysis.report import (
 )
 from app.analysis.results import ToolResult
 from app.analysis.tools import ToolError
-from app.analysis.usage import TokenUsage
 from app.core.config import get_settings
 from app.core.ids import uuid7
 from app.core.logging import get_logger
 from app.database.base import utcnow
-from app.i18n import Locale
 from app.infrastructure.storage import LocalStorage
 from app.ml.artifacts import SavedModel, model_key
-from app.models import Analysis, AnalysisTask, DatasetVersion, LlmCall, MlModel
+from app.models import Analysis, AnalysisTask, DatasetVersion, MlModel
 from app.schemas.analysis import ACTIVE_STATUSES, AnalysisStatus, TaskStatus
 from app.schemas.dataset import DatasetProfile
 
@@ -77,95 +75,6 @@ BUDGET_SPENT = (
     "The language model budget for this analysis ({budget:,} tokens) ran out, so the "
     "remaining steps have no written explanation and there is no written summary."
 )
-
-
-class _LlmMeter:
-    """O LLM de uma análise, com registro de cada chamada e orçamento de tokens.
-
-    Tem os mesmos métodos do LLM, mas antes de devolver a resposta grava uma
-    linha em ``llm_calls`` com os tokens informados pelo provedor. Quando o
-    total passa de ``LLM_MAX_TOKENS_PER_ANALYSIS``, ``exhausted`` fica
-    verdadeiro e o motor para de chamar o LLM: o resto da análise roda como no
-    modo sem LLM (ADR-0006), e os resultados das ferramentas não mudam.
-    """
-
-    def __init__(self, db: AsyncSession, analysis: Analysis, llm: AnalysisLlm, budget: int):
-        self._db = db
-        self._analysis = analysis
-        self._llm = llm
-        self.budget = budget
-        self.used = 0
-        # O texto do LLM sai no idioma em que a análise foi pedida (ADR-0022).
-        self.language: Locale = "pt" if analysis.language == "pt" else "en"
-
-    @property
-    def model(self) -> str:
-        return self._llm.model
-
-    @property
-    def exhausted(self) -> bool:
-        return self.used >= self.budget
-
-    def _record(
-        self, purpose: str, agent: str, task_key: str | None, usage: list[TokenUsage]
-    ) -> None:
-        for call in usage:
-            self.used += call.total
-            self._db.add(
-                LlmCall(
-                    analysis_id=self._analysis.id,
-                    task_key=task_key,
-                    agent=agent,
-                    purpose=purpose,
-                    model=call.model[:100],
-                    input_tokens=call.input_tokens,
-                    output_tokens=call.output_tokens,
-                    duration_ms=call.duration_ms,
-                )
-            )
-
-    async def plan(
-        self,
-        question: str,
-        analysis_type: AnalysisType,
-        profile: DatasetProfile,
-        feedback: list[str] | None,
-        target: str | None,
-    ) -> ExecutionPlan:
-        usage: list[TokenUsage] = []
-        try:
-            return await self._llm.plan(
-                question,
-                analysis_type,
-                profile,
-                feedback,
-                target,
-                usage=usage,
-                language=self.language,
-            )
-        finally:
-            # Grava mesmo quando o plano vem inválido: os tokens foram gastos.
-            self._record("plan", "orchestrator", None, usage)
-
-    async def interpret(self, task: AnalysisTask, result: ToolResult, question: str | None) -> str:
-        usage: list[TokenUsage] = []
-        try:
-            return await self._llm.interpret(
-                task.agent, task.title, result, question, usage=usage, language=self.language
-            )
-        finally:
-            self._record("interpret", task.agent, task.key, usage)
-
-    async def summarize(
-        self, question: str | None, report: Report, feedback: list[str] | None
-    ) -> str:
-        usage: list[TokenUsage] = []
-        try:
-            return await self._llm.summarize(
-                question, report, feedback, usage=usage, language=self.language
-            )
-        finally:
-            self._record("summarize", "report_writer", None, usage)
 
 
 async def run_analysis(
@@ -221,7 +130,7 @@ async def _run(
     profile = DatasetProfile.model_validate(version.profile)
     settings = get_settings()
     meter = (
-        _LlmMeter(db, analysis, llm, settings.llm_max_tokens_per_analysis)
+        LlmMeter(db, analysis, llm, settings.llm_max_tokens_per_analysis)
         if llm is not None
         else None
     )
@@ -237,6 +146,49 @@ async def _run(
         await _finish(db, analysis, AnalysisStatus.FAILED, f"Invalid plan: {exc}"[:500])
         return
 
+    tasks = await _save_tasks(db, analysis, planned)
+
+    # 2. Ler os dados uma vez só (a versão gravada na análise)
+    data = await _load_data(storage, version.storage_key)
+
+    # 3. Executar em ordem
+    status_by_key: dict[str, TaskStatus] = {}
+    for item, task in zip(planned, tasks, strict=True):
+        if await _cancel_requested(db, analysis):
+            await _cancel_remaining(db, analysis, tasks)
+            return
+        with tracer.start_as_current_span(
+            "analysis.task",
+            attributes={"task.key": task.key, "task.tool": task.tool, "task.agent": task.agent},
+        ) as span:
+            status = await _run_task(db, meter, analysis, item, task, data, status_by_key)
+            span.set_attribute("task.status", status.value)
+        status_by_key[task.key] = status
+
+    # Terminou com pelo menos um resultado? Então está "completed", mesmo que
+    # algumas tarefas tenham falhado (resultado parcial, visível tarefa a tarefa).
+    if TaskStatus.COMPLETED in status_by_key.values():
+        analysis.report = (await _report(meter, analysis, tasks)).model_dump(mode="json")
+        await _finish(db, analysis, AnalysisStatus.COMPLETED)
+    else:
+        await _finish(db, analysis, AnalysisStatus.FAILED, "No task could be completed.")
+
+
+@dataclass(frozen=True)
+class _TaskData:
+    """O que uma tarefa precisa para rodar: a tabela já lida (ferramentas
+    leves) ou o caminho do arquivo e os limites (ferramentas pesadas)."""
+
+    frame: pd.DataFrame
+    path: Path
+    limits: HeavyLimits
+    storage: LocalStorage  # onde um modelo treinado é gravado
+
+
+async def _save_tasks(
+    db: AsyncSession, analysis: Analysis, planned: list[ValidTask]
+) -> list[AnalysisTask]:
+    """Grava uma linha por tarefa (todas "pending") e avisa a tela do plano."""
     tasks = [
         AnalysisTask(
             analysis_id=analysis.id,
@@ -266,42 +218,25 @@ async def _run(
         },
     )
     await db.commit()
+    return tasks
 
-    # 2. Ler os dados uma vez só (a versão gravada na análise)
-    path = storage.path(version.storage_key)
+
+async def _load_data(storage: LocalStorage, storage_key: str) -> _TaskData:
+    """Lê o Parquet uma vez; as ferramentas leves usam a tabela em memória."""
+    settings = get_settings()
+    path = storage.path(storage_key)
+    # Numa thread: ler o arquivo não pode travar as outras requisições.
     frame = await asyncio.to_thread(pd.read_parquet, path)
     limits = HeavyLimits(
         memory_mb=settings.heavy_tool_memory_mb,
         timeout_seconds=settings.heavy_tool_timeout_seconds,
         max_rows=settings.heavy_tool_max_rows,
     )
-    data = _TaskData(frame=frame, path=path, limits=limits, storage=storage)
-
-    # 3. Executar em ordem
-    status_by_key: dict[str, TaskStatus] = {}
-    for item, task in zip(planned, tasks, strict=True):
-        if await _cancel_requested(db, analysis):
-            await _cancel_remaining(db, analysis, tasks)
-            return
-        with tracer.start_as_current_span(
-            "analysis.task",
-            attributes={"task.key": task.key, "task.tool": task.tool, "task.agent": task.agent},
-        ) as span:
-            status = await _run_task(db, meter, analysis, item, task, data, status_by_key)
-            span.set_attribute("task.status", status.value)
-        status_by_key[task.key] = status
-
-    # Terminou com pelo menos um resultado? Então está "completed", mesmo que
-    # algumas tarefas tenham falhado (resultado parcial, visível tarefa a tarefa).
-    if TaskStatus.COMPLETED in status_by_key.values():
-        analysis.report = (await _report(meter, analysis, tasks)).model_dump(mode="json")
-        await _finish(db, analysis, AnalysisStatus.COMPLETED)
-    else:
-        await _finish(db, analysis, AnalysisStatus.FAILED, "No task could be completed.")
+    return _TaskData(frame=frame, path=path, limits=limits, storage=storage)
 
 
 async def _make_plan(
-    analysis: Analysis, profile: DatasetProfile, llm: _LlmMeter | None
+    analysis: Analysis, profile: DatasetProfile, llm: LlmMeter | None
 ) -> list[ValidTask]:
     analysis_type = AnalysisType(analysis.analysis_type)
     if analysis.question and llm is not None:
@@ -332,35 +267,22 @@ async def _make_plan(
     return validate_plan(plan, profile)
 
 
-@dataclass(frozen=True)
-class _TaskData:
-    """O que uma tarefa precisa para rodar: a tabela já lida (ferramentas
-    leves) ou o caminho do arquivo e os limites (ferramentas pesadas)."""
-
-    frame: pd.DataFrame
-    path: Path
-    limits: HeavyLimits
-    storage: LocalStorage  # onde um modelo treinado é gravado
-
-
 async def _run_task(
     db: AsyncSession,
-    llm: _LlmMeter | None,
+    llm: LlmMeter | None,
     analysis: Analysis,
     item: ValidTask,
     task: AnalysisTask,
     data: _TaskData,
     status_by_key: dict[str, TaskStatus],
 ) -> TaskStatus:
+    """Roda uma tarefa: confere dependências, chama a ferramenta, guarda o resultado.
+
+    Cada mudança de estado vira um evento, que a tela acompanha ao vivo (SSE).
+    """
     unfinished = [key for key in task.depends_on if status_by_key.get(key) != TaskStatus.COMPLETED]
     if unfinished:
-        task.status = TaskStatus.SKIPPED
-        task.error_message = f"Skipped because {', '.join(unfinished)} did not complete."
-        await emit(
-            db, analysis.id, EventType.TASK_SKIPPED, task.key, {"message": task.error_message}
-        )
-        await db.commit()
-        return TaskStatus.SKIPPED
+        return await _skip(db, analysis, task, unfinished)
 
     task.status = TaskStatus.RUNNING
     task.started_at = utcnow()
@@ -379,16 +301,10 @@ async def _run_task(
     model_file: Path | None = None
     registered = False
     try:
-        result: ToolResult
         if item.spec.heavy:
             model_file = data.storage.prepare(model_key(analysis.dataset.project_id, model_id))
-            # Processo separado: pode ser encerrado se passar dos limites.
-            result = await asyncio.to_thread(
-                run_heavy, item.spec.run, item.params, data.path, data.limits, model_file
-            )
-        else:
-            result = await asyncio.to_thread(item.spec.run, data.frame, item.params)
-    except ToolError as exc:
+        result = await _call_tool(item, data, model_file)
+    except ToolError as exc:  # erro "esperado", com mensagem para a pessoa
         task.status, task.error_message = TaskStatus.FAILED, str(exc)[:500]
     except Exception:
         logger.exception("analysis_task_failed", analysis_id=str(analysis.id), tool=task.tool)
@@ -407,22 +323,44 @@ async def _run_task(
             task.interpretation = await _interpret(llm, analysis, task, result)
     task.finished_at = utcnow()
     duration_ms = round((task.finished_at - task.started_at).total_seconds() * 1000)
-    if task.status == TaskStatus.COMPLETED:
-        await emit(
-            db, analysis.id, EventType.TASK_COMPLETED, task.key, {"duration_ms": duration_ms}
-        )
-    else:
-        await emit(
-            db,
-            analysis.id,
-            EventType.TASK_FAILED,
-            task.key,
-            {"duration_ms": duration_ms, "message": task.error_message},
-        )
-    await db.commit()
+    await _emit_finished(db, analysis, task, duration_ms)
     if model_file is not None and not registered:
         model_file.unlink(missing_ok=True)  # treino sem modelo recomendado ou que falhou
     return TaskStatus(task.status)
+
+
+async def _skip(
+    db: AsyncSession, analysis: Analysis, task: AnalysisTask, unfinished: list[str]
+) -> TaskStatus:
+    """Uma tarefa cuja dependência não terminou não roda: fica "skipped"."""
+    task.status = TaskStatus.SKIPPED
+    task.error_message = f"Skipped because {', '.join(unfinished)} did not complete."
+    await emit(db, analysis.id, EventType.TASK_SKIPPED, task.key, {"message": task.error_message})
+    await db.commit()
+    return TaskStatus.SKIPPED
+
+
+async def _call_tool(item: ValidTask, data: _TaskData, model_file: Path | None) -> ToolResult:
+    """Chama a ferramenta numa thread, para não travar a API enquanto calcula."""
+    if item.spec.heavy:
+        assert model_file is not None
+        # Processo separado: pode ser encerrado se passar dos limites.
+        return await asyncio.to_thread(
+            run_heavy, item.spec.run, item.params, data.path, data.limits, model_file
+        )
+    return await asyncio.to_thread(item.spec.run, data.frame, item.params)
+
+
+async def _emit_finished(
+    db: AsyncSession, analysis: Analysis, task: AnalysisTask, duration_ms: int
+) -> None:
+    if task.status == TaskStatus.COMPLETED:
+        payload: dict[str, object] = {"duration_ms": duration_ms}
+        await emit(db, analysis.id, EventType.TASK_COMPLETED, task.key, payload)
+    else:
+        payload = {"duration_ms": duration_ms, "message": task.error_message}
+        await emit(db, analysis.id, EventType.TASK_FAILED, task.key, payload)
+    await db.commit()
 
 
 async def _register_model(
@@ -472,7 +410,7 @@ async def _register_model(
 
 
 async def _interpret(
-    llm: _LlmMeter, analysis: Analysis, task: AnalysisTask, result: ToolResult
+    llm: LlmMeter, analysis: Analysis, task: AnalysisTask, result: ToolResult
 ) -> str | None:
     # A explicação é um extra: se o LLM falhar, o resultado calculado continua valendo.
     try:
@@ -493,7 +431,7 @@ async def _interpret(
     return text or None
 
 
-async def _report(llm: _LlmMeter | None, analysis: Analysis, tasks: list[AnalysisTask]) -> Report:
+async def _report(llm: LlmMeter | None, analysis: Analysis, tasks: list[AnalysisTask]) -> Report:
     """Destaques sempre; resumo do LLM só se todos os números dele forem conferidos."""
     report = build_report(tasks)
     if llm is None:
