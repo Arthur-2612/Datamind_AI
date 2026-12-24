@@ -155,7 +155,16 @@ def template_plan(
     if analysis_type is AnalysisType.MACHINE_LEARNING:
         return ExecutionPlan(tasks=tasks + _learning_tasks(profile, target))
 
-    # Exploratória: as estatísticas vêm depois das checagens de qualidade.
+    # Exploratória (o tipo padrão).
+    return ExecutionPlan(tasks=(tasks + _exploratory_tasks(profile))[:MAX_TASKS])
+
+
+def _exploratory_tasks(profile: DatasetProfile) -> list[PlannedTask]:
+    """Estatísticas, frequências, grupos e tendência, conforme as colunas existentes.
+
+    Todas dependem das checagens de qualidade, que rodam antes.
+    """
+    tasks: list[PlannedTask] = []
     checked = ["missing", "duplicates"]
     numeric = _columns(profile, ColumnKind.NUMERIC)
     categories = _columns(profile, ColumnKind.CATEGORICAL, ColumnKind.BOOLEAN)
@@ -205,7 +214,7 @@ def template_plan(
                 depends_on=checked,
             )
         )
-    return ExecutionPlan(tasks=tasks[:MAX_TASKS])
+    return tasks
 
 
 def _groups(profile: DatasetProfile, most: int) -> list[str]:
