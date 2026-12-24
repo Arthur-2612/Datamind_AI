@@ -55,27 +55,35 @@ def _convert(column: InputColumn, value: Any) -> Any:
     if _blank(value):
         return np.nan  # ausente: o imputer do pipeline preenche
     if column.type == "number":
-        if isinstance(value, bool):  # em Python, True também é um int
-            raise ValueError("is not a number")
-        try:
-            number = float(value)
-        except (TypeError, ValueError):
-            raise ValueError("is not a number") from None
-        if not math.isfinite(number):
-            raise ValueError("is not a finite number")
-        return number
+        return _to_number(value)
     if column.type == "boolean":
-        if isinstance(value, bool):
-            return value
-        word = str(value).strip().lower()
-        if word in TRUE_WORDS:
-            return True
-        if word in FALSE_WORDS:
-            return False
-        raise ValueError("is not true or false")
+        return _to_boolean(value)
     if isinstance(value, dict | list):
         raise ValueError("is not a single value")
-    return str(value)
+    return str(value)  # categoria ou texto
+
+
+def _to_number(value: Any) -> float:
+    if isinstance(value, bool):  # em Python, True também é um int
+        raise ValueError("is not a number")
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        raise ValueError("is not a number") from None
+    if not math.isfinite(number):  # recusa infinito e NaN escritos como texto
+        raise ValueError("is not a finite number")
+    return number
+
+
+def _to_boolean(value: Any) -> bool:
+    if isinstance(value, bool):
+        return value
+    word = str(value).strip().lower()
+    if word in TRUE_WORDS:
+        return True
+    if word in FALSE_WORDS:
+        return False
+    raise ValueError("is not true or false")
 
 
 def _unseen(column: InputColumn, values: Iterable[Any]) -> list[str]:
@@ -92,14 +100,23 @@ def _prepare(
     """Confere e converte as linhas. ``names`` = colunas que chegaram.
 
     ``file`` diz se as linhas vieram de um CSV: aí cada erro diz a linha.
+    Três passos: (1) faltou coluna? (2) converter cada valor; (3) avisos.
     """
     expected = [c.name for c in schema]
     missing = [name for name in expected if name not in names]
     if missing:
         raise InvalidInputError([f"Missing column: {name}." for name in missing])
+    converted = _convert_rows(schema, rows, file=file)
+    warnings = _warnings(schema, converted, extra=[n for n in names if n not in expected])
+    return Prepared(frame=_to_frame(schema, converted), warnings=warnings)
 
+
+def _convert_rows(
+    schema: list[InputColumn], rows: list[Mapping[str, Any]], *, file: bool
+) -> dict[str, list[Any]]:
+    """Valores convertidos, coluna por coluna. Junta todos os erros antes de recusar."""
     problems: list[str] = []
-    converted: dict[str, list[Any]] = {name: [] for name in expected}
+    converted: dict[str, list[Any]] = {column.name: [] for column in schema}
     for position, row in enumerate(rows, start=1):
         for column in schema:
             raw = row.get(column.name)
@@ -110,9 +127,14 @@ def _prepare(
                 problems.append(f"{where}{column.name}: {str(raw)[:40]!r} {exc}.")
     if problems:
         raise InvalidInputError(problems)
+    return converted
 
+
+def _warnings(
+    schema: list[InputColumn], converted: dict[str, list[Any]], extra: list[str]
+) -> list[str]:
+    """Avisos que não impedem a previsão: colunas a mais e categorias novas."""
     warnings = []
-    extra = [name for name in names if name not in expected]
     if extra:
         warnings.append("Ignored columns the model does not use: " + ", ".join(extra[:20]) + ".")
     for column in schema:
@@ -123,6 +145,10 @@ def _prepare(
                 + (" and others" if len(unseen) > 5 else "")
                 + " in training, so they count as an unknown category."
             )
+    return warnings
+
+
+def _to_frame(schema: list[InputColumn], converted: dict[str, list[Any]]) -> pd.DataFrame:
     # Tipo "object": cada coluna guarda o valor já convertido, como no treino.
     frame = pd.DataFrame(
         {name: pd.Series(values, dtype=object) for name, values in converted.items()}
@@ -130,7 +156,7 @@ def _prepare(
     for column in schema:
         if column.type == "number":
             frame[column.name] = frame[column.name].astype(float)
-    return Prepared(frame=frame, warnings=warnings)
+    return frame
 
 
 def prepare_record(schema: list[InputColumn], values: Mapping[str, Any]) -> Prepared:
