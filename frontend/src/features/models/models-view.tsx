@@ -15,7 +15,7 @@ import { EmptyState } from "@/components/states/empty-state";
 import { ErrorState } from "@/components/states/error-state";
 import { LoadingState } from "@/components/states/loading-state";
 import { Button } from "@/components/ui/button";
-import { Spinner } from "@/components/ui/spinner";
+import { ShowMore } from "@/components/ui/show-more";
 import {
   Table,
   TableBody,
@@ -228,21 +228,19 @@ export function ModelsView() {
             </p>
           ) : null}
           <ModelsTable models={models.data} selected={selected} onToggle={toggle} />
-          {models.data.length >= MAX_ROWS ? (
-            <p className="text-sm text-fg-muted">
-              {t("Showing the")} {MAX_ROWS} {t("most recent. Pick a project to find older models.")}
-            </p>
-          ) : models.data.length >= limit ? (
-            <Button
-              variant="secondary"
-              className="justify-self-start"
-              onClick={() => setLimit(Math.min(limit + PAGE_SIZE, MAX_ROWS))}
-              disabled={models.isFetching}
-            >
-              {models.isFetching ? <Spinner /> : null}
-              {t("Show more")}
-            </Button>
-          ) : null}
+          <ShowMore
+            shown={models.data.length}
+            limit={limit}
+            max={MAX_ROWS}
+            fetching={models.isFetching}
+            onMore={() => setLimit(Math.min(limit + PAGE_SIZE, MAX_ROWS))}
+            maxNote={
+              <>
+                {t("Showing the")} {MAX_ROWS}{" "}
+                {t("most recent. Pick a project to find older models.")}
+              </>
+            }
+          />
         </div>
       )}
     </div>

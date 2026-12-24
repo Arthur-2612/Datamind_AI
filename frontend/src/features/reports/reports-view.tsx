@@ -13,7 +13,7 @@ import { EmptyState } from "@/components/states/empty-state";
 import { ErrorState } from "@/components/states/error-state";
 import { LoadingState } from "@/components/states/loading-state";
 import { Button } from "@/components/ui/button";
-import { Spinner } from "@/components/ui/spinner";
+import { ShowMore } from "@/components/ui/show-more";
 import {
   Table,
   TableBody,
@@ -145,22 +145,19 @@ export function ReportsView() {
               })}
             </TableBody>
           </Table>
-          {reports.data.length >= MAX_ROWS ? (
-            <p className="text-sm text-fg-muted">
-              {t("Showing the")} {MAX_ROWS}{" "}
-              {t("most recent. Pick a project to find older reports.")}
-            </p>
-          ) : reports.data.length >= limit ? (
-            <Button
-              variant="secondary"
-              className="justify-self-start"
-              onClick={() => setLimit(Math.min(limit + PAGE_SIZE, MAX_ROWS))}
-              disabled={reports.isFetching}
-            >
-              {reports.isFetching ? <Spinner /> : null}
-              {t("Show more")}
-            </Button>
-          ) : null}
+          <ShowMore
+            shown={reports.data.length}
+            limit={limit}
+            max={MAX_ROWS}
+            fetching={reports.isFetching}
+            onMore={() => setLimit(Math.min(limit + PAGE_SIZE, MAX_ROWS))}
+            maxNote={
+              <>
+                {t("Showing the")} {MAX_ROWS}{" "}
+                {t("most recent. Pick a project to find older reports.")}
+              </>
+            }
+          />
         </div>
       )}
     </div>
