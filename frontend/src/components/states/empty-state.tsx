@@ -28,12 +28,12 @@ export function EmptyState({
   return (
     <div
       className={cn(
-        "flex flex-col items-start gap-3 rounded-xl border border-dashed border-border-strong bg-bg-subtle graph-paper px-6 py-12 sm:items-center sm:text-center",
+        "group flex flex-col items-start gap-3 rounded-xl border border-dashed border-border-strong bg-bg-subtle graph-paper px-6 py-12 sm:items-center sm:text-center",
         className,
       )}
     >
       {Icon ? (
-        <span className="grid size-10 place-items-center rounded-xl border border-border-strong bg-surface text-primary">
+        <span className="grid size-10 place-items-center rounded-xl border border-border-strong bg-surface text-primary transition-transform duration-500 ease-[var(--ease-spring)] group-hover:-translate-y-1 group-hover:scale-110">
           <Icon aria-hidden className="size-5" />
         </span>
       ) : null}

@@ -39,7 +39,7 @@ export function AnalysisList({ analyses, showDataset = false }: AnalysisListProp
             <TableCell className="max-w-96">
               <Link
                 href={`/analyses/${analysis.id}`}
-                className="block truncate font-medium text-fg hover:text-primary hover:underline"
+                className="block truncate link-grow font-medium text-fg hover:text-primary"
               >
                 {t(TYPE_LABEL[analysis.analysis_type])}
               </Link>

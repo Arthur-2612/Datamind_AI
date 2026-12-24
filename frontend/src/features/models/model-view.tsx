@@ -207,10 +207,7 @@ export function ModelView({ modelId }: { modelId: string }) {
               <dt className="text-sm text-fg-muted">{t("Analysis")}</dt>
               <dd>
                 {model.analysis_id ? (
-                  <Link
-                    href={`/analyses/${model.analysis_id}`}
-                    className="text-primary hover:underline"
-                  >
+                  <Link href={`/analyses/${model.analysis_id}`} className="link-grow text-primary">
                     {t("Open the training analysis")}
                   </Link>
                 ) : (

@@ -20,7 +20,8 @@ export function TableRow({ className, ...props }: React.ComponentProps<"tr">) {
   return (
     <tr
       className={cn(
-        "border-b border-border transition-colors hover:bg-surface-hover data-[state=selected]:bg-primary-subtle",
+        // Ao passar o ponteiro, a linha clareia e uma barra de destaque entra pela esquerda.
+        "border-b border-border transition-[background-color,box-shadow] duration-200 hover:bg-surface-hover hover:shadow-[inset_2px_0_0_0_var(--primary)] data-[state=selected]:bg-primary-subtle",
         className,
       )}
       {...props}

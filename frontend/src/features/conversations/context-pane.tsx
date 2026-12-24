@@ -39,10 +39,7 @@ function DatasetContext({ datasetId }: { datasetId: string }) {
         <p className="truncate font-medium text-fg" title={data.original_filename}>
           {data.original_filename}
         </p>
-        <Link
-          href={`/datasets/${data.id}`}
-          className="text-sm text-primary underline-offset-4 hover:underline"
-        >
+        <Link href={`/datasets/${data.id}`} className="link-grow text-sm text-primary">
           {t("Open the dataset profile")}
         </Link>
       </div>

@@ -70,10 +70,7 @@ function Execution({ analysisId }: { analysisId: string }) {
         </>
       )}
 
-      <Link
-        href={`/analyses/${data.id}`}
-        className="text-sm text-primary underline-offset-4 hover:underline"
-      >
+      <Link href={`/analyses/${data.id}`} className="link-grow text-sm text-primary">
         {t("Open the full results")}
       </Link>
     </div>

@@ -143,11 +143,17 @@ export function UploadDropzone({ projectId }: { projectId: string }) {
           onFiles(event.dataTransfer.files);
         }}
         className={cn(
-          "flex flex-col items-start gap-3 rounded-xl border border-dashed border-border-strong px-5 py-6 sm:flex-row sm:items-center",
+          "group spotlight flex flex-col items-start gap-3 rounded-xl border border-dashed border-border-strong px-5 py-6 transition-colors duration-300 hover:border-primary/60 sm:flex-row sm:items-center",
           dragging && "border-primary bg-primary-subtle",
         )}
       >
-        <FileUp aria-hidden className="size-5 shrink-0 text-fg-muted" />
+        <FileUp
+          aria-hidden
+          className={cn(
+            "size-5 shrink-0 text-fg-muted transition-transform duration-500 ease-[var(--ease-spring)] group-hover:-translate-y-1 group-hover:text-primary",
+            dragging && "-translate-y-1 text-primary",
+          )}
+        />
         <div className="grid flex-1 gap-0.5">
           <p className="font-medium text-fg">{t("Drop a file here to add a dataset")}</p>
           <p className="text-sm text-fg-muted">

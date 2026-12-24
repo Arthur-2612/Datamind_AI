@@ -128,7 +128,7 @@ export function ReportsView() {
                     <TableCell className="max-w-80">
                       <Link
                         href={`/reports/${report.id}`}
-                        className="block truncate font-medium text-fg hover:text-primary hover:underline"
+                        className="block truncate link-grow font-medium text-fg hover:text-primary"
                       >
                         {name}
                       </Link>
