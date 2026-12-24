@@ -15,7 +15,6 @@ import { EmptyState } from "@/components/states/empty-state";
 import { ErrorState } from "@/components/states/error-state";
 import { LoadingState } from "@/components/states/loading-state";
 import { Button } from "@/components/ui/button";
-import { Select } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
 import {
   Table,
@@ -25,7 +24,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { useProjects } from "@/features/projects/api";
+import { ProjectFilter } from "@/features/projects/project-filter";
 
 import { PROBLEM_LABEL, useModels, type Model, type ModelFilters } from "./api";
 import { canCompareWith } from "./compare";
@@ -143,7 +142,6 @@ export function ModelsView() {
   const [limit, setLimit] = useState(PAGE_SIZE);
   const [selected, setSelected] = useState<Model[]>([]);
   const comparison = useRef<HTMLElement>(null);
-  const projects = useProjects();
 
   const filters: ModelFilters = { limit, ...(project ? { project_id: project } : {}) };
   const models = useModels(filters);
@@ -176,27 +174,15 @@ export function ModelsView() {
         )}
       />
 
-      <div className="grid max-w-xs gap-1.5">
-        <label htmlFor="models-project" className="text-sm font-medium text-fg">
-          {t("Project")}
-        </label>
-        <Select
-          id="models-project"
-          value={project}
-          onChange={(event) => {
-            setProject(event.target.value);
-            setLimit(PAGE_SIZE);
-            setSelected([]);
-          }}
-        >
-          <option value="">{t("All projects")}</option>
-          {projects.data?.map((item) => (
-            <option key={item.id} value={item.id}>
-              {item.name}
-            </option>
-          ))}
-        </Select>
-      </div>
+      <ProjectFilter
+        id="models-project"
+        value={project}
+        onChange={(projectId) => {
+          setProject(projectId);
+          setLimit(PAGE_SIZE);
+          setSelected([]);
+        }}
+      />
 
       {selected.length >= 2 ? (
         <section ref={comparison} aria-labelledby="model-comparison" className="grid gap-4">

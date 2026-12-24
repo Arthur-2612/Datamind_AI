@@ -13,7 +13,6 @@ import { EmptyState } from "@/components/states/empty-state";
 import { ErrorState } from "@/components/states/error-state";
 import { LoadingState } from "@/components/states/loading-state";
 import { Button } from "@/components/ui/button";
-import { Select } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
 import {
   Table,
@@ -24,7 +23,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { REPORT_TITLE } from "@/features/analyses/labels";
-import { useProjects } from "@/features/projects/api";
+import { ProjectFilter } from "@/features/projects/project-filter";
 
 import type { ReportFilters } from "./api";
 import { useReports } from "./api";
@@ -38,7 +37,6 @@ export function ReportsView() {
   const { t, fmt } = useI18n();
   const [project, setProject] = useState("");
   const [limit, setLimit] = useState(PAGE_SIZE);
-  const projects = useProjects();
 
   const filters: ReportFilters = { limit, ...(project ? { project_id: project } : {}) };
   const reports = useReports(filters);
@@ -52,26 +50,14 @@ export function ReportsView() {
         )}
       />
 
-      <div className="grid max-w-xs gap-1.5">
-        <label htmlFor="reports-project" className="text-sm font-medium text-fg">
-          {t("Project")}
-        </label>
-        <Select
-          id="reports-project"
-          value={project}
-          onChange={(event) => {
-            setProject(event.target.value);
-            setLimit(PAGE_SIZE);
-          }}
-        >
-          <option value="">{t("All projects")}</option>
-          {projects.data?.map((item) => (
-            <option key={item.id} value={item.id}>
-              {item.name}
-            </option>
-          ))}
-        </Select>
-      </div>
+      <ProjectFilter
+        id="reports-project"
+        value={project}
+        onChange={(projectId) => {
+          setProject(projectId);
+          setLimit(PAGE_SIZE);
+        }}
+      />
 
       {reports.isPending ? (
         <LoadingState label={t("Loading reports")} rows={4} />
