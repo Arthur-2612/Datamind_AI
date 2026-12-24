@@ -134,6 +134,11 @@ function Recipe({
     setProblems([]);
   }
 
+  function remove(index: number) {
+    setSteps((current) => current.filter((_, i) => i !== index));
+    setProblems([]);
+  }
+
   function add() {
     setSteps((current) => [
       ...current,
@@ -172,78 +177,24 @@ function Recipe({
       ) : (
         <ol className="grid gap-3">
           {steps.map((step, i) => (
-            <li key={i} className="grid gap-3 rounded-md border border-border p-4">
-              <div className="flex items-center justify-between gap-3">
-                <h4 className="font-medium text-fg">
-                  {t("Step")} {i + 1}: {t(OPERATION_LABEL[step.operation])}
-                </h4>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  aria-label={t("Remove step {value}", { value: i + 1 })}
-                  onClick={() => {
-                    setSteps((current) => current.filter((_, j) => j !== i));
-                    setProblems([]);
-                  }}
-                >
-                  <Trash2 aria-hidden />
-                </Button>
-              </div>
-              <StepFields
-                step={step}
-                columns={columnsAt(baseColumns, steps, i)}
-                onChange={(next) => update(i, next)}
-              />
-              {/* Os números do perfil só valem antes de qualquer passo mudar os dados. */}
-              {i === 0 ? (
-                <Fact text={baseFact(step, profile, base.version_number, { t, fmt })} />
-              ) : null}
-              {problemsByStep[i] ? (
-                <p className="text-sm text-warning">{problemsByStep[i]}</p>
-              ) : null}
-            </li>
+            <StepCard
+              key={i}
+              number={i + 1}
+              step={step}
+              columns={columnsAt(baseColumns, steps, i)}
+              // Os números do perfil só valem antes de qualquer passo mudar os dados.
+              fact={i === 0 ? baseFact(step, profile, base.version_number, { t, fmt }) : null}
+              problem={problemsByStep[i] ?? null}
+              onChange={(next) => update(i, next)}
+              onRemove={() => remove(i)}
+            />
           ))}
         </ol>
       )}
 
-      <div className="flex flex-wrap items-end gap-3">
-        <FormField label={t("Next step")} className="min-w-60">
-          {(control) => (
-            <Select
-              {...control}
-              value={adding}
-              onChange={(event) => setAdding(event.target.value as OperationName)}
-            >
-              {OPERATION_NAMES.map((name) => (
-                <option key={name} value={name}>
-                  {t(OPERATION_LABEL[name])}
-                </option>
-              ))}
-            </Select>
-          )}
-        </FormField>
-        <Button variant="secondary" onClick={add}>
-          <Plus aria-hidden />
-          {t("Add step")}
-        </Button>
-      </div>
+      <AddStep value={adding} onValueChange={setAdding} onAdd={add} />
 
-      {problems.length > 0 ? (
-        <div
-          role="alert"
-          className="flex items-start gap-3 rounded-xl border border-danger/40 bg-danger-subtle px-4 py-3"
-        >
-          <CircleAlert aria-hidden className="mt-0.5 size-4 shrink-0 text-danger" />
-          <div className="grid gap-1">
-            <p className="font-medium text-fg">{t("The cleaning was not saved")}</p>
-            <ul className="list-disc pl-5 text-fg-muted">
-              {problems.map((problem) => (
-                <li key={problem}>{problem}</li>
-              ))}
-            </ul>
-          </div>
-        </div>
-      ) : null}
+      {problems.length > 0 ? <RejectedProblems problems={problems} /> : null}
 
       <div className="flex flex-wrap gap-3">
         <Button disabled={!ready || clean.isPending} onClick={() => setReviewing(true)}>
@@ -275,6 +226,99 @@ function Recipe({
   );
 }
 
-function Fact({ text }: { text: string | null }) {
-  return text ? <p className="text-sm text-fg-muted">{text}</p> : null;
+/** Um passo da receita: título, campos, número do perfil e problema, se houver. */
+function StepCard({
+  number,
+  step,
+  columns,
+  fact,
+  problem,
+  onChange,
+  onRemove,
+}: {
+  number: number;
+  step: CleaningOperation;
+  columns: StepColumn[];
+  fact: string | null;
+  problem: string | null;
+  onChange: (step: CleaningOperation) => void;
+  onRemove: () => void;
+}) {
+  const { t } = useI18n();
+  return (
+    <li className="grid gap-3 rounded-md border border-border p-4">
+      <div className="flex items-center justify-between gap-3">
+        <h4 className="font-medium text-fg">
+          {t("Step")} {number}: {t(OPERATION_LABEL[step.operation])}
+        </h4>
+        <Button
+          variant="ghost"
+          size="sm"
+          aria-label={t("Remove step {value}", { value: number })}
+          onClick={onRemove}
+        >
+          <Trash2 aria-hidden />
+        </Button>
+      </div>
+      <StepFields step={step} columns={columns} onChange={onChange} />
+      {fact ? <p className="text-sm text-fg-muted">{fact}</p> : null}
+      {problem ? <p className="text-sm text-warning">{problem}</p> : null}
+    </li>
+  );
+}
+
+function AddStep({
+  value,
+  onValueChange,
+  onAdd,
+}: {
+  value: OperationName;
+  onValueChange: (name: OperationName) => void;
+  onAdd: () => void;
+}) {
+  const { t } = useI18n();
+  return (
+    <div className="flex flex-wrap items-end gap-3">
+      <FormField label={t("Next step")} className="min-w-60">
+        {(control) => (
+          <Select
+            {...control}
+            value={value}
+            onChange={(event) => onValueChange(event.target.value as OperationName)}
+          >
+            {OPERATION_NAMES.map((name) => (
+              <option key={name} value={name}>
+                {t(OPERATION_LABEL[name])}
+              </option>
+            ))}
+          </Select>
+        )}
+      </FormField>
+      <Button variant="secondary" onClick={onAdd}>
+        <Plus aria-hidden />
+        {t("Add step")}
+      </Button>
+    </div>
+  );
+}
+
+/** A receita que o servidor recusou: nada foi gravado. */
+function RejectedProblems({ problems }: { problems: string[] }) {
+  const { t } = useI18n();
+  return (
+    <div
+      role="alert"
+      className="flex items-start gap-3 rounded-xl border border-danger/40 bg-danger-subtle px-4 py-3"
+    >
+      <CircleAlert aria-hidden className="mt-0.5 size-4 shrink-0 text-danger" />
+      <div className="grid gap-1">
+        <p className="font-medium text-fg">{t("The cleaning was not saved")}</p>
+        <ul className="list-disc pl-5 text-fg-muted">
+          {problems.map((problem) => (
+            <li key={problem}>{problem}</li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  );
 }
