@@ -276,15 +276,13 @@ async def _run_task(
     data: _TaskData,
     status_by_key: dict[str, TaskStatus],
 ) -> TaskStatus:
+    """Roda uma tarefa: confere dependências, chama a ferramenta, guarda o resultado.
+
+    Cada mudança de estado vira um evento, que a tela acompanha ao vivo (SSE).
+    """
     unfinished = [key for key in task.depends_on if status_by_key.get(key) != TaskStatus.COMPLETED]
     if unfinished:
-        task.status = TaskStatus.SKIPPED
-        task.error_message = f"Skipped because {', '.join(unfinished)} did not complete."
-        await emit(
-            db, analysis.id, EventType.TASK_SKIPPED, task.key, {"message": task.error_message}
-        )
-        await db.commit()
-        return TaskStatus.SKIPPED
+        return await _skip(db, analysis, task, unfinished)
 
     task.status = TaskStatus.RUNNING
     task.started_at = utcnow()
@@ -303,16 +301,10 @@ async def _run_task(
     model_file: Path | None = None
     registered = False
     try:
-        result: ToolResult
         if item.spec.heavy:
             model_file = data.storage.prepare(model_key(analysis.dataset.project_id, model_id))
-            # Processo separado: pode ser encerrado se passar dos limites.
-            result = await asyncio.to_thread(
-                run_heavy, item.spec.run, item.params, data.path, data.limits, model_file
-            )
-        else:
-            result = await asyncio.to_thread(item.spec.run, data.frame, item.params)
-    except ToolError as exc:
+        result = await _call_tool(item, data, model_file)
+    except ToolError as exc:  # erro "esperado", com mensagem para a pessoa
         task.status, task.error_message = TaskStatus.FAILED, str(exc)[:500]
     except Exception:
         logger.exception("analysis_task_failed", analysis_id=str(analysis.id), tool=task.tool)
@@ -331,22 +323,44 @@ async def _run_task(
             task.interpretation = await _interpret(llm, analysis, task, result)
     task.finished_at = utcnow()
     duration_ms = round((task.finished_at - task.started_at).total_seconds() * 1000)
-    if task.status == TaskStatus.COMPLETED:
-        await emit(
-            db, analysis.id, EventType.TASK_COMPLETED, task.key, {"duration_ms": duration_ms}
-        )
-    else:
-        await emit(
-            db,
-            analysis.id,
-            EventType.TASK_FAILED,
-            task.key,
-            {"duration_ms": duration_ms, "message": task.error_message},
-        )
-    await db.commit()
+    await _emit_finished(db, analysis, task, duration_ms)
     if model_file is not None and not registered:
         model_file.unlink(missing_ok=True)  # treino sem modelo recomendado ou que falhou
     return TaskStatus(task.status)
+
+
+async def _skip(
+    db: AsyncSession, analysis: Analysis, task: AnalysisTask, unfinished: list[str]
+) -> TaskStatus:
+    """Uma tarefa cuja dependência não terminou não roda: fica "skipped"."""
+    task.status = TaskStatus.SKIPPED
+    task.error_message = f"Skipped because {', '.join(unfinished)} did not complete."
+    await emit(db, analysis.id, EventType.TASK_SKIPPED, task.key, {"message": task.error_message})
+    await db.commit()
+    return TaskStatus.SKIPPED
+
+
+async def _call_tool(item: ValidTask, data: _TaskData, model_file: Path | None) -> ToolResult:
+    """Chama a ferramenta numa thread, para não travar a API enquanto calcula."""
+    if item.spec.heavy:
+        assert model_file is not None
+        # Processo separado: pode ser encerrado se passar dos limites.
+        return await asyncio.to_thread(
+            run_heavy, item.spec.run, item.params, data.path, data.limits, model_file
+        )
+    return await asyncio.to_thread(item.spec.run, data.frame, item.params)
+
+
+async def _emit_finished(
+    db: AsyncSession, analysis: Analysis, task: AnalysisTask, duration_ms: int
+) -> None:
+    if task.status == TaskStatus.COMPLETED:
+        payload: dict[str, object] = {"duration_ms": duration_ms}
+        await emit(db, analysis.id, EventType.TASK_COMPLETED, task.key, payload)
+    else:
+        payload = {"duration_ms": duration_ms, "message": task.error_message}
+        await emit(db, analysis.id, EventType.TASK_FAILED, task.key, payload)
+    await db.commit()
 
 
 async def _register_model(
