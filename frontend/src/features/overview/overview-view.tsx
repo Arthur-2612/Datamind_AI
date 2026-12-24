@@ -24,7 +24,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useAnalysisHistory } from "@/features/analyses/api";
 import { AnalysisList } from "@/features/analyses/analysis-list";
 import { useCurrentUser } from "@/features/auth/api";
-import { useOverview } from "@/features/datasets/api";
+import { useOverview, type OverviewStats } from "@/features/datasets/api";
 import { DatasetList } from "@/features/datasets/dataset-list";
 import { useCapabilities, type Capabilities } from "@/features/system/capabilities";
 import { cn } from "@/lib/cn";
@@ -216,6 +216,60 @@ function RecentAnalyses() {
 }
 
 /** Números reais da conta (vindos de /overview) e os datasets mais recentes. */
+/** Primeiro acesso: ainda não há projetos, então mostramos o primeiro passo. */
+function NoProjects() {
+  const { t } = useI18n();
+  return (
+    <section aria-labelledby="start-heading" className="grid gap-4">
+      <EmptyPanel
+        icon={FolderPlus}
+        action={
+          <Button asChild>
+            <Link href="/projects">{t("Go to projects")}</Link>
+          </Button>
+        }
+      >
+        <h2 id="start-heading" className="type-display text-lg font-semibold text-fg">
+          {t("No projects yet")}
+        </h2>
+        <p>
+          {t(
+            "Create a project, then upload a CSV, Excel, Parquet or JSON file. DataMind describes every column and points out quality problems.",
+          )}
+        </p>
+      </EmptyPanel>
+    </section>
+  );
+}
+
+function RecentDatasets({ datasets }: { datasets: OverviewStats["recent_datasets"] }) {
+  const { t } = useI18n();
+  return (
+    <section aria-labelledby="recent-heading" className="grid gap-4">
+      <SectionHeading id="recent-heading" icon={History}>
+        {t("Recent datasets")}
+      </SectionHeading>
+      {datasets.length === 0 ? (
+        <EmptyPanel
+          icon={DatabaseZap}
+          action={
+            <Button asChild variant="secondary">
+              <Link href="/projects">
+                <Upload aria-hidden />
+                {t("Upload a file")}
+              </Link>
+            </Button>
+          }
+        >
+          {t("No datasets yet. Open a project and upload a file to see it here.")}
+        </EmptyPanel>
+      ) : (
+        <DatasetList datasets={datasets} showProject />
+      )}
+    </section>
+  );
+}
+
 function WorkspaceSummary() {
   const { t, fmt } = useI18n();
   const overview = useOverview();
@@ -232,29 +286,7 @@ function WorkspaceSummary() {
   }
 
   const data = overview.data;
-  if (data.project_count === 0) {
-    return (
-      <section aria-labelledby="start-heading" className="grid gap-4">
-        <EmptyPanel
-          icon={FolderPlus}
-          action={
-            <Button asChild>
-              <Link href="/projects">{t("Go to projects")}</Link>
-            </Button>
-          }
-        >
-          <h2 id="start-heading" className="type-display text-lg font-semibold text-fg">
-            {t("No projects yet")}
-          </h2>
-          <p>
-            {t(
-              "Create a project, then upload a CSV, Excel, Parquet or JSON file. DataMind describes every column and points out quality problems.",
-            )}
-          </p>
-        </EmptyPanel>
-      </section>
-    );
-  }
+  if (data.project_count === 0) return <NoProjects />;
 
   return (
     <div className="grid gap-10">
@@ -282,28 +314,7 @@ function WorkspaceSummary() {
         />
       </div>
 
-      <section aria-labelledby="recent-heading" className="grid gap-4">
-        <SectionHeading id="recent-heading" icon={History}>
-          {t("Recent datasets")}
-        </SectionHeading>
-        {data.recent_datasets.length === 0 ? (
-          <EmptyPanel
-            icon={DatabaseZap}
-            action={
-              <Button asChild variant="secondary">
-                <Link href="/projects">
-                  <Upload aria-hidden />
-                  {t("Upload a file")}
-                </Link>
-              </Button>
-            }
-          >
-            {t("No datasets yet. Open a project and upload a file to see it here.")}
-          </EmptyPanel>
-        ) : (
-          <DatasetList datasets={data.recent_datasets} showProject />
-        )}
-      </section>
+      <RecentDatasets datasets={data.recent_datasets} />
 
       {data.dataset_count > 0 ? <RecentAnalyses /> : null}
     </div>
