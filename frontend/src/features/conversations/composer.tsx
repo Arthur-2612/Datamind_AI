@@ -67,7 +67,7 @@ export function Composer({
 
   function onKeyDown(event: React.KeyboardEvent<HTMLTextAreaElement>) {
     // Ctrl+Enter (ou Cmd+Enter no Mac) envia sem tirar a mão do teclado.
-    if (event.key === t("Enter") && (event.ctrlKey || event.metaKey)) {
+    if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
       event.preventDefault();
       event.currentTarget.form?.requestSubmit();
     }

@@ -191,7 +191,6 @@ export const pt = {
   "Empty cells": "Células vazias",
   "Empty fields count as missing values and are filled in the same way as in training.":
     "Campos vazios contam como valores ausentes e são preenchidos do mesmo jeito que no treino.",
-  Enter: "Enter",
   "Enter a project name.": "Digite um nome para o projeto.",
   "Enter a valid email address.": "Digite um email válido.",
   "Enter the email you signed up with and we will send you a link to choose a new password.":
