@@ -135,35 +135,55 @@ def _missing(names: list[str], kinds: dict[str, ColumnKind]) -> str | None:
 
 
 def _check_step(step: Operation, kinds: dict[str, ColumnKind]) -> str | None:
-    """Confere um passo e atualiza ``kinds`` com o efeito dele."""
-    if isinstance(step, RemoveDuplicateRows):
-        return None
-    if isinstance(step, RemoveRowsWithEmpty):
-        return _missing(step.columns, kinds)
-    if isinstance(step, FillEmpty):
-        if problem := _missing([step.column], kinds):
-            return problem
-        return _check_fill(step, kinds[step.column])
-    if isinstance(step, RemoveColumns):
-        if problem := _missing(step.columns, kinds):
-            return problem
-        if set(step.columns) >= set(kinds):
-            return "at least one column must remain."
-        for name in step.columns:
-            kinds.pop(name, None)
-        return None
-    if isinstance(step, ConvertType):
-        if problem := _missing([step.column], kinds):
-            return problem
-        kinds[step.column] = {
-            "number": ColumnKind.NUMERIC,
-            "date": ColumnKind.DATETIME,
-            "text": ColumnKind.TEXT,
-        }[step.to]
-        return None
-    # TrimText
+    """Confere um passo e atualiza ``kinds`` com o efeito dele.
+
+    O ``match`` escolhe a conferência pelo tipo da operação: cada tipo tem a
+    sua função pequena logo abaixo.
+    """
+    match step:
+        case RemoveDuplicateRows():
+            return None  # vale para qualquer tabela
+        case RemoveRowsWithEmpty():
+            return _missing(step.columns, kinds)
+        case FillEmpty():
+            return _missing([step.column], kinds) or _check_fill(step, kinds[step.column])
+        case RemoveColumns():
+            return _check_remove_columns(step, kinds)
+        case ConvertType():
+            return _check_convert(step, kinds)
+        case TrimText():
+            return _check_trim(step, kinds)
+
+
+def _check_remove_columns(step: RemoveColumns, kinds: dict[str, ColumnKind]) -> str | None:
     if problem := _missing(step.columns, kinds):
         return problem
+    if set(step.columns) >= set(kinds):
+        return "at least one column must remain."
+    for name in step.columns:  # os próximos passos não enxergam mais essas colunas
+        del kinds[name]
+    return None
+
+
+# Tipo que a coluna passa a ter depois de ConvertType.
+_CONVERTED_KIND = {
+    "number": ColumnKind.NUMERIC,
+    "date": ColumnKind.DATETIME,
+    "text": ColumnKind.TEXT,
+}
+
+
+def _check_convert(step: ConvertType, kinds: dict[str, ColumnKind]) -> str | None:
+    if problem := _missing([step.column], kinds):
+        return problem
+    kinds[step.column] = _CONVERTED_KIND[step.to]
+    return None
+
+
+def _check_trim(step: TrimText, kinds: dict[str, ColumnKind]) -> str | None:
+    if problem := _missing(step.columns, kinds):
+        return problem
+    # Sem colunas escolhidas, o passo vale para todas as colunas de texto.
     chosen = step.columns or [name for name, kind in kinds.items() if kind in TEXT_KINDS]
     if not chosen:
         return "there are no text columns to trim."
@@ -233,19 +253,21 @@ def apply_recipe(frame: pd.DataFrame, recipe: Recipe) -> tuple[pd.DataFrame, lis
 
 
 def _apply_step(frame: pd.DataFrame, step: Operation) -> tuple[pd.DataFrame, dict[str, Any]]:
-    if isinstance(step, RemoveDuplicateRows):
-        kept = frame.drop_duplicates(keep="first")
-        return kept, {"rows_removed": len(frame) - len(kept)}
-    if isinstance(step, RemoveRowsWithEmpty):
-        kept = frame.dropna(subset=step.columns or None)
-        return kept, {"rows_removed": len(frame) - len(kept)}
-    if isinstance(step, FillEmpty):
-        return _fill(frame, step)
-    if isinstance(step, RemoveColumns):
-        return frame.drop(columns=step.columns), {"columns_removed": list(step.columns)}
-    if isinstance(step, ConvertType):
-        return _convert(frame, step)
-    return _trim(frame, step)
+    match step:
+        case RemoveDuplicateRows():
+            kept = frame.drop_duplicates(keep="first")
+            return kept, {"rows_removed": len(frame) - len(kept)}
+        case RemoveRowsWithEmpty():
+            kept = frame.dropna(subset=step.columns or None)
+            return kept, {"rows_removed": len(frame) - len(kept)}
+        case FillEmpty():
+            return _fill(frame, step)
+        case RemoveColumns():
+            return frame.drop(columns=step.columns), {"columns_removed": list(step.columns)}
+        case ConvertType():
+            return _convert(frame, step)
+        case TrimText():
+            return _trim(frame, step)
 
 
 def _fill(frame: pd.DataFrame, step: FillEmpty) -> tuple[pd.DataFrame, dict[str, Any]]:
