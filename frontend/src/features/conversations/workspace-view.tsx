@@ -168,7 +168,6 @@ function Chat({
 }) {
   const { t } = useI18n();
   const conversations = useConversations(projectId);
-  const conversation = useConversation(conversationId);
   const create = useCreateConversation(projectId);
   const send = useSendMessage(projectId);
 
@@ -220,29 +219,11 @@ function Chat({
         </p>
       ) : null}
 
-      {conversationId === null ? (
-        <EmptyState
-          icon={MessagesSquare}
-          title={t("Ask about a dataset")}
-          description={t(
-            "Each message runs an analysis. Its results come back here, computed by Python and checked before they are shown.",
-          )}
-        />
-      ) : conversation.isPending ? (
-        <LoadingState label={t("Loading messages")} rows={2} />
-      ) : conversation.isError ? (
-        <ErrorState
-          error={conversation.error}
-          onRetry={() => conversation.refetch()}
-          retrying={conversation.isFetching}
-        />
-      ) : (
-        <Thread
-          conversation={conversation.data}
-          selectedAnalysis={selectedAnalysis}
-          onShowSteps={onShowSteps}
-        />
-      )}
+      <ConversationBody
+        conversationId={conversationId}
+        selectedAnalysis={selectedAnalysis}
+        onShowSteps={onShowSteps}
+      />
 
       <Composer
         datasets={datasets}
@@ -254,6 +235,68 @@ function Chat({
       />
     </div>
   );
+}
+
+/** As mensagens da conversa escolhida, ou um convite quando ainda não há conversa. */
+function ConversationBody({
+  conversationId,
+  selectedAnalysis,
+  onShowSteps,
+}: {
+  conversationId: string | null;
+  selectedAnalysis: string | null;
+  onShowSteps: (analysisId: string) => void;
+}) {
+  const { t } = useI18n();
+  const conversation = useConversation(conversationId);
+  if (conversationId === null) {
+    return (
+      <EmptyState
+        icon={MessagesSquare}
+        title={t("Ask about a dataset")}
+        description={t(
+          "Each message runs an analysis. Its results come back here, computed by Python and checked before they are shown.",
+        )}
+      />
+    );
+  }
+  if (conversation.isPending) return <LoadingState label={t("Loading messages")} rows={2} />;
+  if (conversation.isError) {
+    return (
+      <ErrorState
+        error={conversation.error}
+        onRetry={() => conversation.refetch()}
+        retrying={conversation.isFetching}
+      />
+    );
+  }
+  return (
+    <Thread
+      conversation={conversation.data}
+      selectedAnalysis={selectedAnalysis}
+      onShowSteps={onShowSteps}
+    />
+  );
+}
+
+/**
+ * Qual dataset fica selecionado: o que a pessoa escolheu, senão o da última
+ * mensagem, senão o primeiro. Só valem datasets prontos (os da lista).
+ */
+function pickDataset(
+  datasets: Dataset[],
+  chosen: string | null,
+  lastMessageDataset: string | null | undefined,
+): string {
+  const ready = new Set(datasets.map((item) => item.id));
+  if (chosen && ready.has(chosen)) return chosen;
+  if (lastMessageDataset && ready.has(lastMessageDataset)) return lastMessageDataset;
+  return datasets[0]?.id ?? "";
+}
+
+/** A análise da mensagem mais recente que tem uma. */
+function latestAnalysis(messages: { analysis_id?: string | null }[]): string | null {
+  return [...messages].reverse().find((m) => m.analysis_id)?.analysis_id ?? null;
 }
 
 function Workspace({ projectId, datasets }: { projectId: string; datasets: Dataset[] }) {
@@ -274,18 +317,10 @@ function Workspace({ projectId, datasets }: { projectId: string; datasets: Datas
   const messages = conversation.data?.messages ?? [];
   const last = messages.at(-1);
 
-  const ready = new Set(datasets.map((item) => item.id));
-  const lastDataset = last?.dataset_id && ready.has(last.dataset_id) ? last.dataset_id : null;
-  const datasetId =
-    (chosenDataset && ready.has(chosenDataset) ? chosenDataset : null) ??
-    lastDataset ??
-    datasets[0]?.id ??
-    "";
-
+  const datasetId = pickDataset(datasets, chosenDataset, last?.dataset_id);
   const analysisId =
     (chosenAnalysis?.conversation === conversationId ? chosenAnalysis?.id : null) ??
-    [...messages].reverse().find((m) => m.analysis_id)?.analysis_id ??
-    null;
+    latestAnalysis(messages);
 
   function showSteps(id: string) {
     setChosenAnalysis({ conversation: conversationId, id });
