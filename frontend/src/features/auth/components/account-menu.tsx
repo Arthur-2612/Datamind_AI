@@ -40,7 +40,7 @@ export function AccountMenu({ user }: { user: User }) {
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger className="ml-1 flex size-8 items-center justify-center rounded-full border border-border-strong bg-surface-raised text-sm font-medium text-fg transition-colors hover:border-fg-faint">
+      <DropdownMenuTrigger className="flex size-10 items-center justify-center rounded-d bg-surface text-sm font-semibold text-fg transition-colors [--d:20px] hover:bg-surface-hover">
         {/* As iniciais são só visuais; o leitor de tela ouve o texto escondido.
             Assim o nome acessível e o texto visível não se contradizem. */}
         <span aria-hidden>{initials(user.name)}</span>

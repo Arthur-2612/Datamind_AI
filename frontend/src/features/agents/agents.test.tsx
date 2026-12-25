@@ -55,7 +55,7 @@ describe("agents view", () => {
     // Quem não rodou fica sem números.
     expect(screen.getByText("Not run yet.")).toBeInTheDocument();
     expect(screen.queryByText("No step has run yet.", { exact: false })).toBeNull();
-    expect(screen.getAllByText("Separate process")).toHaveLength(2);
+    expect(screen.getAllByText(/Separate process/)).toHaveLength(2);
   });
 
   it("explains where the numbers come from when nothing has run", () => {

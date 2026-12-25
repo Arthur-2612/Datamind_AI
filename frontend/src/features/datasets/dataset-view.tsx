@@ -1,17 +1,11 @@
 "use client";
 
-import {
-  ArrowLeft,
-  ChartColumn,
-  CircleAlert,
-  CircleCheck,
-  Trash2,
-  TriangleAlert,
-} from "lucide-react";
+import { ArrowLeft, CircleAlert, CircleCheck, Trash2, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
+import { useRowsEach } from "@/components/field/field";
 import { SectionHeading } from "@/components/layout/section-heading";
 import { PageHeader } from "@/components/layout/page-header";
 import { ConfirmationDialog } from "@/components/states/confirmation-dialog";
@@ -25,6 +19,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "@/components/ui/toaster";
 import { DatasetAnalyses } from "@/features/analyses/dataset-analyses";
 import { StartAnalysis } from "@/features/analyses/start-analysis";
+import { cn } from "@/lib/cn";
 import { ApiError } from "@/services/api-client";
 
 import {
@@ -38,7 +33,9 @@ import {
   type QualityAlert,
 } from "./api";
 import { readyVersions } from "./cleaning";
-import { ColumnProfiles } from "./column-profiles";
+import { chartableColumns, columnBands } from "./bands";
+import { BandThumbnail, ColumnViolin } from "./column-field";
+import { ColumnProfiles, KIND_LABEL } from "./column-profiles";
 import { DatasetStatusBadge } from "./dataset-list";
 import { RowsTab } from "./preview-table";
 import { VersionsPanel } from "./versions-panel";
@@ -57,6 +54,77 @@ function Summary({ profile, version }: { profile: DatasetProfile; version?: numb
   return <StatList stats={items} />;
 }
 
+/**
+ * O violino da coluna escolhida e um cartão por coluna para trocar. Todos os
+ * números também estão em texto na aba "Colunas".
+ */
+function ColumnExplorer({ profile, file }: { profile: DatasetProfile; file: string }) {
+  const { t, fmt } = useI18n();
+  const [selected, setSelected] = useState(
+    () => (chartableColumns(profile.columns, 1)[0] ?? profile.columns[0])?.name,
+  );
+  const rowsEach = useRowsEach(profile.row_count);
+  const column = profile.columns.find((c) => c.name === selected) ?? profile.columns[0];
+  // Com muitas colunas a faixa rola para o lado: a escolhida fica à vista.
+  const strip = useRef<HTMLUListElement>(null);
+  useEffect(() => {
+    const list = strip.current;
+    const active = list?.querySelector<HTMLElement>('[aria-pressed="true"]');
+    if (!list || !active || list.scrollWidth <= list.clientWidth) return;
+    const from = active.offsetLeft - list.offsetLeft;
+    const visible =
+      from >= list.scrollLeft && from + active.offsetWidth <= list.scrollLeft + list.clientWidth;
+    if (!visible) list.scrollTo({ left: from - (list.clientWidth - active.offsetWidth) / 2 });
+  }, [column?.name]);
+  if (!column || profile.row_count === 0) return null;
+
+  return (
+    <div className="grid gap-4">
+      <ColumnViolin column={column} rowCount={profile.row_count} />
+      <ul
+        ref={strip}
+        aria-label={t("Columns of {file}", { file })}
+        className="grid auto-cols-[minmax(8.5rem,1fr)] grid-flow-col gap-3 overflow-x-auto p-1 pb-3"
+      >
+        {profile.columns.map((item) => {
+          const active = item.name === column.name;
+          return (
+            <li key={item.name}>
+              <button
+                type="button"
+                aria-pressed={active}
+                onClick={() => setSelected(item.name)}
+                className={cn(
+                  "grid w-full gap-2 rounded-lg p-3 text-left transition-colors",
+                  active ? "bg-fg text-bg" : "bg-surface text-fg hover:bg-surface-hover",
+                )}
+              >
+                <BandThumbnail bands={columnBands(item, profile.row_count)} />
+                <span className="grid">
+                  <span className="truncate font-semibold">{item.name}</span>
+                  <span className={cn("truncate text-sm", active ? "text-bg" : "text-fg-muted")}>
+                    {item.missing > 0
+                      ? t("{n} empty", { n: fmt.formatInteger(item.missing) })
+                      : t(KIND_LABEL[item.kind])}
+                  </span>
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+      <p className="text-sm text-fg-muted">
+        {rowsEach === 1
+          ? t("Each square is one row.")
+          : t("Each square is {n} rows.", { n: fmt.formatInteger(rowsEach) })}{" "}
+        {column.histogram && column.histogram.counts.length > 1
+          ? t("The count in each range is exact; the outline between them is smoothed.")
+          : null}
+      </p>
+    </div>
+  );
+}
+
 function QualityAlerts({ alerts }: { alerts: QualityAlert[] }) {
   const { t } = useI18n();
   if (alerts.length === 0) {
@@ -70,7 +138,7 @@ function QualityAlerts({ alerts }: { alerts: QualityAlert[] }) {
     );
   }
   return (
-    <ul className="divide-y divide-border rounded-xl border border-border bg-surface">
+    <ul className="divide-y divide-border rounded-xl bg-surface">
       {alerts.map((alert, i) => (
         <li key={i} className="flex items-start gap-3 px-4 py-3">
           <TriangleAlert aria-hidden className="mt-0.5 size-4 shrink-0 text-warning" />
@@ -92,10 +160,7 @@ function DatasetBody({ dataset }: { dataset: DatasetDetail }) {
 
   if (isPending(dataset)) {
     return (
-      <div
-        role="status"
-        className="flex items-center gap-3 rounded-xl border border-border bg-surface px-5 py-4"
-      >
+      <div role="status" className="flex items-center gap-3 rounded-xl bg-surface px-5 py-4">
         <Spinner />
         <p className="text-fg">
           {t("Reading the file and describing each column. This page updates by itself.")}
@@ -123,12 +188,11 @@ function DatasetBody({ dataset }: { dataset: DatasetDetail }) {
 
   const { profile } = dataset;
   return (
-    <div className="grid gap-8">
+    <div className="grid gap-12">
+      <ColumnExplorer key={current?.id} profile={profile} file={dataset.original_filename} />
       <Summary profile={profile} version={current?.version_number} />
       <section aria-labelledby="analyses-heading" className="grid gap-4">
-        <SectionHeading id="analyses-heading" icon={ChartColumn}>
-          {t("Analyses")}
-        </SectionHeading>
+        <SectionHeading id="analyses-heading">{t("Analyses")}</SectionHeading>
         <StartAnalysis datasetId={dataset.id} columns={profile.columns} versions={ready} />
         <DatasetAnalyses datasetId={dataset.id} />
       </section>
@@ -243,10 +307,17 @@ export function DatasetView({ datasetId }: { datasetId: string }) {
             </span>
           }
           actions={
-            <Button variant="secondary" onClick={() => setDeleting(true)}>
-              <Trash2 aria-hidden />
-              {t("Delete")}
-            </Button>
+            <>
+              <Button variant="secondary" onClick={() => setDeleting(true)}>
+                <Trash2 aria-hidden />
+                {t("Delete")}
+              </Button>
+              {data.status === "ready" ? (
+                <Button asChild>
+                  <a href="#analyses-heading">{t("Run analysis")}</a>
+                </Button>
+              ) : null}
+            </>
           }
         />
       </div>

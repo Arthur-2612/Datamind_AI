@@ -104,7 +104,7 @@ export function ResetPasswordForm() {
         title={t("Choose a new password")}
         description={t("After this, you will be signed out everywhere.")}
       />
-      <form noValidate onSubmit={form.handleSubmit(onSubmit)} className="grid gap-5">
+      <form noValidate onSubmit={form.handleSubmit(onSubmit)} className="grid gap-4">
         <FormAlert message={errors.root?.server?.message} />
         <FormField
           label={t("New password")}

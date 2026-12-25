@@ -72,7 +72,7 @@ export function DatasetList({ datasets, showProject = false }: DatasetListProps)
             <TableCell className="max-w-72">
               <Link
                 href={`/datasets/${dataset.id}`}
-                className="block truncate link-grow font-medium text-fg hover:text-primary"
+                className="block link-grow truncate font-medium text-fg hover:text-primary"
               >
                 {dataset.original_filename}
               </Link>

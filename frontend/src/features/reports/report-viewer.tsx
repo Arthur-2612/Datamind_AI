@@ -7,7 +7,7 @@
  * O relatório é a própria análise concluída: tudo aqui vem dos mesmos dados
  * da página da análise, só organizado como um documento para ler e baixar.
  */
-import { ArrowLeft, FileText, ListChecks } from "lucide-react";
+import { ArrowLeft, FileText } from "lucide-react";
 import Link from "next/link";
 
 import { SectionHeading } from "@/components/layout/section-heading";
@@ -127,7 +127,7 @@ export function ReportViewer({ analysisId }: { analysisId: string }) {
           }
         />
         {data.question ? (
-          <p className="max-w-[70ch] border-l-2 border-border pl-4 text-fg-muted">
+          <p className="max-w-[70ch] rounded-xl bg-surface py-4 pr-8 pl-5 text-md text-fg">
             {data.question}
           </p>
         ) : null}
@@ -137,9 +137,7 @@ export function ReportViewer({ analysisId }: { analysisId: string }) {
 
       {steps.length > 0 ? (
         <section aria-labelledby="steps-heading" className="grid gap-8">
-          <SectionHeading id="steps-heading" icon={ListChecks}>
-            {t("Results by step")}
-          </SectionHeading>
+          <SectionHeading id="steps-heading">{t("Results by step")}</SectionHeading>
           {steps.map((task) => (
             <section
               key={task.id}

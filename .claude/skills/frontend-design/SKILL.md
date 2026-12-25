@@ -8,10 +8,18 @@ description: Use when building or improving frontend interfaces, UX flows, desig
 Act as a senior product designer and frontend engineer. Build a polished, usable interface rather than a generic AI dashboard template.
 
 ## Product identity
-- The product is DataMind AI: a professional workspace for dataset analysis, multi-agent execution, machine learning, and reports.
-- Aim for a calm, precise, information-dense interface inspired by the usability of tools such as Linear, Vercel, Stripe Dashboard, and Datadog. Do not copy their proprietary designs.
-- Avoid gratuitous gradients, oversized rounded cards, excessive glass effects, decorative AI sparkles, emoji icons, and empty dashboard widgets.
-- Use a consistent neutral foundation with restrained accent colors and clear status colors.
+- The product is DataMind AI: a workspace for dataset analysis, multi-agent execution, machine learning, and reports.
+- Follow ADR-0023 (`docs/decisions/0023-living-field-visual.md`) and `docs/frontend/ui-architecture.md`. They win over generic taste.
+- The signature is the living data field: one canvas behind the site whose squares are the real rows of the dataset. Reach it only through `<FieldSlot shape={...}>`; new shapes are pure functions in `src/components/field/`.
+- Spend the boldness there. Text, tables, and forms stay quiet and legible on top of it.
+- Viridis palette, Unbounded for headings and large numbers, Onest for text, and the "D" shape (straight left, round right) for controls and panels. Use the tokens and utilities (`type-display`, `rounded-d`, `cell-row`, `link-grow`); never literal colors.
+- A square stands for data only when real numbers place it. Every number it draws must also exist as text or a table, and the scale ("1 square = N rows") must be shown.
+- Avoid decorative gradients, glass effects, AI sparkles, emoji icons, all-caps labels, cards inside cards, and entrance animations on every block.
+
+## Motion
+- Motion answers the person or shows real progress. The field stops 5 seconds after the last action.
+- Check `useStill()` before animating anything in JavaScript: it covers the system preference and the switch in Settings.
+- The opening (at least 1.8 s, skippable) is the only place where the site waits for beauty. Never show a percentage that was not measured.
 
 ## UX principles
 - Prioritize hierarchy, legibility, useful density, and predictable navigation.
@@ -30,7 +38,7 @@ Act as a senior product designer and frontend engineer. Build a polished, usable
 - Keep business logic out of presentation components where practical.
 
 ## Responsive and quality checks
-- Support desktop, tablet, and mobile layouts.
+- Support desktop, tablet, and mobile layouts. The bottom navigation must never cover content or the focused item.
 - Check contrast, keyboard navigation, focus order, and readable chart legends.
 - Add component or interaction tests for important flows.
 - Run lint, type checks, tests, and production build when available.

@@ -856,3 +856,30 @@ sem explicação escrita. Os resultados calculados não eram afetados.
   com trechos copiados do código, exercícios e um roteiro de 7 dias.
 - Verificado: trechos e números conferidos no código atual; o comando de
   teste sugerido no roteiro roda (11 testes).
+
+## Novo visual: o campo de dados vivo (ADR-0023)
+
+O visual do site foi refeito a partir do desenho aprovado no Figma. O backend
+não mudou.
+
+- **Fundo:** um canvas atrás do site desenha quadradinhos que são as linhas do
+  dataset. Eles viram histograma, distribuição, linhas analisadas e dispersão,
+  conforme a tela. Motor próprio em `src/components/field/`, sem biblioteca
+  nova.
+- **Abertura:** os quadradinhos montam o "D" do logo, com mínimo de 1,8 s; um
+  clique ou uma tecla pula.
+- **Menu:** saiu da lateral e foi para baixo, com um histograma na seção atual.
+- **Visual:** paleta viridis, fontes Unbounded e Onest, botões e campos com a
+  forma do "D". Geist e Bricolage saíram das dependências.
+- **Análise:** ao terminar, o título da página vira o achado, montado com os
+  fatos calculados pelo servidor.
+- **Configurações:** ganhou "Movimento do fundo: ligado/desligado".
+- Correções achadas pelos testes e capturas:
+  - o contraste do texto nas faixas dos agentes não era medido pelo axe;
+  - um erro de modelo que era só arredondamento (1,78e-15) aparecia no título;
+  - a simulação de "reduzir movimento" nos testes não valia, porque o jsdom
+    atual já traz o próprio `matchMedia`.
+- Verificado: 313 testes do Vitest, 23 de ponta a ponta (2 novos) com axe no
+  build de produção, lint, typecheck e formatação limpos. Capturas em
+  computador, tablet e celular, nos temas escuro e claro.
+- Pendente: medir a fluidez num celular de verdade.

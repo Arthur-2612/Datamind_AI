@@ -77,7 +77,7 @@ export function Composer({
     <form
       onSubmit={submit}
       aria-label={t("New message")}
-      className="grid gap-4 rounded-xl border border-border-strong bg-surface p-4 transition-[border-color,box-shadow] duration-300 focus-within:border-primary/60 focus-within:shadow-[0_0_0_4px_var(--primary-subtle),0_20px_50px_-24px_var(--primary)]"
+      className="grid gap-4 rounded-xl border-2 border-border bg-surface p-5 transition-colors duration-200 focus-within:border-primary"
     >
       <div className="grid gap-3 sm:grid-cols-2">
         <FormField label={t("Dataset")}>

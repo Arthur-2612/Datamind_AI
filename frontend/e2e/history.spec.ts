@@ -39,11 +39,12 @@ test("filter the history and compare two analyses", async ({ page }) => {
     await page.getByRole("radio", { name: new RegExp(type) }).check();
     await page.getByRole("button", { name: "Run analysis" }).click();
     await expect(page).toHaveURL(/\/analyses\/[\w-]+$/);
-    await expect(page.getByRole("heading", { name: type })).toBeVisible();
     // O primeiro "Completed" da página é o selo do cabeçalho da análise.
     await expect(page.getByText("Completed", { exact: true }).first()).toBeVisible({
       timeout: 30_000,
     });
+    // Ao terminar, o título pode virar o achado principal; o tipo segue no cabeçalho.
+    await expect(page.getByRole("main").getByText(type).first()).toBeVisible();
   }
 
   // 2. A tela de análises lista as duas e filtra pelo tipo

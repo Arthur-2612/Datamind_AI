@@ -118,9 +118,7 @@ export function ProjectView({ projectId }: { projectId: string }) {
         />
       </div>
       <section aria-labelledby="datasets-heading" className="grid gap-4">
-        <SectionHeading id="datasets-heading" icon={Database}>
-          {t("Datasets")}
-        </SectionHeading>
+        <SectionHeading id="datasets-heading">{t("Datasets")}</SectionHeading>
         <UploadDropzone projectId={projectId} />
         <ProjectDatasets projectId={projectId} />
       </section>

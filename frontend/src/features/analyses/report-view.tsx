@@ -7,7 +7,7 @@
  * O resumo só chega aqui se o servidor conferiu cada número dele contra os
  * resultados; os destaques são os próprios fatos calculados pelo Python.
  */
-import { CircleAlert, FileText, ShieldCheck } from "lucide-react";
+import { CircleAlert, ShieldCheck } from "lucide-react";
 import { SectionHeading } from "@/components/layout/section-heading";
 
 import type { AnalysisDetail } from "./api";
@@ -25,12 +25,10 @@ export function ReportView({ report, model }: { report: Report; model: string | 
 
   return (
     <section aria-labelledby="report-heading" className="grid gap-5">
-      <SectionHeading id="report-heading" icon={FileText}>
-        {t("Report")}
-      </SectionHeading>
+      <SectionHeading id="report-heading">{t("Report")}</SectionHeading>
 
       {report.summary ? (
-        <div className="grid gap-2 border-l-2 border-primary pl-5">
+        <div className="grid gap-3 rounded-xl bg-surface-raised px-6 py-5">
           <p className="max-w-[70ch] text-md leading-relaxed whitespace-pre-line text-fg">
             {report.summary}
           </p>
@@ -46,7 +44,7 @@ export function ReportView({ report, model }: { report: Report; model: string | 
       ) : null}
 
       {highlights.length > 0 ? (
-        <dl className="grid overflow-hidden rounded-xl border border-border bg-surface">
+        <dl className="grid overflow-hidden rounded-xl bg-surface">
           {highlights.map((item, index) => (
             <div
               key={`${item.task}-${index}`}
@@ -62,7 +60,7 @@ export function ReportView({ report, model }: { report: Report; model: string | 
                 {item.facts.map((fact) => (
                   <span key={fact.label} className="grid gap-0.5">
                     <span className="text-sm text-fg-muted">{fact.label}</span>
-                    <span className="type-display text-md font-semibold text-fg tabular">
+                    <span className="type-display text-md text-fg tabular">
                       {valueText(fact.value, i18n)}
                     </span>
                   </span>

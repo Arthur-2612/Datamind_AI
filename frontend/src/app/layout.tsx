@@ -1,8 +1,7 @@
 import type { Metadata, Viewport } from "next";
-import { GeistMono } from "geist/font/mono";
-import { GeistSans } from "geist/font/sans";
-// Fonte servida pelo próprio site (a política de segurança bloqueia fontes de fora).
-import "@fontsource-variable/bricolage-grotesque/opsz.css";
+// Fontes servidas pelo próprio site (a política de segurança bloqueia fontes de fora).
+import "@fontsource-variable/onest/index.css";
+import "@fontsource-variable/unbounded/index.css";
 
 import { Providers } from "@/app/providers";
 import { htmlLang } from "@/i18n/locale";
@@ -29,12 +28,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   const locale = await getLocale();
   return (
     // The boot script may switch data-theme before hydration; that difference is expected.
-    <html
-      lang={htmlLang(locale)}
-      data-theme="dark"
-      suppressHydrationWarning
-      className={`${GeistSans.variable} ${GeistMono.variable}`}
-    >
+    <html lang={htmlLang(locale)} data-theme="dark" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
       </head>

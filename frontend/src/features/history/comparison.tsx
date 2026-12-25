@@ -72,7 +72,7 @@ export function Comparison({ leftId, rightId }: { leftId: string; rightId: strin
   const rows = compareReports(left.data.report, right.data.report);
 
   return (
-    <div className="grid gap-5 rounded-xl border border-border bg-surface p-5">
+    <div className="grid gap-5 rounded-xl bg-surface p-5">
       <div className="grid gap-5 sm:grid-cols-2">
         <Side analysis={left.data} label={t("First")} />
         <Side analysis={right.data} label={t("Second")} />

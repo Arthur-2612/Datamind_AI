@@ -11,7 +11,7 @@
  * Quando a pessoa ainda não escolheu nada, usamos um padrão razoável: a
  * conversa mais recente, o dataset da última mensagem e a última análise.
  */
-import { ArrowLeft, Database, MessageSquarePlus, MessagesSquare, Workflow } from "lucide-react";
+import { ArrowLeft, Database, MessageSquarePlus } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
@@ -47,6 +47,21 @@ import { useI18n } from "@/i18n";
 
 type Area = "chat" | "dataset" | "execution";
 
+/** O convite de uma conversa vazia: curto, para o campo de mensagem ficar à vista. */
+function Invitation() {
+  const { t } = useI18n();
+  return (
+    <div className="grid max-w-2xl gap-2 py-2">
+      <p className="type-display text-xl text-balance text-fg">{t("Ask about a dataset")}</p>
+      <p className="text-fg-muted">
+        {t(
+          "Each message runs an analysis. Its results come back here, computed by Python and checked before they are shown.",
+        )}
+      </p>
+    </div>
+  );
+}
+
 function Thread({
   conversation,
   selectedAnalysis,
@@ -66,22 +81,14 @@ function Thread({
   }, [count]);
 
   if (count === 0) {
-    return (
-      <EmptyState
-        icon={MessagesSquare}
-        title={t("Ask about a dataset")}
-        description={t(
-          "Each message runs an analysis. Its results come back here, computed by Python and checked before they are shown.",
-        )}
-      />
-    );
+    return <Invitation />;
   }
   return (
     <ol ref={list} aria-label={t("Messages")} className="grid gap-6">
       {conversation.messages.map((message) => (
         <li key={message.id} className="grid gap-3">
           <div className="grid justify-items-end gap-1">
-            <p className="max-w-[60ch] rounded-lg bg-primary-subtle px-4 py-2.5 whitespace-pre-line text-fg">
+            <p className="max-w-[60ch] rounded-lg bg-primary-subtle py-3 pr-6 pl-4 whitespace-pre-line text-fg">
               {message.content}
             </p>
             <span className="text-sm text-fg-muted">
@@ -250,15 +257,7 @@ function ConversationBody({
   const { t } = useI18n();
   const conversation = useConversation(conversationId);
   if (conversationId === null) {
-    return (
-      <EmptyState
-        icon={MessagesSquare}
-        title={t("Ask about a dataset")}
-        description={t(
-          "Each message runs an analysis. Its results come back here, computed by Python and checked before they are shown.",
-        )}
-      />
-    );
+    return <Invitation />;
   }
   if (conversation.isPending) return <LoadingState label={t("Loading messages")} rows={2} />;
   if (conversation.isError) {
@@ -365,15 +364,15 @@ function Workspace({ projectId, datasets }: { projectId: string; datasets: Datas
         </h2>
         {chat}
       </section>
-      <div className="sticky top-6 grid max-h-[calc(100dvh-3rem)] gap-8 overflow-y-auto border-l border-border pl-8">
+      <div className="sticky top-24 grid max-h-[calc(100dvh-15rem)] gap-10 overflow-y-auto pl-4">
         <section aria-labelledby="execution-heading" className="grid gap-3">
-          <SectionHeading id="execution-heading" icon={Workflow} className="text-md">
+          <SectionHeading id="execution-heading" className="text-md">
             {t("Execution")}
           </SectionHeading>
           {execution}
         </section>
         <section aria-labelledby="dataset-heading" className="grid gap-3">
-          <SectionHeading id="dataset-heading" icon={Database} className="text-md">
+          <SectionHeading id="dataset-heading" className="text-md">
             {t("Dataset")}
           </SectionHeading>
           {context}

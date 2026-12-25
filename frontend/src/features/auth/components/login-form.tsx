@@ -49,12 +49,9 @@ export function LoginForm() {
         title={t("Sign in to DataMind")}
         description={t("Continue to your projects and analyses.")}
       />
-      <form noValidate onSubmit={form.handleSubmit(onSubmit)} className="grid gap-5">
+      <form noValidate onSubmit={form.handleSubmit(onSubmit)} className="grid gap-4">
         {sessionEnded && !errors.root?.server ? (
-          <p
-            role="status"
-            className="rounded-md border border-border bg-surface px-3 py-2.5 text-base text-fg-muted"
-          >
+          <p role="status" className="rounded-lg bg-surface px-4 py-3 text-base text-fg-muted">
             {t("Your session ended. Sign in again to continue.")}
           </p>
         ) : null}
@@ -93,7 +90,7 @@ export function LoginForm() {
           {t("Sign in")}
         </Button>
       </form>
-      <p className="mt-8 text-base text-fg-muted">
+      <p className="mt-5 text-base text-fg-muted">
         {t("New to DataMind?")}{" "}
         <Link href="/register" className="link-grow font-medium text-primary">
           {t("Create an account")}

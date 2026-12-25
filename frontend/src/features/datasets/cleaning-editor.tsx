@@ -57,10 +57,7 @@ export function CleaningEditor({ datasetId, versions, nextNumber, onClose }: Cle
   const base = useDatasetVersion(datasetId, baseNumber);
 
   return (
-    <section
-      aria-labelledby="cleaning-heading"
-      className="grid gap-5 rounded-xl border border-border bg-surface p-5"
-    >
+    <section aria-labelledby="cleaning-heading" className="grid gap-5 rounded-xl bg-surface p-5">
       <div className="grid gap-1">
         <h3 id="cleaning-heading" className="font-semibold text-fg">
           {t("Clean data into version")} {nextNumber}

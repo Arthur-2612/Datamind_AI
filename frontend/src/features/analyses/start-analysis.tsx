@@ -62,7 +62,7 @@ function TypePicker({
           <label
             key={value}
             className={cn(
-              "spotlight flex lift cursor-pointer items-start gap-3 rounded-md border px-4 py-3",
+              "flex cursor-pointer items-start gap-3 rounded-lg border-2 py-3.5 pr-5 pl-4 transition-colors",
               selected === value
                 ? "border-primary bg-primary-subtle"
                 : "border-border hover:border-border-strong",
@@ -133,7 +133,7 @@ export function StartAnalysis({
   }
 
   return (
-    <form onSubmit={submit} className="grid gap-5 rounded-xl border border-border bg-surface p-5">
+    <form onSubmit={submit} className="grid gap-5 rounded-xl bg-surface p-5">
       <TypePicker value={type} onChange={setType} />
 
       {versions.length > 1 ? (
