@@ -37,7 +37,7 @@ export function ModelComparison({ models }: { models: readonly Model[] }) {
           )}
         </p>
       ) : null}
-      <div className="overflow-x-auto rounded-xl border border-border bg-surface">
+      <div className="overflow-x-auto rounded-xl bg-surface">
         <Table>
           <TableHeader>
             <TableRow className="hover:bg-transparent">

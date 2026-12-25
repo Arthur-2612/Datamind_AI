@@ -5,26 +5,25 @@ import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/cn";
 
 export const buttonVariants = cva(
-  "inline-flex shrink-0 items-center justify-center gap-2 rounded-md font-medium whitespace-nowrap transition-[color,background-color,border-color,box-shadow,transform] duration-200 ease-standard select-none active:scale-[0.97] active:duration-100 disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0",
+  "inline-flex shrink-0 items-center justify-center gap-2 font-semibold whitespace-nowrap transition-[color,background-color,border-color,transform] duration-200 ease-standard select-none active:scale-[0.97] active:duration-100 disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0",
   {
     variants: {
       variant: {
-        // Um brilho fino no alto dá ao botão principal o ar de uma tecla física;
-        // ao passar o ponteiro, um reflexo atravessa o botão e ele ganha um halo.
-        primary:
-          "sheen bg-primary text-primary-fg shadow-[inset_0_1px_0_0_rgb(255_255_255/0.25)] hover:bg-primary-hover hover:shadow-[inset_0_1px_0_0_rgb(255_255_255/0.25),0_6px_20px_-6px_var(--primary)]",
+        // Ao passar o ponteiro, o lado reto solta quadradinhos, como o "D" do logo.
+        primary: "sheds-cells rounded-d bg-primary text-primary-fg hover:bg-primary-hover",
         secondary:
-          "border border-border-strong bg-surface text-fg hover:border-fg-faint hover:bg-surface-hover",
-        ghost: "text-fg-muted hover:bg-surface-hover hover:text-fg",
-        danger: "bg-danger text-primary-fg hover:bg-danger-hover",
+          "rounded-d border-2 border-border bg-surface text-fg hover:border-border-strong hover:bg-surface-hover",
+        ghost: "rounded-d text-fg-muted hover:bg-surface-hover hover:text-fg",
+        danger: "rounded-d bg-danger text-danger-fg hover:bg-danger-hover",
         link: "link-grow h-auto rounded-none px-0 text-primary active:scale-100",
       },
+      // --d é meia altura: o lado direito vira um semicírculo (rounded-d, globals.css).
       size: {
-        sm: "h-8 px-3 text-sm",
-        md: "h-9 px-4 text-base",
-        lg: "h-10 px-5 text-base",
-        icon: "size-9",
-        "icon-sm": "size-8",
+        sm: "h-9 pr-4 pl-3 text-sm [--d:18px]",
+        md: "h-11 pr-6 pl-4 text-base [--d:22px]",
+        lg: "h-13 pr-7 pl-5 text-md [--d:26px]",
+        icon: "size-10 [--d:20px]",
+        "icon-sm": "size-9 [--d:18px]",
       },
     },
     defaultVariants: { variant: "primary", size: "md" },

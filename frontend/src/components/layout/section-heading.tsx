@@ -18,13 +18,7 @@ export function SectionHeading({
   className?: string;
 }) {
   return (
-    <h2
-      id={id}
-      className={cn(
-        "flex items-center gap-3 type-display text-lg font-semibold text-fg",
-        className,
-      )}
-    >
+    <h2 id={id} className={cn("flex items-center gap-3 type-display text-lg text-fg", className)}>
       <Icon aria-hidden strokeWidth={1.75} className="size-5 shrink-0 text-primary" />
       {children}
     </h2>

@@ -53,7 +53,7 @@ export function PredictionResultView({ model, result }: { model: Model; result: 
   const value =
     typeof result.prediction === "number" ? fmt.formatNumber(result.prediction) : result.prediction;
   return (
-    <div role="status" className="grid gap-4 rounded-xl border border-border bg-surface px-5 py-4">
+    <div role="status" className="grid gap-4 rounded-xl bg-surface px-5 py-4">
       <div className="grid gap-0.5">
         <p className="text-sm text-fg-muted">
           {t("Predicted")} {model.target_column}

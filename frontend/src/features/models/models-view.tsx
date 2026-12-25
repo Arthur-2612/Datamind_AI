@@ -112,7 +112,7 @@ function ModelRow({
       <TableCell className="max-w-72">
         <Link
           href={`/models/${model.id}`}
-          className="block truncate link-grow font-medium text-fg hover:text-primary"
+          className="block link-grow truncate font-medium text-fg hover:text-primary"
         >
           {modelLabel(model)}
         </Link>

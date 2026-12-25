@@ -136,7 +136,7 @@ export function ProjectsView() {
         {projects.data.map((project) => (
           <li
             key={project.id}
-            className="group spotlight flex min-h-40 lift flex-col gap-4 rounded-xl border border-border bg-surface p-5 hover:border-border-strong has-[a:focus-visible]:ring-3 has-[a:focus-visible]:ring-focus/40"
+            className="group flex min-h-40 flex-col gap-4 rounded-xl bg-surface p-5 hover:border-border-strong has-[a:focus-visible]:ring-3 has-[a:focus-visible]:ring-focus/40"
           >
             <div className="flex items-start justify-between gap-3">
               <Folder
@@ -150,7 +150,7 @@ export function ProjectsView() {
               </div>
             </div>
             <div className="grid min-w-0 gap-1">
-              <h2 className="truncate type-display text-md font-semibold text-fg">
+              <h2 className="truncate type-display text-md text-fg">
                 {/* O cartão inteiro abre o projeto: o link se estende pelo cartão. */}
                 <Link
                   href={`/projects/${project.id}`}

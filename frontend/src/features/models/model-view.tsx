@@ -163,7 +163,7 @@ export function ModelView({ modelId }: { modelId: string }) {
 
       <div className="grid gap-10 lg:grid-cols-2">
         <Section title={t("Metrics")} icon={Gauge} id="model-metrics">
-          <dl className="grid overflow-hidden rounded-xl border border-border bg-surface">
+          <dl className="grid overflow-hidden rounded-xl bg-surface">
             {model.metrics.map((metric) => (
               <div
                 key={metric.name}
@@ -175,7 +175,7 @@ export function ModelView({ modelId }: { modelId: string }) {
                     {metric.higher_is_better ? t("Higher is better") : t("Lower is better")}
                   </span>
                 </dt>
-                <dd className="type-display text-md font-semibold text-fg tabular">
+                <dd className="type-display text-md text-fg tabular">
                   {fmt.formatNumber(metric.value)}
                 </dd>
               </div>

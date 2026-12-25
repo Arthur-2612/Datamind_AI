@@ -17,7 +17,7 @@ export function LanguageSwitcher({ className }: { className?: string }) {
       role="group"
       aria-label={t("Language")}
       className={cn(
-        "inline-flex h-8 items-center rounded-full border border-border bg-surface p-0.5 text-sm",
+        "inline-flex h-10 items-center rounded-d bg-surface p-1 text-sm text-fg [--d:20px]",
         className,
       )}
     >
@@ -31,8 +31,8 @@ export function LanguageSwitcher({ className }: { className?: string }) {
             aria-pressed={active}
             onClick={() => setLocale(option.locale)}
             className={cn(
-              "h-full rounded-full px-2.5 font-medium transition-colors duration-150",
-              active ? "bg-primary text-primary-fg" : "text-fg-muted hover:text-fg",
+              "h-full rounded-d pr-3 pl-2.5 font-medium transition-colors duration-150 [--d:16px]",
+              active ? "bg-fg text-bg" : "text-fg-muted hover:text-fg",
             )}
           >
             {/* O nome acessível começa pela sigla visível (WCAG 2.5.3) e diz o idioma por extenso. */}

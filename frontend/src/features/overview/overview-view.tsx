@@ -67,7 +67,7 @@ function Hero({ firstName }: { firstName?: string }) {
         <LogoMark className="absolute top-1/2 right-10 size-36 -translate-y-1/2 opacity-25 lg:right-16" />
       </div>
       <div className="relative grid gap-2">
-        <h1 className="type-display text-3xl font-bold text-fg">
+        <h1 className="type-display text-3xl text-fg">
           {firstName ? (
             <>
               {t("Welcome,")} <span className="text-primary">{firstName}</span>
@@ -99,7 +99,7 @@ function CounterCard({
   return (
     <Link
       href={href}
-      className="group spotlight flex lift items-center gap-5 rounded-xl border border-border bg-surface px-6 py-5 hover:border-border-strong"
+      className="group flex items-center gap-5 rounded-xl bg-surface px-6 py-5 hover:border-border-strong"
     >
       <Icon
         aria-hidden
@@ -111,7 +111,7 @@ function CounterCard({
       />
       <span className="grid gap-0.5">
         <span className="text-fg-muted">{label}</span>
-        <span className="type-display text-2xl font-bold text-fg tabular">{value}</span>
+        <span className="type-display text-2xl text-fg tabular">{value}</span>
       </span>
     </Link>
   );
@@ -128,7 +128,7 @@ function EmptyPanel({
   action?: React.ReactNode;
 }) {
   return (
-    <div className="spotlight flex flex-col items-start gap-5 rounded-xl border border-border bg-surface px-6 py-6 sm:flex-row sm:items-center sm:px-8">
+    <div className="flex flex-col items-start gap-5 rounded-xl bg-surface px-6 py-6 sm:flex-row sm:items-center sm:px-8">
       <span className="grid size-14 shrink-0 place-items-center rounded-xl bg-primary-subtle text-primary">
         <Icon aria-hidden strokeWidth={1.5} className="size-7" />
       </span>
@@ -150,7 +150,7 @@ function StatusRow({ label, children }: { label: string; children: React.ReactNo
 function WorkspaceStatus({ data }: { data: Capabilities }) {
   const { t, fmt } = useI18n();
   return (
-    <dl className="divide-y divide-border rounded-xl border border-border bg-surface">
+    <dl className="divide-y divide-border rounded-xl bg-surface">
       <StatusRow label={t("Analysis planning")}>
         {data.llm_configured ? (
           <Badge tone="success">{t("Language model connected")}</Badge>
@@ -229,7 +229,7 @@ function NoProjects() {
           </Button>
         }
       >
-        <h2 id="start-heading" className="type-display text-lg font-semibold text-fg">
+        <h2 id="start-heading" className="type-display text-lg text-fg">
           {t("No projects yet")}
         </h2>
         <p>

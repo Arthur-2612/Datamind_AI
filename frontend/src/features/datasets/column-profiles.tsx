@@ -157,7 +157,7 @@ export function ColumnProfiles({
 }) {
   const { t, fmt } = useI18n();
   return (
-    <ul className="divide-y divide-border rounded-xl border border-border bg-surface">
+    <ul className="divide-y divide-border rounded-xl bg-surface">
       {columns.map((column) => (
         <li
           key={column.name}

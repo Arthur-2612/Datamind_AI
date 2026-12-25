@@ -11,15 +11,17 @@ export function PageHeader({ title, description, actions, className }: PageHeade
   return (
     <div
       className={cn(
-        "flex flex-col gap-4 pb-2 sm:flex-row sm:items-end sm:justify-between",
+        "flex flex-col gap-5 pb-2 lg:flex-row lg:items-end lg:justify-between",
         className,
       )}
     >
-      <div className="grid gap-2">
-        <h1 className="type-display text-3xl font-bold text-fg">{title}</h1>
+      <div className="grid min-w-0 gap-2">
+        <h1 className="type-display text-2xl text-balance break-words text-fg md:text-3xl">
+          {title}
+        </h1>
         {description ? <p className="max-w-prose text-md text-fg-muted">{description}</p> : null}
       </div>
-      {actions ? <div className="flex shrink-0 items-center gap-2">{actions}</div> : null}
+      {actions ? <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div> : null}
     </div>
   );
 }

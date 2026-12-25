@@ -57,7 +57,7 @@ function Notice({ tone, children }: { tone: "info" | "danger"; children: React.R
       className={
         tone === "danger"
           ? "flex items-start gap-3 rounded-xl border border-danger/40 bg-danger-subtle px-5 py-4"
-          : "flex items-start gap-3 rounded-xl border border-border bg-surface-raised px-5 py-4"
+          : "flex items-start gap-3 rounded-xl bg-surface-raised px-5 py-4"
       }
     >
       <Icon
@@ -444,10 +444,7 @@ export function AnalysisView({ analysisId }: { analysisId: string }) {
       <AnalysisSummary analysis={data} />
 
       {tasks.length === 0 && active ? (
-        <div
-          role="status"
-          className="flex items-center gap-3 rounded-xl border border-border bg-surface px-5 py-4"
-        >
+        <div role="status" className="flex items-center gap-3 rounded-xl bg-surface px-5 py-4">
           <Spinner />
           <p className="text-fg">{t("Preparing the plan. This page updates by itself.")}</p>
         </div>

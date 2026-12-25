@@ -70,7 +70,7 @@ function QualityAlerts({ alerts }: { alerts: QualityAlert[] }) {
     );
   }
   return (
-    <ul className="divide-y divide-border rounded-xl border border-border bg-surface">
+    <ul className="divide-y divide-border rounded-xl bg-surface">
       {alerts.map((alert, i) => (
         <li key={i} className="flex items-start gap-3 px-4 py-3">
           <TriangleAlert aria-hidden className="mt-0.5 size-4 shrink-0 text-warning" />
@@ -92,10 +92,7 @@ function DatasetBody({ dataset }: { dataset: DatasetDetail }) {
 
   if (isPending(dataset)) {
     return (
-      <div
-        role="status"
-        className="flex items-center gap-3 rounded-xl border border-border bg-surface px-5 py-4"
-      >
+      <div role="status" className="flex items-center gap-3 rounded-xl bg-surface px-5 py-4">
         <Spinner />
         <p className="text-fg">
           {t("Reading the file and describing each column. This page updates by itself.")}
