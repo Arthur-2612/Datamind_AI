@@ -1,7 +1,5 @@
 "use client";
 
-import { Languages, MonitorSmartphone, UserRound, KeyRound, type LucideIcon } from "lucide-react";
-
 import { LanguageSwitcher } from "@/components/layout/language-switcher";
 import { PageHeader } from "@/components/layout/page-header";
 import { SectionHeading } from "@/components/layout/section-heading";
@@ -17,13 +15,11 @@ import { useI18n } from "@/i18n";
  */
 function Section({
   id,
-  icon,
   title,
   description,
   children,
 }: {
   id: string;
-  icon: LucideIcon;
   title: string;
   description: string;
   children: React.ReactNode;
@@ -34,7 +30,7 @@ function Section({
       className="grid gap-6 rounded-xl bg-surface p-6 lg:grid-cols-[minmax(14rem,20rem)_1fr] lg:gap-10"
     >
       <div className="grid content-start gap-1.5">
-        <SectionHeading id={id} icon={icon} className="text-md">
+        <SectionHeading id={id} className="text-md">
           {title}
         </SectionHeading>
         <p className="text-fg-muted">{description}</p>
@@ -59,7 +55,6 @@ export function SettingsView() {
       <PageHeader title={t("Settings")} />
       <Section
         id="profile-heading"
-        icon={UserRound}
         title={t("Profile")}
         description={t("How your name appears in DataMind.")}
       >
@@ -67,7 +62,6 @@ export function SettingsView() {
       </Section>
       <Section
         id="language-heading"
-        icon={Languages}
         title={t("Language")}
         description={t("The language of every screen, date and number in DataMind.")}
       >
@@ -75,7 +69,6 @@ export function SettingsView() {
       </Section>
       <Section
         id="password-heading"
-        icon={KeyRound}
         title={t("Password")}
         description={t("Use a password you do not use anywhere else.")}
       >
@@ -83,7 +76,6 @@ export function SettingsView() {
       </Section>
       <Section
         id="sessions-heading"
-        icon={MonitorSmartphone}
         title={t("Active sessions")}
         description={t("Devices signed in to your account. Sign out any you do not recognize.")}
       >

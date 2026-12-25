@@ -7,7 +7,7 @@
  * O resumo só chega aqui se o servidor conferiu cada número dele contra os
  * resultados; os destaques são os próprios fatos calculados pelo Python.
  */
-import { CircleAlert, FileText, ShieldCheck } from "lucide-react";
+import { CircleAlert, ShieldCheck } from "lucide-react";
 import { SectionHeading } from "@/components/layout/section-heading";
 
 import type { AnalysisDetail } from "./api";
@@ -25,9 +25,7 @@ export function ReportView({ report, model }: { report: Report; model: string | 
 
   return (
     <section aria-labelledby="report-heading" className="grid gap-5">
-      <SectionHeading id="report-heading" icon={FileText}>
-        {t("Report")}
-      </SectionHeading>
+      <SectionHeading id="report-heading">{t("Report")}</SectionHeading>
 
       {report.summary ? (
         <div className="grid gap-2 border-l-2 border-primary pl-5">

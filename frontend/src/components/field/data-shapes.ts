@@ -3,7 +3,7 @@
  * servidor (em quadradinhos, veja scale.ts) e devolve onde cada um fica.
  * Nenhuma delas inventa ou recalcula valores.
  */
-import { INK, type Cell, type Rect, type Shape, type ShapeSpace } from "./shape";
+import { type Cell, type Rect, type Shape, type ShapeSpace } from "./shape";
 
 /** Lado que um quadradinho tem num passo `pitch` da grade, com o vão entre eles. */
 const sideOf = (pitch: number) => pitch - (pitch > 5 ? 1.6 : 0.8);
@@ -23,33 +23,23 @@ export function toStacks(counts: readonly number[]): Stack[] {
 }
 
 /** O maior passo de grade em que todas as pilhas cabem na altura. */
-function fitPitch(stacks: readonly Stack[], columnWidth: number, height: number, gap: number) {
-  const tallest = Math.max(...stacks.map((s) => s.count), 1);
+function fitPitch(height: number, rowsAt: (pitch: number) => number): number {
   for (let pitch = 22; pitch > 2.2; pitch -= 0.2) {
-    const perRow = Math.max(1, Math.floor((columnWidth - gap) / pitch));
-    if (Math.ceil(tallest / perRow) * pitch <= height) return { pitch, perRow };
+    if (rowsAt(pitch) * pitch <= height) return pitch;
   }
-  return { pitch: 2.2, perRow: Math.max(1, Math.floor((columnWidth - gap) / 2.2)) };
+  return 2.2;
 }
 
-/** Células vazias: na cor do texto, fora da escala, na área marcada para elas. */
-function missingCells(count: number, area: Rect | undefined): Cell[] {
-  if (!area || count === 0) return [];
-  const pitch = 7;
-  const perRow = Math.max(1, Math.floor(area.width / pitch));
-  return Array.from({ length: count }, (_, k) => ({
-    x: area.x + ((k % perRow) + 0.5) * pitch,
-    y: area.y + (Math.floor(k / perRow) + 0.5) * pitch,
-    size: 5.4,
-    tone: INK.text,
-  }));
-}
+const tallest = (stacks: readonly Stack[], perRow: number) =>
+  Math.ceil(Math.max(...stacks.map((stack) => stack.count), 1) / perRow);
 
 /** Histograma: as pilhas sobem a partir da base. */
-export function histogramShape(space: ShapeSpace, stacks: readonly Stack[], missing = 0): Shape {
+export function histogramShape(space: ShapeSpace, stacks: readonly Stack[]): Shape {
   const columnWidth = space.width / Math.max(1, stacks.length);
-  const gap = Math.max(5, columnWidth * 0.05);
-  const { pitch, perRow } = fitPitch(stacks, columnWidth, space.height, gap);
+  const usable = columnWidth - Math.max(space.small ? 2 : 5, columnWidth * 0.05);
+  const across = (pitch: number) => Math.max(1, Math.floor(usable / pitch));
+  const pitch = fitPitch(space.height, (p) => tallest(stacks, across(p)));
+  const perRow = across(pitch);
   const cells: Cell[] = stacks.flatMap(({ count, tone }, column) => {
     const left = column * columnWidth + (columnWidth - perRow * pitch) / 2;
     return Array.from({ length: count }, (_, k) => {
@@ -63,35 +53,74 @@ export function histogramShape(space: ShapeSpace, stacks: readonly Stack[], miss
       };
     });
   });
-  return { cells: [...cells, ...missingCells(missing, space.areas["missing"])], sway: 0.32 };
+  return { cells, sway: 0.32 };
 }
 
 /**
- * Violino: as mesmas pilhas, espelhadas em volta do meio. A largura de cada
- * faixa é plana de propósito: o servidor manda a contagem da faixa, não a
- * posição de cada linha dentro dela, e o desenho não finge saber mais.
+ * Reparte `count` inteiros conforme os pesos, sem perder nem criar nenhum: cada
+ * parte recebe o piso da sua fatia, e o que sobra vai para as maiores frações.
  */
-export function violinShape(space: ShapeSpace, stacks: readonly Stack[], missing = 0): Shape {
-  const columnWidth = space.width / Math.max(1, stacks.length);
-  const gap = Math.max(3, columnWidth * 0.03);
-  const { pitch, perRow } = fitPitch(stacks, columnWidth, space.height * 0.92, gap);
+export function share(count: number, weights: readonly number[]): number[] {
+  const total = weights.reduce((sum, weight) => sum + weight, 0);
+  const exact = weights.map((w) => (total > 0 ? (w / total) * count : count / weights.length));
+  const parts = exact.map(Math.floor);
+  const left = count - parts.reduce((sum, part) => sum + part, 0);
+  exact
+    .map((value, i) => ({ i, rest: value - Math.floor(value) }))
+    .sort((a, b) => b.rest - a.rest)
+    .slice(0, left)
+    .forEach(({ i }) => parts[i]!++);
+  return parts;
+}
+
+/**
+ * Violino: as pilhas espelhadas em volta do meio, uma cor por faixa.
+ *
+ * Cada faixa tem exatamente a contagem que o servidor mandou. Com `smooth`, o
+ * contorno dentro dela é inclinado em direção às vizinhas, como em todo
+ * gráfico de violino; a tela avisa que esse contorno é suavizado.
+ */
+export function violinShape(space: ShapeSpace, stacks: readonly Stack[], smooth = true): Shape {
+  const bandWidth = space.width / Math.max(1, stacks.length);
+  const usable = bandWidth - (smooth ? 0 : Math.max(4, bandWidth * 0.06));
+
+  /** Quantos quadradinhos cada coluna fina de cada faixa recebe. */
+  const layout = (pitch: number) => {
+    const across = Math.max(1, Math.floor(usable / pitch));
+    return stacks.map(({ count, tone }, band) => {
+      // As células vazias não são vizinhas de nenhum valor: ficam retas.
+      const valued = smooth && tone <= 1;
+      const neighbour = (i: number) => {
+        const stack = stacks[i];
+        return stack && stack.tone <= 1 ? stack.count : 0;
+      };
+      const weights = Array.from({ length: across }, (_, k) => {
+        if (!valued) return 1;
+        const from = (k + 0.5) / across - 0.5;
+        const next = neighbour(band + (from < 0 ? -1 : 1));
+        return count + (next - count) * Math.abs(from);
+      });
+      return { tone, heights: share(count, weights) };
+    });
+  };
+
+  const pitch = fitPitch(space.height, (p) =>
+    Math.max(...layout(p).flatMap(({ heights }) => heights), 1),
+  );
   const middle = space.height / 2;
-  const cells: Cell[] = stacks.flatMap(({ count, tone }, column) => {
-    const left = column * columnWidth + (columnWidth - perRow * pitch) / 2;
-    return Array.from({ length: count }, (_, k) => {
-      const row = Math.floor(k / perRow);
-      // 0, 1, -1, 2, -2...: a pilha cresce para cima e para baixo ao mesmo tempo.
-      const offset = (row % 2 ? 1 : -1) * Math.ceil(row / 2);
-      return {
-        x: left + ((k % perRow) + 0.5) * pitch,
-        y: middle + offset * pitch,
+  const cells: Cell[] = layout(pitch).flatMap(({ tone, heights }, band) => {
+    const left = band * bandWidth + (bandWidth - heights.length * pitch) / 2;
+    return heights.flatMap((height, k) =>
+      Array.from({ length: height }, (_, row) => ({
+        x: left + (k + 0.5) * pitch,
+        y: middle + (row - (height - 1) / 2) * pitch,
         size: sideOf(pitch),
         tone,
-        delay: Math.abs(offset) * 9,
-      };
-    });
+        delay: Math.abs(row - height / 2) * 9,
+      })),
+    );
   });
-  return { cells: [...cells, ...missingCells(missing, space.areas["missing"])], sway: 0.32 };
+  return { cells, sway: 0.32 };
 }
 
 /** Preenche uma área em linhas, da base para cima. Devolve os lugares e o passo usado. */

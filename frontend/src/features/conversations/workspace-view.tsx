@@ -11,7 +11,7 @@
  * Quando a pessoa ainda não escolheu nada, usamos um padrão razoável: a
  * conversa mais recente, o dataset da última mensagem e a última análise.
  */
-import { ArrowLeft, Database, MessageSquarePlus, MessagesSquare, Workflow } from "lucide-react";
+import { ArrowLeft, Database, MessageSquarePlus, MessagesSquare } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
@@ -367,13 +367,13 @@ function Workspace({ projectId, datasets }: { projectId: string; datasets: Datas
       </section>
       <div className="sticky top-6 grid max-h-[calc(100dvh-3rem)] gap-8 overflow-y-auto border-l border-border pl-8">
         <section aria-labelledby="execution-heading" className="grid gap-3">
-          <SectionHeading id="execution-heading" icon={Workflow} className="text-md">
+          <SectionHeading id="execution-heading" className="text-md">
             {t("Execution")}
           </SectionHeading>
           {execution}
         </section>
         <section aria-labelledby="dataset-heading" className="grid gap-3">
-          <SectionHeading id="dataset-heading" icon={Database} className="text-md">
+          <SectionHeading id="dataset-heading" className="text-md">
             {t("Dataset")}
           </SectionHeading>
           {context}

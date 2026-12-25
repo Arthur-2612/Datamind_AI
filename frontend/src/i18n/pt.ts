@@ -21,7 +21,9 @@ export const pt = {
     ". As outras colunas ficam no resultado e o modelo as ignora.",
   "1 {problem} model selected. Pick at least one more.":
     "1 modelo de {problem} selecionado. Escolha pelo menos mais um.",
+  "25% are below": "25% ficam abaixo de",
   "25th percentile": "Percentil 25",
+  "75% are below": "75% ficam abaixo de",
   "75th percentile": "Percentil 75",
   "A CSV file with a header row and these columns:":
     "Um arquivo CSV com linha de cabeçalho e estas colunas:",
@@ -96,6 +98,7 @@ export const pt = {
     "Confere a estrutura e a qualidade dos dados antes de qualquer outra coisa.",
   Choose: "Escolher",
   "Choose CSV": "Escolher CSV",
+  "Choose a column and they stack again.": "Escolha uma coluna e elas se empilham de novo.",
   "Choose a column.": "Escolha uma coluna.",
   "Choose a new password": "Escolha uma nova senha",
   "Choose a password different from the current one.": "Escolha uma senha diferente da atual.",
@@ -122,6 +125,7 @@ export const pt = {
   "Column {column} no longer exists at this step.":
     "A coluna {column} não existe mais neste passo.",
   Columns: "Colunas",
+  "Columns of {file}": "Colunas de {file}",
   "Columns to remove": "Colunas a remover",
   "Columns used": "Colunas usadas",
   Compare: "Comparar",
@@ -179,6 +183,10 @@ export const pt = {
   "Each message runs an analysis. Its results come back here, computed by Python and checked before they are shown.":
     "Cada mensagem roda uma análise. Os resultados voltam aqui, calculados em Python e conferidos antes de aparecer.",
   "Each project keeps its own datasets.": "Cada projeto guarda os próprios datasets.",
+  "Each square is one row of {file}.": "Cada quadradinho é uma linha de {file}.",
+  "Each square is one row.": "Cada quadradinho é uma linha.",
+  "Each square is {n} rows of {file}.": "Cada quadradinho são {n} linhas de {file}.",
+  "Each square is {n} rows.": "Cada quadradinho são {n} linhas.",
   "Each training keeps its recommended model here, with a new version every time. Open one to make predictions.":
     "Cada treino guarda aqui o modelo recomendado, com uma versão nova a cada vez. Abra um para fazer previsões.",
   Earliest: "Mais antigo",
@@ -295,6 +303,7 @@ export const pt = {
   Models: "Modelos",
   "Models that predict a column you choose, or groups of similar rows when you choose none.":
     "Modelos que preveem uma coluna escolhida por você, ou grupos de linhas parecidas quando você não escolhe nenhuma.",
+  "Most frequent values of {column}": "Valores mais frequentes de {column}",
   Name: "Nome",
   "Neither analysis has computed results to compare yet.":
     "Nenhuma das análises tem resultados calculados para comparar ainda.",
@@ -343,6 +352,7 @@ export const pt = {
   "No steps yet. Choose what to do first and add it.":
     "Nenhum passo ainda. Escolha o que fazer primeiro e adicione.",
   "No versions yet": "Nenhuma versão ainda",
+  "None of the {n} columns looks normal": "Nenhuma das {n} colunas parece normal",
   "None: find groups": "Nenhuma: encontrar grupos",
   "Not configured on this server": "Não configurado neste servidor",
   "Not in this report": "Não está neste relatório",
@@ -351,6 +361,7 @@ export const pt = {
   "Only dates like 2026-01-31 convert; others become empty.":
     "Só datas como 2026-01-31 são convertidas; as outras ficam vazias.",
   "Open analysis": "Abrir análise",
+  "Open dataset": "Abrir dataset",
   "Open full analysis": "Abrir análise completa",
   "Open report": "Abrir relatório",
   "Open the dataset profile": "Abrir o perfil do dataset",
@@ -386,6 +397,8 @@ export const pt = {
   "Predict file": "Prever arquivo",
   "Predict one row": "Prever uma linha",
   Predicted: "Previsto",
+  "Predicts {target} and is right {score} of the time": "Prevê {target} e acerta {score} das vezes",
+  "Predicts {target} with an R² of {score}": "Prevê {target} com R² de {score}",
   "Preparing the plan. This page updates by itself.":
     "Preparando o plano. Esta página se atualiza sozinha.",
   "Preparing the plan…": "Preparando o plano…",
@@ -441,6 +454,7 @@ export const pt = {
   "Results by step": "Resultados por passo",
   "Review cleaning": "Revisar limpeza",
   Rows: "Linhas",
+  "Rows in each range of {column}": "Linhas em cada faixa de {column}",
   "Rows with unusual values, how severe they are and which columns explain them.":
     "Linhas com valores incomuns, quão graves elas são e quais colunas as explicam.",
   "Rows × columns": "Linhas × colunas",
@@ -479,6 +493,7 @@ export const pt = {
   "Skip to content": "Pular para o conteúdo",
   Skipped: "Pulado",
   "Something unexpected happened.": "Algo inesperado aconteceu.",
+  "Stack by": "Empilhar por",
   "Start from": "Começar de",
   Started: "Início",
   "Started at": "Começou às",
@@ -492,6 +507,7 @@ export const pt = {
   Steps: "Passos",
   "Steps run": "Passos rodados",
   "Steps without results": "Passos sem resultado",
+  "Strongest pair: {pair} ({value})": "Par mais forte: {pair} ({value})",
   "Success rate": "Taxa de sucesso",
   "Switch to dark theme": "Mudar para o tema escuro",
   "Switch to light theme": "Mudar para o tema claro",
@@ -520,6 +536,8 @@ export const pt = {
   "The cleaning was not saved": "A limpeza não foi salva",
   "The conversation could not be created. Try again.":
     "Não foi possível criar a conversa. Tente de novo.",
+  "The count in each range is exact; the outline between them is smoothed.":
+    "A contagem de cada faixa é exata; o contorno entre elas é suavizado.",
   "The dataset could not be deleted": "Não foi possível excluir o dataset",
   "The dataset will no longer be available in this project.":
     "O dataset não estará mais disponível neste projeto.",
@@ -615,7 +633,8 @@ export const pt = {
   "Version {number} has {rows}.": "A versão {number} tem {rows}.",
   Versions: "Versões",
   Waiting: "Aguardando",
-  "Welcome,": "Olá,",
+  "Welcome, {name}": "Olá, {name}",
+  "Welcome, {name}. These are your {rows} rows.": "Olá, {name}. Estas são as suas {rows} linhas.",
   "What each specialist has run in your analyses. Durations come from the recorded start and end of every step.":
     "O que cada especialista rodou nas suas análises. As durações vêm do início e do fim registrados de cada passo.",
   "What should DataMind look at?": "O que o DataMind deve olhar?",
@@ -637,16 +656,21 @@ export const pt = {
     "Sua sessão terminou. Entre de novo para continuar.",
   "Your workspace at a glance.": "Seu espaço de trabalho num relance.",
   and: "e",
+  "and 1 other value": "e mais 1 valor",
   "and the numbers appear here.": "e os números aparecem aqui.",
+  "and {n} other values": "e mais {n} valores",
   columns: "colunas",
   dataset: "dataset",
   date: "data",
   distinct: "distintos",
   done: "concluído",
+  empty: "vazias",
   "empty (": "vazias (",
   "every value converted": "todos os valores convertidos",
   "failed,": "falharam,",
   false: "falso",
+  "filled in": "preenchidas",
+  "half are below": "metade fica abaixo de",
   "last active {value}": "ativa {value}",
   "most recent. Pick a project to find older models.":
     "mais recentes. Escolha um projeto para achar modelos mais antigos.",
@@ -659,6 +683,7 @@ export const pt = {
   "of the data, started": "dos dados, começou",
   once: "uma vez",
   other: "outro",
+  others: "outros",
   "per file, up to": "por arquivo, até",
   "points.": "pontos.",
   "rows and": "linhas e",
@@ -696,11 +721,18 @@ export const pt = {
   "{count} values could not be converted and became empty":
     "{count} valores não puderam ser convertidos e ficaram vazios",
   "{done} of {tasks} steps finished.": "{done} de {tasks} passos concluídos.",
+  "{empty} empty cells and {repeated} repeated rows":
+    "{empty} células vazias e {repeated} linhas repetidas",
+  "{from} to {to}": "{from} a {to}",
   "{input} input and {output} output tokens": "{input} tokens de entrada e {output} de saída",
   "{name} is empty.": "{name} está vazio.",
   "{name} is not a supported file. Use {formats}.":
     "{name} não é um arquivo aceito. Use {formats}.",
   "{name} is {size}; the limit is {limit}.": "{name} tem {size}; o limite é {limit}.",
+  "{normal} of {n} columns look normal": "{normal} de {n} colunas parecem normais",
+  "{n} empty": "{n} vazias",
+  "{n} groups of similar rows": "{n} grupos de linhas parecidas",
+  "{n} unusual rows by {method}": "{n} linhas incomuns pelo {method}",
   "{value} will need to sign in again.": "{value} precisará entrar de novo.",
   Language: "Idioma",
   English: "Inglês",

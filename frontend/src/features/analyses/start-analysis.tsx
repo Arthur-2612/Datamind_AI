@@ -62,7 +62,7 @@ function TypePicker({
           <label
             key={value}
             className={cn(
-              "flex cursor-pointer items-start gap-3 rounded-md border px-4 py-3",
+              "flex cursor-pointer items-start gap-3 rounded-lg border-2 py-3.5 pr-5 pl-4 transition-colors",
               selected === value
                 ? "border-primary bg-primary-subtle"
                 : "border-border hover:border-border-strong",

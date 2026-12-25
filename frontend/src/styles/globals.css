@@ -107,6 +107,14 @@
     border-color: var(--border);
   }
 
+  /*
+   * Um filho de grade nunca empurra a página para o lado: ele encolhe até a
+   * coluna, e o que for largo (tabela, faixa de cartões) rola dentro dele.
+   */
+  .grid > * {
+    min-width: 0;
+  }
+
   @media (prefers-reduced-motion: reduce) {
     *,
     *::before,

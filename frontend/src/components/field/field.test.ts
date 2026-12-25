@@ -5,6 +5,7 @@ import {
   restShape,
   rowsShape,
   scatterShape,
+  share,
   toStacks,
   violinShape,
 } from "./data-shapes";
@@ -79,12 +80,19 @@ describe("histogramShape and violinShape", () => {
     expect(cells.map((cell) => cell.tone)).toEqual([0, 0.5, 1]);
   });
 
-  it("puts missing values in their own area, in the text color", () => {
-    const missing = { x: 1100, y: 0, width: 80, height: 60 };
-    const { cells } = histogramShape(space({ areas: { missing } }), toStacks([5]), 9);
-    const apart = cells.filter((cell) => cell.tone === INK.text);
-    expect(apart).toHaveLength(9);
-    expectInside(apart, missing);
+  it("shows a violin's bands with their exact counts, only the outline is smoothed", () => {
+    const { cells } = violinShape(space(), toStacks(counts));
+    const perBand = [0, 0.25, 0.5, 0.75, 1].map((t) => cells.filter((c) => c.tone === t).length);
+    expect(perBand).toEqual(counts);
+  });
+});
+
+describe("share", () => {
+  it("splits a count by weight without losing or creating any", () => {
+    expect(share(10, [1, 1, 1])).toEqual([4, 3, 3]);
+    expect(share(7, [3, 1])).toEqual([5, 2]);
+    expect(share(0, [1, 2])).toEqual([0, 0]);
+    expect(share(5, [0, 0])).toEqual([3, 2]);
   });
 });
 

@@ -4,7 +4,7 @@
  * Histórico (ADR-0017, item 8): todas as análises da pessoa, com filtros, e a
  * comparação de duas delas lado a lado pelos destaques do relatório.
  */
-import { Columns2, History, X } from "lucide-react";
+import { History, X } from "lucide-react";
 import Link from "next/link";
 import { useRef, useState } from "react";
 
@@ -283,9 +283,7 @@ export function HistoryView() {
       {selected.length === 2 ? (
         <section ref={comparison} aria-labelledby="comparison-heading" className="grid gap-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <SectionHeading id="comparison-heading" icon={Columns2}>
-              {t("Comparison")}
-            </SectionHeading>
+            <SectionHeading id="comparison-heading">{t("Comparison")}</SectionHeading>
             <Button variant="secondary" size="sm" onClick={() => setSelected([])}>
               <X aria-hidden />
               {t("Clear comparison")}
