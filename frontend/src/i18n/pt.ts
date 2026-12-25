@@ -53,8 +53,6 @@ export const pt = {
   "All types": "Todos os tipos",
   "Already have an account?": "Já tem uma conta?",
   Analyses: "Análises",
-  "Analyses start from a dataset. Open a dataset that is ready and choose Run analysis.":
-    "Análises começam de um dataset. Abra um dataset pronto e escolha Rodar análise.",
   "Analyses you run on your datasets are listed here.":
     "As análises que você roda nos seus datasets aparecem aqui.",
   Analysis: "Análise",
@@ -260,7 +258,6 @@ export const pt = {
   "Keep the question under {QUESTION_MAX_LENGTH} characters.":
     "A pergunta deve ter menos de {QUESTION_MAX_LENGTH} caracteres.",
   "Language model connected": "Modelo de linguagem conectado",
-  "Last run": "Última execução",
   Latest: "Mais recente",
   "Leave empty": "Deixar vazio",
   "Lines connect each step to the steps it depends on. A step runs only after they succeed.":
@@ -275,7 +272,6 @@ export const pt = {
   "Loading conversations": "Carregando conversas",
   "Loading dataset": "Carregando dataset",
   "Loading datasets": "Carregando datasets",
-  "Loading history": "Carregando histórico",
   "Loading messages": "Carregando mensagens",
   "Loading model": "Carregando modelo",
   "Loading models": "Carregando modelos",
@@ -301,9 +297,7 @@ export const pt = {
   "Main metric": "Métrica principal",
   Maximum: "Máximo",
   Mean: "Média",
-  "Mean duration": "Duração média",
   Median: "Mediana",
-  "Median duration": "Duração mediana",
   Message: "Mensagem",
   Messages: "Mensagens",
   Metric: "Métrica",
@@ -333,7 +327,6 @@ export const pt = {
   "No analyses yet. Open a ready dataset and choose the kind of analysis to run.":
     "Nenhuma análise ainda. Abra um dataset pronto e escolha o tipo de análise.",
   "No analysis matches these filters": "Nenhuma análise com esses filtros",
-  "No analysis selected": "Nenhuma análise selecionada",
   "No dataset chosen": "Nenhum dataset escolhido",
   "No dataset is ready yet": "Nenhum dataset está pronto ainda",
   "No datasets in this project": "Nenhum dataset neste projeto",
@@ -486,7 +479,6 @@ export const pt = {
   "Save project": "Salvar projeto",
   "Score of each model": "Nota de cada modelo",
   Second: "Segunda",
-  Security: "Segurança",
   "Seen in training: {min} to {max}.": "Visto no treino: de {min} a {max}.",
   "Send a message and the steps of its analysis appear here as they run.":
     "Envie uma mensagem e os passos da análise aparecem aqui enquanto rodam.",
@@ -526,18 +518,14 @@ export const pt = {
   Step: "Passo",
   Steps: "Passos",
   "Steps of the analysis": "Passos da análise",
-  "Steps run": "Passos rodados",
   "Steps without results": "Passos sem resultado",
   "Strongest pair: {pair} ({value})": "Par mais forte: {pair} ({value})",
-  "Success rate": "Taxa de sucesso",
   "Switch to dark theme": "Mudar para o tema escuro",
   "Switch to light theme": "Mudar para o tema claro",
   "Tests whether differences and relationships are real, with effect sizes.":
     "Testa se diferenças e relações são reais, com tamanhos de efeito.",
   Text: "Texto",
   "Text columns": "Colunas de texto",
-  "The 50 most recent analyses of your datasets.":
-    "As 50 análises mais recentes dos seus datasets.",
   "The AI planner picks the steps that answer it. All numbers are computed by Python.":
     "O planejador de IA escolhe os passos que a respondem. Todos os números são calculados em Python.",
   "The AI planner picks the steps that answer it. All numbers are still computed by Python.":
@@ -663,8 +651,6 @@ export const pt = {
   Waiting: "Aguardando",
   "Welcome, {name}": "Olá, {name}",
   "Welcome, {name}. These are your {rows} rows.": "Olá, {name}. Estas são as suas {rows} linhas.",
-  "What each specialist has run in your analyses. Durations come from the recorded start and end of every step.":
-    "O que cada especialista rodou nas suas análises. As durações vêm do início e do fim registrados de cada passo.",
   "What should DataMind look at?": "O que o DataMind deve olhar?",
   "What weighs most in the prediction": "O que mais pesa na previsão",
   "Whether groups differ and columns are related, with p-values and effect sizes.":
