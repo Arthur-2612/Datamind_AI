@@ -5,10 +5,8 @@
  * escolhida no chat, atualizados ao vivo pelos eventos (SSE) e, se eles
  * falharem, por polling.
  */
-import { Workflow } from "lucide-react";
 import Link from "next/link";
 
-import { EmptyState } from "@/components/states/empty-state";
 import { ErrorState } from "@/components/states/error-state";
 import { LoadingState } from "@/components/states/loading-state";
 import { isActive, useAnalysis } from "@/features/analyses/api";
@@ -81,11 +79,9 @@ export function ExecutionPane({ analysisId }: { analysisId: string | null }) {
   const { t } = useI18n();
   if (!analysisId) {
     return (
-      <EmptyState
-        icon={Workflow}
-        title={t("No analysis selected")}
-        description={t("Send a message and the steps of its analysis appear here as they run.")}
-      />
+      <p className="text-fg-muted">
+        {t("Send a message and the steps of its analysis appear here as they run.")}
+      </p>
     );
   }
   // key: trocar de análise recomeça o componente (e a conexão de eventos).

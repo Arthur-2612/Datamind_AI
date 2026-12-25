@@ -4,10 +4,10 @@
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 @theme inline {
-  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
-  /* Títulos e números em destaque: uma grotesca com personalidade. */
-  --font-display: "Bricolage Grotesque Variable", var(--font-geist-sans), ui-sans-serif, sans-serif;
+  --font-sans: "Onest Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "Cascadia Mono", Consolas, monospace;
+  /* Títulos e números em destaque: larga e arredondada, como o "D" do logo. */
+  --font-display: "Unbounded Variable", "Onest Variable", ui-sans-serif, sans-serif;
 
   --color-bg: var(--bg);
   --color-bg-subtle: var(--bg-subtle);
@@ -29,40 +29,44 @@
   --color-warning-subtle: var(--warning-subtle);
   --color-danger: var(--danger);
   --color-danger-hover: var(--danger-hover);
+  --color-danger-fg: var(--danger-fg);
   --color-danger-subtle: var(--danger-subtle);
   --color-focus: var(--focus-ring);
   --color-overlay: var(--overlay);
-  --color-grid-line: var(--grid-line);
 
   --shadow-popover: var(--shadow-popover);
 }
 
 @theme {
-  /* Type scale (px): 12, 13, 14 (body), 16, 20, 24, 30, 44, 60 */
-  --text-xs: 0.75rem;
-  --text-xs--line-height: 1rem;
-  --text-sm: 0.8125rem;
+  /* Type scale (px): 13, 14, 15 (body), 17, 19, 23, 27, 38, 52 */
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.125rem;
+  --text-sm: 0.875rem;
   --text-sm--line-height: 1.25rem;
-  --text-base: 0.875rem;
-  --text-base--line-height: 1.375rem;
-  --text-md: 1rem;
-  --text-md--line-height: 1.5rem;
-  --text-lg: 1.25rem;
-  --text-lg--line-height: 1.75rem;
-  --text-xl: 1.5rem;
-  --text-xl--line-height: 2rem;
-  --text-2xl: 1.875rem;
-  --text-2xl--line-height: 2.25rem;
-  --text-3xl: 2.75rem;
-  --text-3xl--line-height: 3rem;
-  --text-4xl: 3.75rem;
-  --text-4xl--line-height: 3.875rem;
+  --text-base: 0.9375rem;
+  --text-base--line-height: 1.4375rem;
+  --text-md: 1.0625rem;
+  --text-md--line-height: 1.5625rem;
+  --text-lg: 1.1875rem;
+  --text-lg--line-height: 1.5625rem;
+  --text-xl: 1.4375rem;
+  --text-xl--line-height: 1.875rem;
+  --text-2xl: 1.6875rem;
+  --text-2xl--line-height: 2.0625rem;
+  --text-3xl: 2.375rem;
+  --text-3xl--line-height: 2.75rem;
+  --text-4xl: 3.25rem;
+  --text-4xl--line-height: 3.5rem;
 
-  --radius-sm: 4px;
-  --radius-md: 6px;
-  --radius-lg: 8px;
-  /* Painéis (tabelas, cartões) são um degrau mais redondos que os controles. */
-  --radius-xl: 12px;
+  /*
+   * A forma do "D": reta à esquerda, redonda à direita. Os painéis (rounded-xl)
+   * e as caixas menores (rounded-lg) já nascem assim; botões e campos usam
+   * rounded-d, que acompanha a altura de cada um.
+   */
+  --radius-sm: 3px;
+  --radius-md: 4px;
+  --radius-lg: 4px 16px 16px 4px;
+  --radius-xl: 4px 28px 28px 4px;
 
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
   /* Sai rápido e pousa devagar: entradas e deslizes. */
@@ -75,6 +79,8 @@
   html {
     background: var(--bg);
     color: var(--text);
+    /* O item em foco nunca fica atrás do cabeçalho nem do menu de baixo (WCAG 2.4.11). */
+    scroll-padding: 6rem 0 10rem;
   }
 
   body {
@@ -83,19 +89,30 @@
     line-height: var(--text-base--line-height);
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
+    /* Telas que ocupam a largura toda não criam rolagem para o lado. */
+    overflow-x: clip;
   }
 
   ::selection {
-    background: var(--primary-subtle);
+    background: var(--primary);
+    color: var(--primary-fg);
   }
 
   :focus-visible {
-    outline: 2px solid var(--focus-ring);
+    outline: 3px solid var(--focus-ring);
     outline-offset: 2px;
   }
 
   * {
     border-color: var(--border);
+  }
+
+  /*
+   * Um filho de grade nunca empurra a página para o lado: ele encolhe até a
+   * coluna, e o que for largo (tabela, faixa de cartões) rola dentro dele.
+   */
+  .grid > * {
+    min-width: 0;
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -112,170 +129,86 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Títulos e números de medida. O eixo "opsz" ajusta o desenho ao tamanho. */
+/* Títulos e números de medida. */
 @utility type-display {
   font-family: var(--font-display);
-  font-optical-sizing: auto;
-  letter-spacing: -0.02em;
-}
-
-/* Papel milimetrado: uma linha fina a cada 24px. */
-@utility graph-paper {
-  background-image:
-    linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
-    linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
-  background-size: 24px 24px;
+  font-weight: 500;
+  letter-spacing: -0.025em;
 }
 
 /*
- * ---------------------------------------------------------------------------
- * Movimento e interação
- *
- * Tudo aqui é CSS do próprio navegador, sem biblioteca. Quem pede "reduzir
- * movimento" no sistema recebe a versão parada (regra no fim deste bloco e a
- * regra geral em @layer base).
- * ---------------------------------------------------------------------------
+ * O "D" num controle: --d é o raio da direita, igual a meia altura. O valor é
+ * exato porque um raio maior que a metade faria o navegador encolher os
+ * quatro cantos juntos, e o lado esquerdo perderia a quina.
  */
+@utility rounded-d {
+  border-radius: 4px var(--d, 22px) var(--d, 22px) 4px;
+}
 
 /*
- * Holofote: um brilho suave segue o ponteiro dentro do cartão e acende a borda
- * mais perto dele. A posição chega pelas variáveis --spot-x e --spot-y, que o
- * SpotlightTracker (components/layout/spotlight-tracker.tsx) atualiza.
+ * Sublinhado dos links de texto. Está sempre lá (o link não depende só da cor
+ * para ser reconhecido) e engrossa ao passar o ponteiro.
  */
-@utility spotlight {
+@utility link-grow {
+  /* O traço acompanha o texto mesmo quando o link é um bloco. */
+  width: fit-content;
+  max-width: 100%;
+  background-image: linear-gradient(currentColor, currentColor);
+  background-repeat: no-repeat;
+  background-position: 0 100%;
+  background-size: 100% 1px;
+  transition: background-size 250ms var(--ease-out-expo);
+
+  &:hover,
+  &:focus-visible {
+    background-size: 100% 3px;
+  }
+}
+
+/*
+ * Ao passar o ponteiro num botão principal, a borda reta se desfaz em
+ * quadradinhos, como o lado esquerdo do "D". Os três quadradinhos são
+ * gradientes de uma cor só; ficam fora do botão e não mexem no layout.
+ */
+@utility sheds-cells {
   position: relative;
-  isolation: isolate;
 
-  &::before,
-  &::after {
+  &::before {
     content: "";
     position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    pointer-events: none;
+    right: calc(100% + 2px);
+    top: 50%;
+    width: 17px;
+    height: 26px;
+    translate: 9px -50%;
     opacity: 0;
-    transition: opacity 300ms var(--ease-standard);
+    pointer-events: none;
+    background:
+      linear-gradient(var(--primary) 0 0) 100% 0 / 6px 6px no-repeat,
+      linear-gradient(var(--primary) 0 0) 1px 9px / 5px 5px no-repeat,
+      linear-gradient(var(--primary) 0 0) 100% 100% / 5px 5px no-repeat;
+    transition:
+      translate 350ms var(--ease-spring),
+      opacity 150ms var(--ease-standard);
   }
 
-  /* O brilho no fundo, atrás do conteúdo. */
-  &::before {
-    z-index: -1;
-    background: radial-gradient(
-      420px circle at var(--spot-x, 50%) var(--spot-y, 50%),
-      color-mix(in oklab, var(--primary) 12%, transparent),
-      transparent 60%
-    );
-  }
-
-  /* A borda acesa: o mesmo brilho, recortado para aparecer só na linha da borda. */
-  &::after {
-    padding: 1px;
-    background: radial-gradient(
-      260px circle at var(--spot-x, 50%) var(--spot-y, 50%),
-      color-mix(in oklab, var(--primary) 70%, transparent),
-      transparent 70%
-    );
-    mask:
-      linear-gradient(#000 0 0) content-box exclude,
-      linear-gradient(#000 0 0);
-  }
-
-  &:hover::before,
-  &:hover::after,
-  &:focus-within::after {
+  &:hover::before {
+    translate: 0 -50%;
     opacity: 1;
   }
 }
 
-/* Cartão que sobe um pouco e ganha sombra ao passar o ponteiro. */
-@utility lift {
-  transition:
-    transform 400ms var(--ease-out-expo),
-    box-shadow 400ms var(--ease-out-expo),
-    border-color 200ms var(--ease-standard),
-    background-color 200ms var(--ease-standard);
-
-  &:hover {
-    transform: translateY(-3px);
-    box-shadow: 0 18px 40px -18px color-mix(in oklab, var(--primary) 45%, transparent);
-  }
-
-  &:active {
-    transform: translateY(-1px);
-    transition-duration: 120ms;
-  }
+/* Recorta uma barra em quadradinhos do tamanho dos do fundo, com o mesmo vão. */
+@utility cell-row {
+  mask-image:
+    repeating-linear-gradient(90deg, #000 0 5px, transparent 5px 6.5px),
+    repeating-linear-gradient(#000 0 5px, transparent 5px 6.5px);
+  mask-composite: intersect;
 }
 
-/* Reflexo de luz que atravessa o botão principal ao passar o ponteiro. */
-@utility sheen {
-  position: relative;
-  overflow: hidden;
-
-  &::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    background: linear-gradient(
-      105deg,
-      transparent 35%,
-      rgb(255 255 255 / 0.35) 50%,
-      transparent 65%
-    );
-    transform: translateX(-120%);
-  }
-
-  &:hover::after {
-    transform: translateX(120%);
-    transition: transform 700ms var(--ease-out-expo);
-  }
-}
-
-/* Sublinhado que cresce da esquerda para a direita nos links de texto. */
-@utility link-grow {
-  background-image: linear-gradient(currentColor, currentColor);
-  background-repeat: no-repeat;
-  background-position: 0 100%;
-  background-size: 0% 1px;
-  transition: background-size 350ms var(--ease-out-expo);
-
-  &:hover,
-  &:focus-visible {
-    background-size: 100% 1px;
-  }
-}
-
-/*
- * Entrada de cada página: o conteúdo sobe alguns pixels e aparece, em cascata
- * (cada bloco um pouco depois do anterior). É o único movimento orquestrado
- * do app; acontece uma vez a cada troca de página (app/(app)/template.tsx).
- * Os blocos são os filhos do elemento raiz de cada página ("> * > *").
- */
-.page-enter > * > * {
-  animation: page-enter 600ms var(--ease-out-expo) both;
-}
-
-.page-enter > * > *:nth-child(2) {
-  animation-delay: 60ms;
-}
-
-.page-enter > * > *:nth-child(3) {
-  animation-delay: 120ms;
-}
-
-.page-enter > * > *:nth-child(4) {
-  animation-delay: 180ms;
-}
-
-.page-enter > * > *:nth-child(n + 5) {
-  animation-delay: 240ms;
-}
-
-@keyframes page-enter {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
+/* Ocupa a largura da janela mesmo dentro da coluna central. */
+@utility bleed {
+  margin-inline: calc(50% - 50vw);
 }
 
 /*
@@ -299,24 +232,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .spotlight::before,
-  .spotlight::after {
-    display: none;
-  }
-
-  .lift:hover,
-  .lift:active {
-    transform: none;
-  }
-
-  .sheen::after {
-    display: none;
-  }
-
-  .page-enter > * > * {
-    animation: none;
-  }
-
   :where(a, button):hover .logo-mark rect {
     transform: none;
   }
@@ -339,79 +254,5 @@
   from {
     opacity: 0;
     transform: translateY(-4px) scale(0.96);
-  }
-}
-
-/*
- * O esquema dos agentes nas telas de entrada (pipeline-schematic.tsx): as
- * etapas aparecem, a linha de destaque percorre o caminho uma vez e acende cada
- * etapa ao passar. É o único movimento que acontece sem a pessoa pedir.
- */
-.pipeline-node {
-  animation: pipeline-node-in 0.5s var(--ease-standard) both;
-}
-
-.pipeline-trace {
-  stroke-dasharray: 1;
-  stroke-dashoffset: 1;
-  animation-name: pipeline-draw;
-  animation-timing-function: cubic-bezier(0.45, 0, 0.25, 1);
-  animation-fill-mode: forwards;
-}
-
-.pipeline-lit {
-  animation: pipeline-light 0.35s var(--ease-standard) forwards;
-}
-
-.pipeline-lit-text {
-  animation: pipeline-light-text 0.35s var(--ease-standard) forwards;
-}
-
-@keyframes pipeline-node-in {
-  from {
-    opacity: 0;
-    transform: translateY(4px);
-  }
-}
-
-@keyframes pipeline-draw {
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-
-@keyframes pipeline-light {
-  to {
-    stroke: var(--primary);
-    fill: var(--surface-raised);
-  }
-}
-
-@keyframes pipeline-light-text {
-  to {
-    fill: var(--text);
-  }
-}
-
-/* Sem movimento: o desenho aparece direto no estado final. */
-@media (prefers-reduced-motion: reduce) {
-  .pipeline-node {
-    animation: none;
-  }
-
-  .pipeline-trace {
-    animation: none;
-    stroke-dashoffset: 0;
-  }
-
-  .pipeline-lit {
-    animation: none;
-    stroke: var(--primary);
-    fill: var(--surface-raised);
-  }
-
-  .pipeline-lit-text {
-    animation: none;
-    fill: var(--text);
   }
 }

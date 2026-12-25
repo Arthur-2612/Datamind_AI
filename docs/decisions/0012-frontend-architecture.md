@@ -1,6 +1,6 @@
 # ADR-0012 — Arquitetura do frontend
 
-- **Status:** Aceita
+- **Status:** Aceita (o layout com menu lateral foi substituído pela [ADR-0023](0023-living-field-visual.md))
 - **Data:** 2026-12-19
 
 ## Contexto

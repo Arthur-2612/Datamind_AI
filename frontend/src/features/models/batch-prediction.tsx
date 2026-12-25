@@ -87,10 +87,7 @@ export function BatchPrediction({ model }: { model: Model }) {
           )}
         </div>
       ) : predict.data ? (
-        <div
-          role="status"
-          className="grid gap-3 rounded-xl border border-border bg-surface px-5 py-4"
-        >
+        <div role="status" className="grid gap-3 rounded-xl bg-surface px-5 py-4">
           <p className="text-fg">
             {t("Predicted")} {fmt.formatInteger(predict.data.rows)}{" "}
             {predict.data.rows === 1 ? "row" : "rows"}.

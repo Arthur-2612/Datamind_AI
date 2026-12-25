@@ -69,7 +69,7 @@ export function VersionsPanel({ datasetId }: { datasetId: string }) {
       )}
       <ol
         aria-label={t("Dataset versions")}
-        className="divide-y divide-border rounded-xl border border-border bg-surface"
+        className="divide-y divide-border rounded-xl bg-surface"
       >
         {items.map((version) => (
           <VersionItem key={version.id} version={version} current={version.id === current?.id} />

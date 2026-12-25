@@ -50,7 +50,7 @@ export function ThemeToggle() {
       size="icon"
       onClick={toggle}
       aria-label={next === "dark" ? t("Switch to dark theme") : t("Switch to light theme")}
-      className="[&_svg]:transition-transform [&_svg]:duration-500 [&_svg]:ease-[var(--ease-spring)] hover:[&_svg]:rotate-45"
+      className="bg-surface text-fg [&_svg]:transition-transform [&_svg]:duration-500 [&_svg]:ease-[var(--ease-spring)] hover:[&_svg]:rotate-45"
     >
       {theme === "dark" ? <Sun aria-hidden /> : <Moon aria-hidden />}
     </Button>

@@ -26,15 +26,12 @@ export function StatList({
   return (
     <dl className={cn("flex flex-wrap gap-y-4", className)}>
       {stats.map((stat) => (
-        <div
-          key={stat.label}
-          className="grid min-w-0 gap-1 border-l border-border pr-8 pl-4 first:border-l-0 first:pl-0"
-        >
+        <div key={stat.label} className="grid min-w-0 gap-1 pr-10">
           <dt className="text-sm text-fg-muted">{stat.label}</dt>
           <dd
             className={cn(
-              "type-display font-semibold break-words text-fg tabular",
-              size === "lg" ? "text-3xl" : "text-xl",
+              "type-display break-words text-fg tabular",
+              size === "lg" ? "text-2xl" : "text-lg",
             )}
           >
             {stat.href ? (

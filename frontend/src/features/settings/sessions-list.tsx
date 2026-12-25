@@ -46,7 +46,7 @@ export function SessionsList() {
 
   return (
     <>
-      <ul className="divide-y divide-border rounded-xl border border-border bg-surface">
+      <ul className="divide-y divide-border rounded-xl bg-surface">
         {ordered.map((session) => {
           const device = fmt.describeUserAgent(session.user_agent);
           const lastActive = session.last_used_at ?? session.created_at;

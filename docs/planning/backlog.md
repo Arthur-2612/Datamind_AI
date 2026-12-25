@@ -158,3 +158,15 @@ resultados ficam persistidos e consultáveis.
 | 8.2 | `docker-compose.prod.yml` com limites de CPU/memória e reinício. |
 | 8.3 | Documentação de operação: variáveis, backup/restore, atualização. |
 | 8.4 | Teste de fumaça da stack de produção no CI. |
+
+## Novo visual — o campo de dados vivo (ADR-0023)
+
+| # | Item |
+|---|---|
+| V.1 | Paleta viridis, fontes, forma do "D" e motor do campo. |
+| V.2 | Menu embaixo, cabeçalho e abertura com o logo. |
+| V.3 | Telas de entrada. |
+| V.4 | Visão geral e dataset desenhados com as linhas reais. |
+| V.5 | Análise ao vivo, resultado e agentes. |
+| V.6 | Projetos, modelos, relatórios, configurações e espaço de trabalho. |
+| V.7 | Documentos, guia de aprendizado e revisão em três tamanhos. |

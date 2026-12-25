@@ -7,7 +7,7 @@ import { isActive } from "@/components/layout/navigation";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { THEME_STORAGE_KEY } from "@/lib/theme";
 
-vi.mock("next/navigation", () => ({ usePathname: () => "/settings/sessions" }));
+vi.mock("next/navigation", () => ({ usePathname: () => "/projects/42" }));
 
 beforeEach(() => {
   localStorage.clear();
@@ -23,28 +23,29 @@ describe("isActive", () => {
 });
 
 describe("AppShell", () => {
-  it("marks the current section and links every section", () => {
+  it("links the seven sections and marks the current one", () => {
     render(<AppShell>content</AppShell>);
     const nav = screen.getByRole("navigation", { name: "Main" });
+    const links = within(nav).getAllByRole("link");
 
-    expect(within(nav).getByRole("link", { name: "Settings" })).toHaveAttribute(
-      "aria-current",
-      "page",
-    );
-    expect(within(nav).getByRole("link", { name: "Projects" })).toHaveAttribute(
-      "href",
-      "/projects",
-    );
-    expect(within(nav).getByRole("link", { name: "AI agents" })).toHaveAttribute("href", "/agents");
-    expect(within(nav).getByRole("link", { name: "Models" })).toHaveAttribute("href", "/models");
-    expect(within(nav).getByRole("link", { name: "Reports" })).toHaveAttribute("href", "/reports");
+    expect(links.map((link) => [link.textContent, link.getAttribute("href")])).toEqual([
+      ["Overview", "/overview"],
+      ["Projects", "/projects"],
+      ["Datasets", "/datasets"],
+      ["Analyses", "/analyses"],
+      ["AI agents", "/agents"],
+      ["Models", "/models"],
+      ["Reports", "/reports"],
+    ]);
+    expect(links.filter((link) => link.getAttribute("aria-current") === "page")).toEqual([
+      within(nav).getByRole("link", { name: "Projects" }),
+    ]);
   });
 
-  it("collapses the sidebar and remembers the choice", async () => {
+  it("lets the keyboard skip straight to the content", () => {
     render(<AppShell>content</AppShell>);
-    await userEvent.click(screen.getByRole("button", { name: "Collapse sidebar" }));
-    expect(screen.getByRole("button", { name: "Expand sidebar" })).toBeInTheDocument();
-    expect(localStorage.getItem("dm-sidebar-collapsed")).toBe("1");
+    expect(screen.getByRole("link", { name: "Skip to content" })).toHaveAttribute("href", "#main");
+    expect(screen.getByRole("main")).toHaveTextContent("content");
   });
 });
 

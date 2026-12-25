@@ -1,126 +1,174 @@
-# A identidade visual do DataMind
+# A identidade visual: o campo de dados vivo
 
-O visual do site foi refeito para ter cara própria, sem mudar nenhuma regra
-nem nenhum número. Este capítulo explica as três ideias que fazem isso
-funcionar em todas as telas de uma vez.
+O site tem um fundo feito de quadradinhos. Na visão geral e na página de um
+dataset, **cada quadradinho é uma linha do seu arquivo** (ou várias, se o
+arquivo for grande). Eles se afastam do ponteiro, ondulam quando você clica e
+se reorganizam a cada tela. Este capítulo explica como isso funciona.
 
-| O quê                     | Onde                                                  |
-| ------------------------- | ----------------------------------------------------- |
-| Cores (tokens)            | `frontend/src/styles/tokens.css`                      |
-| Fontes, tamanhos, utilidades | `frontend/src/styles/globals.css`, `frontend/src/app/layout.tsx` |
-| Leituras (números grandes) | `frontend/src/components/ui/stat-list.tsx`           |
-| Vitrine da tela de entrada | `frontend/src/features/auth/components/auth-layout.tsx`, `pipeline-schematic.tsx` |
-| Regras do design          | `docs/frontend/ui-architecture.md`                    |
+| O quê                          | Onde                                                |
+| ------------------------------ | --------------------------------------------------- |
+| Decisão e motivos              | `docs/decisions/0023-living-field-visual.md`         |
+| Motor (física e desenho)       | `frontend/src/components/field/engine.ts`            |
+| Formas (números viram posições) | `frontend/src/components/field/data-shapes.ts`       |
+| Quantas linhas cada um vale    | `frontend/src/components/field/scale.ts`             |
+| O lado React                   | `frontend/src/components/field/field.tsx`            |
+| Cores                          | `frontend/src/styles/tokens.css`                    |
+| Abertura com o logo            | `frontend/src/features/auth/components/workspace-loading.tsx` |
+| Menu de baixo                  | `frontend/src/components/layout/bottom-nav.tsx`      |
 
 ---
 
-## 1. Tokens: mudar uma vez, mudar em todo lugar
+## 1. O que é um `<canvas>`
 
-Nenhum componente escreve uma cor como `#f6b04a`. Eles usam **nomes**:
+Quase tudo numa página é HTML: cada botão é um elemento que o navegador
+conhece. Se cada quadradinho fosse um elemento, seriam 6.000, e o navegador
+engasgaria.
+
+O `<canvas>` é uma tela em branco. O código pinta retângulos nela e o
+navegador só guarda os pixels. É rápido, mas tem um preço: quem usa leitor de
+tela não "vê" nada ali. Por isso o canvas é `aria-hidden` (escondido do leitor)
+e **todo número que ele desenha também está escrito em texto ou tabela**.
+
+## 2. Uma mola para cada quadradinho
+
+Cada quadradinho tem uma posição, uma velocidade e um **lugar** para onde quer
+ir. A cada quadro (cerca de 60 por segundo), o motor faz três contas:
+
+```ts
+let ax = (targetX + Math.sin(clock * 0.0007 + phase[i]!) * sway - x[i]!) * pull;
+vx[i] = (vx[i]! + ax) * 0.83;
+x[i]! += vx[i]!;
+```
+
+1. **Puxão:** quanto mais longe do lugar, mais forte (é assim que uma mola
+   funciona). O `Math.sin` faz cada um balançar um pouquinho.
+2. **Velocidade:** soma o puxão e perde 17%. É o atrito: sem ele, o
+   quadradinho ficaria indo e voltando para sempre.
+3. **Posição:** anda conforme a velocidade.
+
+O ponteiro do mouse é só mais um empurrão somado em `ax`.
+
+O truque mais importante: **trocar de tela só troca os lugares**. Ninguém é
+criado nem apagado. Por isso o logo da abertura vira o histograma da visão
+geral na sua frente.
+
+## 3. Números viram posições
+
+Uma **forma** é uma lista de lugares. Quem monta a lista é uma função pura:
+recebe números, devolve posições e não mexe em mais nada. Isso a torna fácil de
+testar sem abrir o navegador (`field.test.ts`).
+
+De onde vêm os números? Do perfil que o **Python calculou** quando o arquivo
+foi enviado: 10 faixas para colunas numéricas, os 5 valores mais comuns para
+categorias. O site não calcula nada novo. Em `bands.ts`, o que passa dos 5
+valores vira "outros", e a soma das faixas é sempre o total de linhas.
+
+### E se o arquivo tiver 5 milhões de linhas?
+
+A tela aguenta 6.000 quadradinhos (3.000 no celular). A função `rowsPerCell`
+sobe a escala em passos redondos até caber:
+
+```ts
+for (let power = 1; ; power *= 10) {
+  for (const step of [1, 2, 5]) {
+    const rowsEach = step * power;
+    if (rows / rowsEach <= limit) return rowsEach;
+  }
+}
+```
+
+Com 5.177 linhas no computador, cada quadradinho é 1 linha. No celular, cada um
+vale 2, e a tela escreve isso. Com 5 milhões, vale 1.000.
+
+## 4. Como uma tela usa o fundo
+
+A tela não fala com o canvas. Ela põe um `<FieldSlot shape={...}>` onde quer o
+desenho. O slot ocupa espaço no layout como qualquer `div`; o campo mede a
+caixa dele e leva os quadradinhos até lá.
+
+Só existe **um** canvas para o site inteiro, criado pelo `FieldProvider`. É por
+isso que os quadradinhos continuam os mesmos quando você muda de página.
+
+## 5. Saber a hora de parar
+
+Movimento que nunca para cansa, gasta bateria e atrapalha quem tem enjoo ou
+dificuldade de atenção. Três regras:
+
+- O fundo **para 5 segundos** depois da sua última ação. É a norma de
+  acessibilidade WCAG 2.2.2.
+- Se o sistema operacional pede "reduzir movimento", tudo aparece pronto.
+- Em **Configurações**, "Movimento do fundo" desliga de vez. A escolha fica no
+  navegador (`localStorage`), como a do tema.
+
+As duas últimas passam por uma função só, `useStill()`. Quem anima alguma coisa
+pergunta a ela primeiro.
+
+## 6. A abertura
+
+Quando você entra, os quadradinhos soltos montam o "D" do logo, a linha do
+gráfico é traçada e fileiras organizadas saem pela direita. É a história do
+produto: dado bagunçado entra, dado organizado sai.
+
+- Ela dura no mínimo 1,8 segundo para o "D" se completar. Clicar pula.
+- **Não tem porcentagem.** O navegador não sabe quanto falta, e o projeto não
+  mostra número que não mediu.
+- Durante a animação, a página já está montada por baixo, invisível, buscando
+  os dados. Assim a espera não atrasa nada.
+
+## 7. Tokens: mudar uma vez, mudar em todo lugar
+
+Nenhum componente escreve uma cor como `#fde725`. Eles usam **nomes**:
 `bg-surface`, `text-fg-muted`, `bg-primary`. Os nomes viram cores num arquivo
 só, o `tokens.css`:
 
 ```css
-[data-theme="dark"] {
-  --bg: #0b0f1e;       /* fundo azul-meia-noite */
-  --primary: #7c8cff;  /* azul-lavanda, a cor do "Mind" no logo */
-}
+--bg: #220730;
+--primary: #fde725;
 ```
 
-Por isso o redesenho trocou as cores do site inteiro mexendo em poucas
-linhas. O tema claro é o mesmo conjunto de nomes com outros valores.
+O tema claro é o mesmo conjunto de nomes com outros valores. O motor do campo
+lê as cores dali também.
+
+### Por que essas cores
+
+É a **viridis**, a escala padrão do matplotlib, que você vai encontrar em
+qualquer curso de ciência de dados. Ela vai do berinjela (valor baixo) ao
+amarelo (valor alto) **sempre clareando**. Por isso funciona para daltônicos e
+até impressa em preto e branco. No fundo do site, a cor significa alguma coisa:
+quanto mais amarelo (à noite), maior o valor.
 
 ### O teste que protege quem lê
 
-Cor bonita que ninguém consegue ler não serve. O `tokens.test.ts` calcula o
-**contraste** (a fórmula do WCAG, a norma de acessibilidade da web) de cada
-cor de texto sobre cada fundo, nos dois temas, e falha se ficar abaixo de
-4,5:1. Escolher a paleta foi tentar cores até os 54 testes passarem.
+O `tokens.test.ts` calcula o **contraste** de cada cor de texto sobre cada
+fundo, nos dois temas, e falha se ficar abaixo de 4,5:1, o mínimo da norma.
 
----
+## 8. A forma do "D"
 
-## 2. Duas fontes, cada uma com seu trabalho
+O logo é um "D": reto à esquerda, redondo à direita. Botões, campos e painéis
+repetem essa forma com uma classe:
 
-- **Geist**: o texto da interface. É uma fonte neutra, ótima para ler muita
-  informação pequena.
-- **Bricolage Grotesque**: títulos e números de medida (a classe
-  `type-display`). Tem personalidade e um eixo de **tamanho óptico**
-  (`opsz`): em tamanhos grandes o desenho fica mais justo e elegante.
+```css
+border-radius: 4px var(--d, 22px) var(--d, 22px) 4px;
+```
 
-A Bricolage vem do pacote `@fontsource-variable/bricolage-grotesque` e é
-servida **pelo próprio site**. Não dava para carregá-la do Google Fonts: a
-política de segurança (CSP, Fase 7) só deixa a página carregar arquivos do
-próprio endereço.
+São os quatro cantos, no sentido do relógio, a partir do de cima à esquerda.
+`--d` é uma **variável CSS**: cada tamanho de botão põe nela a metade da sua
+altura, e o lado direito vira um meio círculo exato.
 
-O componente `StatList` junta as duas: rótulo pequeno em Geist em cima,
-número grande em Bricolage embaixo, com traços finos separando as leituras,
-como num painel de instrumento. Ele só mostra os números; quem calcula
-continua sendo o Python no servidor.
-
----
-
-## 3. Uma animação que respeita quem não quer movimento
-
-Na tela de entrada, uma linha azul percorre o fluxo dos agentes uma vez e
-acende cada etapa ao passar. Ela é feita só com CSS, sem JavaScript:
-
-1. A linha é um `<path>` do SVG com `pathLength={1}`: para o navegador, o
-   comprimento dela passa a ser 1, seja qual for o tamanho real.
-2. `stroke-dasharray: 1` e `stroke-dashoffset: 1` deixam a linha "escondida"
-   (o tracejado começa todo fora).
-3. A animação leva o `stroke-dashoffset` de 1 a 0: a linha vai sendo
-   desenhada.
-4. Cada etapa tem um `animation-delay` calculado pelo momento em que a linha
-   chega nela (`litAt`), e muda a borda para a cor de destaque.
-
-Algumas pessoas sentem enjoo ou se distraem com movimento e pedem ao sistema
-operacional para reduzi-lo. O CSS lê isso com
-`@media (prefers-reduced-motion: reduce)`, e aí o desenho aparece direto no
-estado final.
-
-O desenho explica a **arquitetura**. Ele não finge que uma análise está
-rodando: atividade de agente na tela só aparece quando vem de eventos reais
-do servidor.
+As fontes são a **Unbounded** (títulos e números grandes) e a **Onest**
+(texto). As duas são servidas pelo próprio site, porque a política de segurança
+(CSP, Fase 7) só deixa carregar arquivos do próprio endereço.
 
 ---
 
 ## Para praticar
 
-1. Em `tokens.css`, troque `--primary` do tema escuro por `#ff00ff` e rode
-   `pnpm test src/styles/tokens.test.ts`. Quais testes falham, e por quê?
-   (Desfaça depois.)
-2. No sistema operacional, ative "reduzir movimento" e abra `/login`. O que
-   muda?
-3. Abra uma análise e procure os números grandes: em que componente eles
-   estão?
-
-## Movimento e interações
-
-As animações do DataMind são feitas só com CSS do navegador, sem biblioteca
-de animação. Os efeitos ficam em `frontend/src/styles/globals.css` como
-*utilities* do Tailwind: uma classe como `spotlight` ou `lift` funciona como
-qualquer outra classe.
-
-| Efeito | Onde aparece | Como funciona |
-|---|---|---|
-| `spotlight` (holofote) | Cartões de projeto, contadores, agentes, tipos de análise | Um gradiente radial é desenhado num pseudo-elemento (`::before`) na posição do ponteiro. Um segundo gradiente, recortado com `mask`, acende só a borda. |
-| `lift` | Cartões clicáveis | `transform: translateY(-3px)` e uma sombra colorida ao passar o ponteiro |
-| `sheen` | Botão principal | Uma faixa de luz atravessa o botão (`translateX`) |
-| `link-grow` | Links de texto | O sublinhado é um `background-image` cuja largura vai de 0% a 100% |
-| Pílula do menu | Menu lateral | Um único elemento mede a posição do item ativo e desliza até ele |
-| Troca de tema | Botão sol/lua | View Transitions API: a tela nova se abre num círculo a partir do botão |
-| Entrada de página | Todas as páginas internas | `app/(app)/template.tsx` monta de novo a cada navegação e os blocos sobem em cascata |
-
-**Curvas de movimento (*easing*):** a velocidade de uma animação ao longo do
-tempo. `--ease-out-expo` começa rápida e pousa devagar, e soa "caro". Já
-`--ease-spring` passa um pouco do ponto e volta, como uma mola.
-
-**Um ouvinte só:** o brilho precisa saber onde está o ponteiro. Em vez de
-cada cartão ouvir o mouse, o `SpotlightTracker` ouve o documento inteiro, acha
-o cartão sob o ponteiro e grava a posição nas variáveis CSS `--spot-x` e
-`--spot-y`. O `requestAnimationFrame` limita o cálculo a um por quadro da tela.
-
-**Acessibilidade:** quem liga "reduzir movimento" no sistema recebe tudo
-parado (`@media (prefers-reduced-motion: reduce)`). Os testes de
-acessibilidade esperam as animações terminarem antes de medir o contraste,
-porque um texto que ainda está aparecendo fica semitransparente.
+1. Em `engine.ts`, troque o `0.83` por `0.95` nas duas linhas da velocidade e
+   abra a visão geral. O que mudou, e por quê? (Desfaça depois.)
+2. Quantas linhas valeria cada quadradinho num arquivo de 40 mil linhas, no
+   computador e no celular? Faça a conta pela função e confira escrevendo um
+   teste em `field.test.ts`.
+3. Em `tokens.css`, troque `--primary` do tema escuro por `#5a2a80` e rode
+   `pnpm test src/styles/tokens.test.ts`. Quais testes falham?
+4. Desligue o movimento em Configurações e recarregue a página. O que acontece
+   com a abertura? Ache a linha de `useIntro` que decide isso.

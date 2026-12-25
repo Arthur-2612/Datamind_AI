@@ -51,9 +51,13 @@ export function Histogram({
               to: fmt.formatNumber(edges[i + 1] ?? 0),
               count: fmt.formatInteger(count),
             })}
-            className="flex-1 rounded-t-[2px] bg-primary/70"
+            className="flex-1"
             // Uma faixa com valores nunca some por completo: mínimo de 2px.
-            style={{ height: count === 0 ? 0 : `max(2px, ${(count / highest) * 100}%)` }}
+            style={{
+              height: count === 0 ? 0 : `max(2px, ${(count / highest) * 100}%)`,
+              // A mesma cor que a faixa tem no desenho grande.
+              backgroundColor: `var(--field-${Math.round((i / Math.max(1, counts.length - 1)) * 9)})`,
+            }}
           />
         ))}
       </div>
@@ -73,13 +77,16 @@ function TopValues({ column, rowCount }: { column: ColumnProfile; rowCount: numb
   const filled = Math.max(rowCount - column.missing, 1);
   const others = column.unique - values.length;
   return (
-    <ul className="grid gap-1" aria-label={`Most frequent values of ${column.name}`}>
+    <ul
+      className="grid gap-1"
+      aria-label={t("Most frequent values of {column}", { column: column.name })}
+    >
       {values.map((item) => (
         <li key={item.value} className="grid grid-cols-[minmax(0,1fr)_4rem] items-center gap-3">
           <div className="relative min-w-0">
             <div
               aria-hidden
-              className="absolute inset-y-0 left-0 rounded-sm bg-primary-subtle"
+              className="absolute inset-y-0 left-0 rounded-sm bg-surface-raised"
               style={{ width: `${(item.count / filled) * 100}%` }}
             />
             <span className="relative block truncate px-1.5 py-0.5 text-sm text-fg">
@@ -93,7 +100,9 @@ function TopValues({ column, rowCount }: { column: ColumnProfile; rowCount: numb
       ))}
       {others > 0 ? (
         <li className="px-1.5 text-xs text-fg-muted">
-          {t("and")} {fmt.formatInteger(others)} {t("other")} {others === 1 ? "value" : "values"}
+          {others === 1
+            ? t("and 1 other value")
+            : t("and {n} other values", { n: fmt.formatInteger(others) })}
         </li>
       ) : null}
     </ul>
@@ -157,7 +166,7 @@ export function ColumnProfiles({
 }) {
   const { t, fmt } = useI18n();
   return (
-    <ul className="divide-y divide-border rounded-xl border border-border bg-surface">
+    <ul className="divide-y divide-border rounded-xl bg-surface">
       {columns.map((column) => (
         <li
           key={column.name}

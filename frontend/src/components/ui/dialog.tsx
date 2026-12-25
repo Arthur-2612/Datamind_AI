@@ -19,17 +19,17 @@ export function DialogContent({
   const { t } = useI18n();
   return (
     <DialogPrimitive.Portal>
-      <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-overlay backdrop-blur-sm data-[state=open]:animate-[fade-in_250ms_ease-out]" />
+      <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-overlay data-[state=open]:animate-[fade-in_250ms_ease-out]" />
       <DialogPrimitive.Content
         className={cn(
-          "fixed top-1/2 left-1/2 z-50 grid w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 gap-4 rounded-xl border border-border bg-surface p-5 shadow-popover focus:outline-none data-[state=open]:animate-[dialog-in_350ms_var(--ease-out-expo)]",
+          "fixed top-1/2 left-1/2 z-50 grid w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 gap-4 rounded-xl bg-surface p-6 shadow-popover focus:outline-none data-[state=open]:animate-[dialog-in_350ms_var(--ease-out-expo)]",
           className,
         )}
         {...props}
       >
         {children}
         {hideClose ? null : (
-          <DialogPrimitive.Close className="absolute top-3 right-3 rounded-sm p-1 text-fg-muted transition-colors hover:bg-surface-hover hover:text-fg">
+          <DialogPrimitive.Close className="absolute top-3 right-3 rounded-d p-1.5 text-fg-muted transition-colors [--d:14px] hover:bg-surface-hover hover:text-fg">
             <X className="size-4" aria-hidden />
             <span className="sr-only">{t("Close")}</span>
           </DialogPrimitive.Close>
@@ -57,7 +57,10 @@ export function DialogTitle({
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Title>) {
   return (
-    <DialogPrimitive.Title className={cn("text-md font-semibold text-fg", className)} {...props} />
+    <DialogPrimitive.Title
+      className={cn("type-display text-lg text-balance text-fg", className)}
+      {...props}
+    />
   );
 }
 

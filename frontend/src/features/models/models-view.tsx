@@ -5,7 +5,7 @@
  * versão e a métrica principal. Marque dois ou mais do mesmo tipo de
  * problema para compará-los.
  */
-import { Boxes, Columns2, X } from "lucide-react";
+import { Boxes, X } from "lucide-react";
 import Link from "next/link";
 import { useRef, useState } from "react";
 
@@ -112,7 +112,7 @@ function ModelRow({
       <TableCell className="max-w-72">
         <Link
           href={`/models/${model.id}`}
-          className="block truncate link-grow font-medium text-fg hover:text-primary"
+          className="block link-grow truncate font-medium text-fg hover:text-primary"
         >
           {modelLabel(model)}
         </Link>
@@ -187,9 +187,7 @@ export function ModelsView() {
       {selected.length >= 2 ? (
         <section ref={comparison} aria-labelledby="model-comparison" className="grid gap-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <SectionHeading id="model-comparison" icon={Columns2}>
-              {t("Comparison")}
-            </SectionHeading>
+            <SectionHeading id="model-comparison">{t("Comparison")}</SectionHeading>
             <Button variant="secondary" size="sm" onClick={() => setSelected([])}>
               <X aria-hidden />
               {t("Clear comparison")}

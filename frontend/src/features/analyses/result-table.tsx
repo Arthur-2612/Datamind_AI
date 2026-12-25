@@ -38,7 +38,7 @@ export function ResultTable({ columns, rows }: { columns: string[]; rows: Result
   const i18n = useI18n();
   const numeric = numericColumnIndexes(rows, columns.length);
   return (
-    <div className="overflow-x-auto rounded-xl border border-border bg-surface">
+    <div className="overflow-x-auto rounded-xl bg-surface">
       <Table>
         <TableHeader>
           <TableRow className="hover:bg-transparent">

@@ -15,13 +15,13 @@ export function PasswordInput({
   const [visible, setVisible] = useState(false);
   return (
     <div className="relative">
-      <Input type={visible ? "text" : "password"} className={cn("pr-10", className)} {...props} />
+      <Input type={visible ? "text" : "password"} className={cn("pr-12", className)} {...props} />
       <button
         type="button"
         onClick={() => setVisible((v) => !v)}
         aria-label={visible ? t("Hide password") : t("Show password")}
         aria-pressed={visible}
-        className="absolute top-1/2 right-1 flex size-7 -translate-y-1/2 items-center justify-center rounded-sm text-fg-muted transition-colors hover:text-fg"
+        className="absolute top-1/2 right-1.5 flex size-8 -translate-y-1/2 items-center justify-center rounded-d text-fg-muted transition-colors [--d:16px] hover:text-fg"
       >
         {visible ? (
           <EyeOff className="size-4" aria-hidden />

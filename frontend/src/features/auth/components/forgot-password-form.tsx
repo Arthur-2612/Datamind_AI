@@ -21,7 +21,7 @@ import { useI18n } from "@/i18n";
 function BackToSignIn() {
   const { t } = useI18n();
   return (
-    <p className="mt-8 text-base text-fg-muted">
+    <p className="mt-5 text-base text-fg-muted">
       {t("Remembered it?")}{" "}
       <Link href="/login" className="link-grow font-medium text-primary">
         {t("Back to sign in")}
@@ -116,7 +116,7 @@ export function ForgotPasswordForm() {
           "Enter the email you signed up with and we will send you a link to choose a new password.",
         )}
       />
-      <form noValidate onSubmit={form.handleSubmit(onSubmit)} className="grid gap-5">
+      <form noValidate onSubmit={form.handleSubmit(onSubmit)} className="grid gap-4">
         <FormAlert message={errors.root?.server?.message} />
         <FormField label={t("Email")} error={errors.email?.message}>
           {(control) => (

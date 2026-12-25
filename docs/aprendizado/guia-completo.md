@@ -143,7 +143,8 @@ E alguns andares de apoio:
 | `app/` | As **páginas**. No Next.js, a pasta vira o endereço: `app/(app)/projects/page.tsx` é a página `/projects`. Parênteses, como `(app)`, agrupam páginas sem entrar no endereço. |
 | `features/` | O código de cada assunto: `projects/`, `datasets/`, `analyses/`... Cada um tem a tela (`*-view.tsx`) e os pedidos à API (`api.ts`). |
 | `components/ui/` | As peças de Lego: botão, campo, tabela, janela. Usadas em todas as telas. |
-| `components/layout/` | A moldura do site: menu lateral, cabeçalho, logo, troca de tema. |
+| `components/layout/` | A moldura do site: cabeçalho, menu de baixo, logo, troca de tema. |
+| `components/field/` | O fundo do site: os quadradinhos que desenham os dados (veja [design.md](design.md)). |
 | `services/api-client.ts` | O "carteiro": todo pedido à API passa por aqui. |
 | `i18n/` | As traduções da tela. |
 | `styles/` | As cores (`tokens.css`) e os estilos gerais (`globals.css`). |
