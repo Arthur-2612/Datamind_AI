@@ -126,6 +126,15 @@ describe("headline", () => {
     );
   });
 
+  it("does not call a rounding residue an error", () => {
+    const [comparison] = trained.result!.tables!;
+    const rows = [["Linear regression", 3.5e-15, 0, 3.7e-15, 1.78e-15]];
+    const result = { ...trained.result!, tables: [{ ...comparison!, rows }] };
+    expect(headline({ ...ml, tasks: [{ ...trained, result }] }, ENGLISH)).toBe(
+      "Predicts price with an R² of 0.9",
+    );
+  });
+
   it("says when no model was good enough", () => {
     const result = {
       ...trained.result!,
