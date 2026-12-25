@@ -108,11 +108,18 @@ function AgentBand({ stats, index, last }: { stats: AgentStats; index: number; l
         data-area={stats.agent}
         className="row-span-2 size-[104px] xl:row-span-1 xl:size-[min(182px,13vw)]"
       />
-      <div className="grid content-start gap-2 xl:gap-4">
+      {/*
+       * O texto repete a cor da faixa atrás dele: nenhum quadradinho passa por
+       * baixo das letras, e o teste de contraste (axe) consegue medir a cor real.
+       */}
+      <div className="grid content-start gap-2 xl:gap-4" style={{ backgroundColor: color }}>
         <h2 className="type-display text-lg xl:min-h-[2.4em]">{name}</h2>
         <p>{tx(AGENT_DESCRIPTION[stats.agent] ?? "")}</p>
       </div>
-      <div className="col-start-2 grid content-start gap-4 xl:col-start-1 xl:content-end">
+      <div
+        className="col-start-2 grid content-start gap-4 xl:col-start-1 xl:content-end"
+        style={{ backgroundColor: color }}
+      >
         <AgentNumbers stats={stats} name={name} />
         {stats.last_run_at ? (
           <p className="text-sm">
