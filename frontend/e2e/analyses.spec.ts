@@ -118,9 +118,10 @@ test("run an exploratory analysis and read numbers computed by the server", asyn
 });
 
 test("train models for a chosen column", async ({ page }) => {
-  // preco = 10 x quantidade em 40 linhas: o modelo deve achar a relação.
+  // preco é quase 10 x quantidade em 40 linhas: o modelo deve achar a relação.
   const csv = ["quantidade,cor,preco"];
-  for (let i = 0; i < 40; i++) csv.push(`${i % 17},${i % 2 ? "azul" : "verde"},${10 * (i % 17)}`);
+  for (let i = 0; i < 40; i++)
+    csv.push(`${i % 17},${i % 2 ? "azul" : "verde"},${10 * (i % 17) + (i % 3)}`);
 
   await registerViaUi(page, "Ana Analista", uniqueEmail("ml"));
   await page
@@ -149,6 +150,17 @@ test("train models for a chosen column", async ({ page }) => {
   await page.getByRole("button", { name: "Run analysis" }).click();
 
   await expect(page.getByText("Completed", { exact: true })).toBeVisible({ timeout: 60_000 });
+
+  // O título vira o achado. Ele é montado procurando os fatos do servidor pelo
+  // rótulo, nos dois idiomas (ADR-0023): se o backend mudar um texto, falha aqui.
+  const title = page.getByRole("heading", { level: 1 });
+  await expect(title).toHaveText(/ predicts preco and is off by [\d.]+ on average$/);
+  const language = page.getByRole("group", { name: "Language" });
+  await language.getByRole("button", { name: /^PT/ }).click();
+  await expect(title).toHaveText(/ prevê preco e erra [\d,]+ em média$/);
+  await page.getByRole("group", { name: "Idioma" }).getByRole("button", { name: /^EN/ }).click();
+  await expect(title).toHaveText(/ predicts preco /);
+
   await page.getByRole("tab", { name: "Steps" }).click();
   const step = page.getByRole("listitem").filter({ hasText: "Models that predict preco" });
   await expect(step.getByText("ML engineer")).toBeVisible();
