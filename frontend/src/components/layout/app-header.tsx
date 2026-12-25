@@ -19,7 +19,7 @@ export function AppHeader({ accountMenu }: { accountMenu?: React.ReactNode }) {
       className={cn(
         "top-0 z-40 flex h-16 items-center gap-2 px-4 md:h-20 md:gap-3 md:px-12",
         overBands
-          ? "absolute inset-x-0 text-[#f3f6e6]"
+          ? "absolute inset-x-0 text-(--ink-light)"
           : "sticky bg-linear-to-b from-bg from-65% to-transparent",
       )}
     >

@@ -6,7 +6,7 @@
  * Enquanto a análise roda, os dados são buscados de novo a cada 2 segundos
  * (veja api.ts), então as tarefas mudam de "Waiting" para "Done" sozinhas.
  */
-import { ArrowLeft, CircleAlert, FileText, Info, Sparkles, Square } from "lucide-react";
+import { ArrowLeft, CircleAlert, Info, Sparkles, Square } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 
@@ -18,6 +18,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "@/components/ui/toaster";
+import { useModels } from "@/features/models/api";
 import { ApiError } from "@/services/api-client";
 
 import {
@@ -31,9 +32,13 @@ import { AnalysisPlan } from "./analysis-plan";
 import { ChartView } from "./chart-view";
 import { useAnalysisEvents, type AnalysisEvent, type StreamState } from "./events";
 import { ExecutionTimeline } from "./execution-timeline";
+import { headline } from "./headline";
 import { stepUsageText, usageText } from "./llm-usage";
 import { AGENT_LABEL, AnalysisStatusBadge, TaskStatusBadge, TYPE_LABEL } from "./labels";
+import { ModelOutcome } from "./model-outcome";
+import { modelResult } from "./model-result";
 import { ReportView } from "./report-view";
+import { AnomalyOutcome, RunProgress } from "./run-progress";
 import { ToolResultView } from "./tool-result";
 import { useI18n, type I18n, type MessageKey } from "@/i18n";
 
@@ -215,7 +220,7 @@ export function LiveIndicator({ state }: { state: StreamState }) {
   if (state === "live") {
     return (
       <span className="inline-flex items-center gap-1.5">
-        <span aria-hidden className="size-2 rounded-full bg-success" />
+        <span aria-hidden className="size-2 rounded-[1px] bg-success" />
         {t("Live updates")}
       </span>
     );
@@ -362,8 +367,32 @@ function PlanTab({
   );
 }
 
+/** Leva ao modelo que esta análise salvou, para prever uma linha nova. */
+function PredictLink({ analysis }: { analysis: AnalysisDetail }) {
+  const { t } = useI18n();
+  const models = useModels({ project_id: analysis.project_id, limit: 100 });
+  const saved = models.data?.find((model) => model.analysis_id === analysis.id);
+  if (!saved) return null;
+  return (
+    <Button asChild>
+      <Link href={`/models/${saved.id}`}>{t("Predict one row")}</Link>
+    </Button>
+  );
+}
+
+/** O desenho do topo: a análise acontecendo ou, quando termina, o que ela achou. */
+function Outcome({ analysis, tasks }: { analysis: AnalysisDetail; tasks: AnalysisTask[] }) {
+  if (isActive(analysis)) return <RunProgress tasks={tasks} />;
+  if (analysis.status !== "completed") return null;
+  const trained = modelResult(analysis);
+  if (trained) return <ModelOutcome result={trained} />;
+  if (analysis.analysis_type === "anomaly_detection") return <AnomalyOutcome analysis={analysis} />;
+  return null;
+}
+
 export function AnalysisView({ analysisId }: { analysisId: string }) {
-  const { t, fmt } = useI18n();
+  const i18n = useI18n();
+  const { t, fmt } = i18n;
   const stream = useAnalysisEvents(analysisId);
   // Com os eventos ao vivo funcionando, não precisa consultar a cada 2 s.
   const analysis = useAnalysis(analysisId, { poll: stream.state !== "live" });
@@ -402,9 +431,11 @@ export function AnalysisView({ analysisId }: { analysisId: string }) {
   const data = analysis.data;
   const active = isActive(data);
   const tasks = [...data.tasks].sort((a, b) => a.position - b.position);
+  const type = t(TYPE_LABEL[data.analysis_type]);
+  const found = data.status === "completed" ? headline(data, i18n) : null;
 
   return (
-    <div className="grid gap-8">
+    <div className="grid gap-10">
       <div className="grid gap-3">
         <Link
           href={`/datasets/${data.dataset_id}`}
@@ -414,11 +445,12 @@ export function AnalysisView({ analysisId }: { analysisId: string }) {
           {data.dataset_name}
         </Link>
         <PageHeader
-          title={t(TYPE_LABEL[data.analysis_type])}
+          title={found ?? type}
           description={
             <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
               <AnalysisStatusBadge status={data.status} />
               <span>
+                {found ? `${type}, ` : null}
                 {data.project_name}
                 {t(", version")} {data.dataset_version_number} {t("of the data, started")}{" "}
                 {fmt.formatRelativeTime(data.created_at)}
@@ -430,16 +462,18 @@ export function AnalysisView({ analysisId }: { analysisId: string }) {
             active ? (
               <CancelButton analysisId={data.id} />
             ) : data.status === "completed" && data.report ? (
-              <Button asChild variant="secondary" size="sm">
-                <Link href={`/reports/${data.id}`}>
-                  <FileText aria-hidden />
-                  {t("Open report")}
-                </Link>
-              </Button>
+              <>
+                <Button asChild variant="secondary">
+                  <Link href={`/reports/${data.id}`}>{t("Open report")}</Link>
+                </Button>
+                {data.analysis_type === "machine_learning" ? <PredictLink analysis={data} /> : null}
+              </>
             ) : null
           }
         />
       </div>
+
+      {tasks.length > 0 ? <Outcome analysis={data} tasks={tasks} /> : null}
 
       <AnalysisSummary analysis={data} />
 

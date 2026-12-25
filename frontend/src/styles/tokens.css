@@ -40,6 +40,18 @@
   --danger-subtle: #ff8c9c1f;
 
   /*
+   * As cinco faixas dos agentes: cinco pontos da viridis, iguais de dia e de
+   * noite, com a tinta que se lê em cada uma (clara nas três primeiras).
+   */
+  --band-1: #440154;
+  --band-2: #3e4989;
+  --band-3: #1f7480;
+  --band-4: #35b779;
+  --band-5: #fde725;
+  --ink-light: #f3f6e6;
+  --ink-dark: #2a0a38;
+
+  /*
    * Séries dos gráficos, na ordem de uso. As cinco se distinguem duas a duas
    * também com protanopia e deuteranopia simuladas (diferença mínima de 8,1
    * em OKLab x 100; a referência é 8).

@@ -12,6 +12,7 @@ import type { I18n } from "@/i18n";
 import type { AnalysisDetail, AnalysisTask, ResultValue } from "./api";
 
 export const FACT = {
+  rows: ["Rows", "Linhas"],
   anomalies: ["Anomalies found", "Anomalias encontradas"],
   rowsChecked: ["Rows checked", "Linhas verificadas"],
   method: ["Method", "Método"],
@@ -75,6 +76,10 @@ export function finding(
           target,
           score: fmt.formatPercent(accuracy * 100),
         });
+      }
+      // O fato existe mas vem vazio quando nenhum modelo venceu a referência.
+      if (typeof target === "string" && factValue(models, "recommended") === null) {
+        return t("No model predicts {target} better than the baseline", { target });
       }
       const groups = factNumber(byTool("clustering"), "groupsFound");
       return groups === undefined

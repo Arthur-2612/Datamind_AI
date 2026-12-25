@@ -18,7 +18,7 @@ import { useMediaQuery } from "@/lib/use-media-query";
 
 import { restShape } from "./data-shapes";
 import { Field } from "./engine";
-import { MAX_CELLS } from "./scale";
+import { MAX_CELLS, MAX_CELLS_SMALL_SCREEN, rowsPerCell } from "./scale";
 import type { Rect, ShapeMaker, ShapeSpace } from "./shape";
 
 interface Slot {
@@ -192,8 +192,8 @@ export function FieldProvider({ children }: { children: React.ReactNode }) {
     field.current?.setColors({
       ramp: readFieldRamp(),
       text: style.getPropertyValue("--text").trim(),
-      light: "#f3f6e6",
-      dark: "#2a0a38",
+      light: style.getPropertyValue("--ink-light").trim(),
+      dark: style.getPropertyValue("--ink-dark").trim(),
     });
   }, [theme]);
 
@@ -239,4 +239,9 @@ export function FieldSlot({
 /** Telas estreitas usam menos quadradinhos; quem calcula a escala precisa saber. */
 export function useSmallScreen(): boolean {
   return useMediaQuery(`(max-width: ${SMALL_SCREEN - 1}px)`);
+}
+
+/** Quantas linhas cada quadradinho representa nesta tela. */
+export function useRowsEach(rowCount: number): number {
+  return rowsPerCell(rowCount, useSmallScreen() ? MAX_CELLS_SMALL_SCREEN : MAX_CELLS);
 }

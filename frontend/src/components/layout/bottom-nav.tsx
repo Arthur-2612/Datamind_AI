@@ -144,7 +144,11 @@ export function BottomNav() {
       {/* O conteúdo que rola some antes de passar por baixo do menu; as laterais são macias. */}
       <div
         aria-hidden
-        className="pointer-events-none absolute -inset-x-24 -top-20 -bottom-8 -z-10 bg-linear-to-b from-transparent to-bg to-65% md:[mask-image:linear-gradient(to_right,transparent,black_11%,black_89%,transparent)]"
+        className={cn(
+          "pointer-events-none absolute -inset-x-24 -top-20 -bottom-8 -z-10 bg-linear-to-b from-transparent to-bg to-65% md:[mask-image:linear-gradient(to_right,transparent,black_11%,black_89%,transparent)]",
+          // Sobre as faixas coloridas dos agentes, a cor do fundo viraria uma mancha.
+          isActive(pathname, "/agents") && "hidden",
+        )}
       />
       <canvas
         ref={canvas}

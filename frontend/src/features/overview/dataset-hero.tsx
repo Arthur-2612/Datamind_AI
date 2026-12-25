@@ -7,6 +7,7 @@
 import Link from "next/link";
 import { useState } from "react";
 
+import { useRowsEach } from "@/components/field/field";
 import { ErrorState } from "@/components/states/error-state";
 import { LoadingState } from "@/components/states/loading-state";
 import { Button } from "@/components/ui/button";
@@ -16,7 +17,7 @@ import { finding } from "@/features/analyses/finding";
 import { AnalysisStatusBadge, TYPE_LABEL } from "@/features/analyses/labels";
 import { useDataset, type Dataset, type DatasetProfile } from "@/features/datasets/api";
 import { chartableColumns } from "@/features/datasets/bands";
-import { ColumnHistogram, useRowsEach } from "@/features/datasets/column-field";
+import { ColumnHistogram } from "@/features/datasets/column-field";
 import { cn } from "@/lib/cn";
 import { useI18n } from "@/i18n";
 

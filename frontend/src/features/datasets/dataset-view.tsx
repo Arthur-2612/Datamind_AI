@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
+import { useRowsEach } from "@/components/field/field";
 import { SectionHeading } from "@/components/layout/section-heading";
 import { PageHeader } from "@/components/layout/page-header";
 import { ConfirmationDialog } from "@/components/states/confirmation-dialog";
@@ -33,7 +34,7 @@ import {
 } from "./api";
 import { readyVersions } from "./cleaning";
 import { chartableColumns, columnBands } from "./bands";
-import { BandThumbnail, ColumnViolin, useRowsEach } from "./column-field";
+import { BandThumbnail, ColumnViolin } from "./column-field";
 import { ColumnProfiles, KIND_LABEL } from "./column-profiles";
 import { DatasetStatusBadge } from "./dataset-list";
 import { RowsTab } from "./preview-table";

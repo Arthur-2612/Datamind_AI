@@ -8,19 +8,13 @@
 import { useMemo } from "react";
 
 import { histogramShape, violinShape } from "@/components/field/data-shapes";
-import { FieldSlot, useSmallScreen } from "@/components/field/field";
-import { MAX_CELLS, MAX_CELLS_SMALL_SCREEN, rowsPerCell } from "@/components/field/scale";
+import { FieldSlot, useRowsEach } from "@/components/field/field";
 import type { ShapeSpace } from "@/components/field/shape";
 import { cn } from "@/lib/cn";
 import { useI18n } from "@/i18n";
 
 import type { ColumnProfile } from "./api";
 import { bandLabel, bandStacks, columnBands, type Band } from "./bands";
-
-/** Quantas linhas cada quadradinho representa nesta tela. */
-export function useRowsEach(rowCount: number): number {
-  return rowsPerCell(rowCount, useSmallScreen() ? MAX_CELLS_SMALL_SCREEN : MAX_CELLS);
-}
 
 /** Os nomes das faixas e as contagens. No celular, só parte cabe; o leitor de tela ouve tudo. */
 function BandAxis({ column, bands }: { column: string; bands: readonly Band[] }) {

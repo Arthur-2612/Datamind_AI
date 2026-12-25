@@ -6,143 +6,140 @@
  * Todos os números vêm do servidor, calculados das tarefas que rodaram nas
  * análises da pessoa. Um agente que ainda não rodou aparece sem números
  * ("Not run yet") em vez de zeros, que pareceriam medidas.
+ *
+ * Cada especialista é uma faixa de cor inteira, com a sua figura desenhada
+ * pelos quadradinhos do fundo (components/field/glyph-shape.ts).
  */
-import {
-  Bot,
-  BrainCircuit,
-  ChartColumn,
-  DatabaseZap,
-  Radar,
-  Sigma,
-  type LucideIcon,
-} from "lucide-react";
 import Link from "next/link";
+import { useMemo } from "react";
 
+import { FieldSlot } from "@/components/field/field";
+import { glyphShape } from "@/components/field/glyph-shape";
+import type { ShapeSpace } from "@/components/field/shape";
 import { PageHeader } from "@/components/layout/page-header";
 import { ErrorState } from "@/components/states/error-state";
 import { LoadingState } from "@/components/states/loading-state";
-import { Badge } from "@/components/ui/badge";
 import { AGENT_DESCRIPTION, AGENT_LABEL } from "@/features/analyses/labels";
+import { useI18n } from "@/i18n";
+import { cn } from "@/lib/cn";
 
 import { useAgentStats, type AgentStats } from "./api";
-import { useI18n } from "@/i18n";
 
-/** Um ícone por especialista, para reconhecer cada um de relance. */
-const AGENT_ICON: Partial<Record<string, LucideIcon>> = {
-  data_engineer: DatabaseZap,
-  data_analyst: ChartColumn,
-  statistician: Sigma,
-  anomaly_detector: Radar,
-  ml_engineer: BrainCircuit,
-};
+/** As cores de cada faixa (tokens.css) e a tinta que se lê em cima dela. */
+const BANDS = [
+  { color: "var(--band-1)", ink: "light" },
+  { color: "var(--band-2)", ink: "light" },
+  { color: "var(--band-3)", ink: "light" },
+  { color: "var(--band-4)", ink: "dark" },
+  { color: "var(--band-5)", ink: "dark" },
+] as const;
 
-function Metric({
-  label,
-  value,
-  children,
-}: {
-  label: string;
-  value: string;
-  children?: React.ReactNode;
-}) {
+const bandOf = (index: number) => BANDS[index % BANDS.length]!;
+
+/** O número em destaque, com o que ele mede logo ao lado. */
+function Metric({ label, value }: { label: string; value: string }) {
   return (
-    <div className="grid content-start gap-0.5">
-      <dt className="text-sm text-fg-muted">{label}</dt>
-      <dd className="type-display text-md text-fg tabular">{value}</dd>
-      {children}
+    <div className="flex items-baseline gap-2">
+      <dt className="order-last text-sm">{label}</dt>
+      <dd className="type-display text-md whitespace-nowrap tabular">{value}</dd>
     </div>
   );
 }
 
-/**
- * A taxa de sucesso também como barra. É decorativa (o número ao lado já diz
- * tudo), por isso fica escondida dos leitores de tela.
- */
-function RateBar({ rate }: { rate: number }) {
-  return (
-    <div aria-hidden className="mt-1.5 h-1 w-24 overflow-hidden rounded-full bg-border">
-      <div
-        className={
-          rate >= 0.9 ? "h-full bg-success" : rate >= 0.5 ? "h-full bg-warning" : "h-full bg-danger"
-        }
-        style={{ width: `${Math.round(rate * 100)}%` }}
-      />
-    </div>
-  );
-}
-
-function AgentRow({ stats }: { stats: AgentStats }) {
-  const { t, tx, fmt } = useI18n();
+function AgentNumbers({ stats, name }: { stats: AgentStats; name: string }) {
+  const { t, fmt } = useI18n();
   const executed = stats.tasks_completed + stats.tasks_failed;
+  if (executed === 0) return <p>{t("Not run yet.")}</p>;
+  return (
+    <dl
+      aria-label={t("{name} metrics", { name })}
+      className="flex flex-wrap gap-x-5 gap-y-1 xl:grid"
+    >
+      <Metric
+        label={executed === 1 ? t("step run") : t("steps run")}
+        value={fmt.formatInteger(executed)}
+      />
+      {stats.success_rate !== null ? (
+        <Metric
+          label={t("finished without error")}
+          value={fmt.formatPercent(stats.success_rate * 100)}
+        />
+      ) : null}
+      {stats.median_duration_ms !== null ? (
+        <Metric label={t("median per step")} value={fmt.formatDuration(stats.median_duration_ms)} />
+      ) : null}
+      {stats.mean_duration_ms !== null ? (
+        <Metric label={t("mean per step")} value={fmt.formatDuration(stats.mean_duration_ms)} />
+      ) : null}
+    </dl>
+  );
+}
+
+function AgentBand({ stats, index, last }: { stats: AgentStats; index: number; last: boolean }) {
+  const { t, tx, fmt } = useI18n();
   const name = tx(AGENT_LABEL[stats.agent] ?? stats.agent);
-  const Icon = AGENT_ICON[stats.agent] ?? Bot;
+  const { color, ink } = bandOf(index);
 
   return (
-    <li className="group grid gap-x-10 gap-y-4 border-b border-border px-5 py-5 first:rounded-t-xl last:rounded-b-xl last:border-b-0 lg:grid-cols-[minmax(14rem,18rem)_1fr]">
-      <div className="flex content-start items-start gap-4">
-        <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-primary-subtle text-primary transition-transform duration-500 ease-[var(--ease-spring)] group-hover:scale-110 group-hover:rotate-6">
-          <Icon aria-hidden strokeWidth={1.75} className="size-5" />
-        </span>
-        <div className="grid gap-1">
-          <h2 className="type-display text-md text-fg">{name}</h2>
-          <p className="text-sm text-fg-muted">{tx(AGENT_DESCRIPTION[stats.agent] ?? "")}</p>
-        </div>
-      </div>
-
-      <div className="grid gap-4">
-        {executed > 0 ? (
-          <dl aria-label={t("{name} metrics", { name })} className="flex flex-wrap gap-x-8 gap-y-3">
-            <Metric label={t("Steps run")} value={fmt.formatInteger(executed)} />
-            <Metric
-              label={t("Success rate")}
-              value={
-                stats.success_rate !== null ? fmt.formatPercent(stats.success_rate * 100) : "—"
-              }
-            >
-              {stats.success_rate !== null ? <RateBar rate={stats.success_rate} /> : null}
-            </Metric>
-            <Metric
-              label={t("Mean duration")}
-              value={
-                stats.mean_duration_ms !== null ? fmt.formatDuration(stats.mean_duration_ms) : "—"
-              }
-            />
-            <Metric
-              label={t("Median duration")}
-              value={
-                stats.median_duration_ms !== null
-                  ? fmt.formatDuration(stats.median_duration_ms)
-                  : "—"
-              }
-            />
-            <Metric
-              label={t("Last run")}
-              value={stats.last_run_at ? fmt.formatRelativeTime(stats.last_run_at) : "—"}
-            />
-          </dl>
-        ) : (
-          <p className="text-fg-muted">{t("Not run yet.")}</p>
+    <li
+      className={cn(
+        "relative grid grid-cols-[104px_minmax(0,1fr)] content-start gap-x-6 gap-y-3 px-4 pt-10 pb-10 md:px-12",
+        "xl:grid-cols-1 xl:grid-rows-[auto_auto_1fr] xl:gap-y-6 xl:pt-30 xl:pr-3 xl:pb-48 xl:pl-9",
+        index === 0 && "pt-28 xl:pl-12",
+        last && "pb-48",
+        ink === "light" ? "text-(--ink-light)" : "text-(--ink-dark)",
+      )}
+    >
+      {/*
+       * A cor fica atrás do canvas (-z-10), senão taparia os quadradinhos. Cada
+       * faixa começa por baixo da anterior, para o canto redondo dela aparecer.
+       */}
+      <span
+        aria-hidden
+        className={cn(
+          "absolute inset-x-0 bottom-0",
+          index > 0 && "-top-18 xl:top-0 xl:-left-24",
+          index === 0 && "top-0",
+          !last && "rounded-br-[70px] xl:rounded-r-[90px]",
         )}
+        style={{ backgroundColor: color, zIndex: -20 - index }}
+      />
+      <div
+        data-area={stats.agent}
+        className="row-span-2 size-[104px] xl:row-span-1 xl:size-[min(182px,13vw)]"
+      />
+      <div className="grid content-start gap-2 xl:gap-4">
+        <h2 className="type-display text-lg xl:min-h-[2.4em]">{name}</h2>
+        <p>{tx(AGENT_DESCRIPTION[stats.agent] ?? "")}</p>
+      </div>
+      <div className="col-start-2 grid content-start gap-4 xl:col-start-1 xl:content-end">
+        <AgentNumbers stats={stats} name={name} />
+        {stats.last_run_at ? (
+          <p className="text-sm">
+            {t("last run")} {fmt.formatRelativeTime(stats.last_run_at)}
+          </p>
+        ) : null}
         {stats.tasks_failed > 0 || stats.tasks_skipped > 0 ? (
-          <p className="text-sm text-fg-muted tabular">
+          <p className="text-sm tabular">
             {fmt.formatInteger(stats.tasks_failed)} {t("failed,")}{" "}
             {fmt.formatInteger(stats.tasks_skipped)}{" "}
             {t("skipped because a step they needed did not finish.")}
           </p>
         ) : null}
-
-        <details className="group">
-          <summary className="link-grow cursor-pointer text-sm text-primary">
+        <details>
+          <summary className="link-grow cursor-pointer font-medium">
             {stats.tools.length} {t("tools")}
           </summary>
-          <ul className="mt-3 grid gap-2">
+          <ul className="mt-3 grid gap-3">
             {stats.tools.map((tool) => (
-              <li key={tool.name} className="grid gap-0.5">
-                <span className="flex flex-wrap items-center gap-2 text-fg">
+              <li key={tool.name} className="grid gap-0.5 text-sm">
+                <span className="font-semibold">
                   {tool.title}
-                  {tool.heavy ? <Badge>{t("Separate process")}</Badge> : null}
+                  {tool.heavy ? (
+                    <span className="font-normal"> ({t("Separate process")})</span>
+                  ) : null}
                 </span>
-                <span className="text-sm text-fg-muted">{tool.description}</span>
+                <span>{tool.description}</span>
               </li>
             ))}
           </ul>
@@ -152,44 +149,67 @@ function AgentRow({ stats }: { stats: AgentStats }) {
   );
 }
 
+function AgentBands({ agents }: { agents: AgentStats[] }) {
+  const { t } = useI18n();
+  // A forma só muda quando a lista de agentes muda, não a cada número novo.
+  const names = agents.map((item) => item.agent).join(",");
+  const shape = useMemo(() => {
+    const figures = names.split(",").map((name, i) => ({ name, ink: bandOf(i).ink }));
+    return (space: ShapeSpace) => glyphShape(space, figures);
+  }, [names]);
+
+  return (
+    // As faixas vão de ponta a ponta da janela, por cima das margens da página.
+    <FieldSlot shape={shape} className="bleed -mt-4 -mb-44 md:-mt-6 md:-mb-48">
+      <h1 className="sr-only">{t("AI agents")}</h1>
+      <ul className="grid xl:min-h-dvh xl:grid-cols-5">
+        {agents.map((item, index) => (
+          <AgentBand
+            key={item.agent}
+            stats={item}
+            index={index}
+            last={index === agents.length - 1}
+          />
+        ))}
+      </ul>
+    </FieldSlot>
+  );
+}
+
 export function AgentsView() {
   const { t } = useI18n();
   const stats = useAgentStats();
 
-  return (
-    <div className="grid gap-8">
-      <PageHeader
-        title={t("AI agents")}
-        description={t(
-          "What each specialist has run in your analyses. Durations come from the recorded start and end of every step.",
+  if (stats.isPending || stats.isError) {
+    return (
+      <div className="grid gap-8 pt-20">
+        <PageHeader title={t("AI agents")} />
+        {stats.isPending ? (
+          <LoadingState label={t("Loading agents")} rows={5} />
+        ) : (
+          <ErrorState
+            error={stats.error}
+            onRetry={() => stats.refetch()}
+            retrying={stats.isFetching}
+          />
         )}
-      />
-      {stats.isPending ? (
-        <LoadingState label={t("Loading agents")} rows={5} />
-      ) : stats.isError ? (
-        <ErrorState
-          error={stats.error}
-          onRetry={() => stats.refetch()}
-          retrying={stats.isFetching}
-        />
-      ) : (
-        <>
-          {stats.data.every((item) => item.tasks_completed + item.tasks_failed === 0) ? (
-            <p className="rounded-xl bg-surface-raised px-5 py-4 text-fg">
-              {t("No step has run yet. Start an analysis from a")}{" "}
-              <Link href="/datasets" className="link-grow text-primary">
-                {t("dataset")}
-              </Link>{" "}
-              {t("and the numbers appear here.")}
-            </p>
-          ) : null}
-          <ul className="rounded-xl bg-surface">
-            {stats.data.map((item) => (
-              <AgentRow key={item.agent} stats={item} />
-            ))}
-          </ul>
-        </>
-      )}
-    </div>
+      </div>
+    );
+  }
+
+  const nothingRan = stats.data.every((item) => item.tasks_completed + item.tasks_failed === 0);
+  return (
+    <>
+      <AgentBands agents={stats.data} />
+      {nothingRan ? (
+        <p className="fixed inset-x-4 bottom-32 z-30 mx-auto max-w-xl rounded-d bg-surface py-3 pr-7 pl-5 text-fg [--d:26px]">
+          {t("No step has run yet. Start an analysis from a")}{" "}
+          <Link href="/datasets" className="link-grow text-primary">
+            {t("dataset")}
+          </Link>{" "}
+          {t("and the numbers appear here.")}
+        </p>
+      ) : null}
+    </>
   );
 }

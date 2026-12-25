@@ -39,6 +39,8 @@ export const pt = {
   "Account menu for": "Menu da conta de",
   "Actions for {name}": "Ações de {name}",
   "Active sessions": "Sessões ativas",
+  "Actual {target} across, predicted up. On the line, the model was right.":
+    "{target} real na horizontal e prevista na vertical. Sobre a linha, o modelo acertou.",
   "Add step": "Adicionar passo",
   "After this, you will be signed out everywhere.":
     "Depois disso, você será desconectado em todos os lugares.",
@@ -71,6 +73,7 @@ export const pt = {
     "Pelo menos {minLength} caracteres. Uma frase curta funciona bem.",
   "At least {minLength} characters. Other devices will be signed out.":
     "Pelo menos {minLength} caracteres. Os outros dispositivos serão desconectados.",
+  "At the bottom, each square is {n} rows.": "Na base, cada quadradinho são {n} linhas.",
   Available: "Disponível",
   "Back to sign in": "Voltar para o login",
   CSV: "CSV",
@@ -182,6 +185,8 @@ export const pt = {
   Duration: "Duração",
   "Each message runs an analysis. Its results come back here, computed by Python and checked before they are shown.":
     "Cada mensagem roda uma análise. Os resultados voltam aqui, calculados em Python e conferidos antes de aparecer.",
+  "Each method has its own idea of unusual, so the counts differ.":
+    "Cada método tem a sua ideia do que é incomum; por isso as contagens diferem.",
   "Each project keeps its own datasets.": "Cada projeto guarda os próprios datasets.",
   "Each square is one row of {file}.": "Cada quadradinho é uma linha de {file}.",
   "Each square is one row.": "Cada quadradinho é uma linha.",
@@ -203,6 +208,7 @@ export const pt = {
   "Enter your email address.": "Digite seu email.",
   "Enter your name.": "Digite seu nome.",
   "Enter your password.": "Digite sua senha.",
+  "Error of each model": "Erro de cada modelo",
   "Estimated cost: ${cost}.": "Custo estimado: US$ {cost}.",
   "Every analysis you ran. Filter the list, or pick two analyses to compare their results side by side.":
     "Todas as análises que você rodou. Filtre a lista ou escolha duas análises para comparar os resultados lado a lado.",
@@ -231,9 +237,13 @@ export const pt = {
   "Go to the project": "Ir para o projeto",
   "Hide password": "Esconder senha",
   "Higher is better": "Maior é melhor",
+  "Higher is better.": "Maior é melhor.",
   History: "Histórico",
+  "How much worse the test gets when the column is shuffled.":
+    "Quanto o teste piora quando a coluna é embaralhada.",
   "How your name appears in DataMind.": "Como seu nome aparece no DataMind.",
   "If an account exists for": "Se existir uma conta para",
+  "Importance of each column": "Importância de cada coluna",
   "In version {number}, {column} has {cells}.": "Na versão {number}, {column} tem {cells}.",
   "Interpretation by": "Interpretação por",
   "It is being processed; the profile appears when it is ready.":
@@ -283,6 +293,7 @@ export const pt = {
   "Loading your workspace": "Carregando seu espaço de trabalho",
   "Look for empty cells in": "Procurar células vazias em",
   "Lower is better": "Menor é melhor",
+  "Lower is better.": "Menor é melhor.",
   "ML engineer": "Engenheiro de ML",
   "Machine learning": "Machine learning",
   Main: "Principal",
@@ -338,6 +349,8 @@ export const pt = {
     "Nenhum modelo de linguagem está configurado, então os resultados não têm interpretação escrita nem resumo.",
   "No language model is configured: the analysis follows the fixed plan for its type and your message is kept as a note.":
     "Nenhum modelo de linguagem está configurado: a análise segue o plano fixo do tipo dela e sua mensagem fica guardada como nota.",
+  "No model predicts {target} better than the baseline":
+    "Nenhum modelo prevê {target} melhor que a referência",
   "No models in this project": "Nenhum modelo neste projeto",
   "No models yet": "Nenhum modelo ainda",
   "No projects yet": "Nenhum projeto ainda",
@@ -421,6 +434,7 @@ export const pt = {
   Queued: "Na fila",
   "Reading the file and describing each column. This page updates by itself.":
     "Lendo o arquivo e descrevendo cada coluna. Esta página se atualiza sozinha.",
+  "Reading the rows of the dataset.": "Lendo as linhas do dataset.",
   Ready: "Pronto",
   "Ready to explore": "Prontos para explorar",
   "Recent analyses": "Análises recentes",
@@ -467,6 +481,7 @@ export const pt = {
   Running: "Rodando",
   "Save profile": "Salvar perfil",
   "Save project": "Salvar projeto",
+  "Score of each model": "Nota de cada modelo",
   Second: "Segunda",
   Security: "Segurança",
   "Seen in training: {min} to {max}.": "Visto no treino: de {min} a {max}.",
@@ -493,6 +508,8 @@ export const pt = {
   "Skip to content": "Pular para o conteúdo",
   Skipped: "Pulado",
   "Something unexpected happened.": "Algo inesperado aconteceu.",
+  "Square root scale, to spread out the small values.":
+    "Escala de raiz, para espalhar os valores pequenos.",
   "Stack by": "Empilhar por",
   "Start from": "Começar de",
   Started: "Início",
@@ -505,6 +522,7 @@ export const pt = {
   "Std. deviation": "Desvio padrão",
   Step: "Passo",
   Steps: "Passos",
+  "Steps of the analysis": "Passos da análise",
   "Steps run": "Passos rodados",
   "Steps without results": "Passos sem resultado",
   "Strongest pair: {pair} ({value})": "Par mais forte: {pair} ({value})",
@@ -573,6 +591,10 @@ export const pt = {
   "The steps run in order on a copy. The version you start from stays as it is.":
     "Os passos rodam em ordem sobre uma cópia. A versão de partida fica como está.",
   "The training analysis was deleted.": "A análise de treino foi excluída.",
+  "The {n} loose rows are a sample of the {total} test rows.":
+    "As {n} linhas soltas são uma amostra das {total} linhas de teste.",
+  "The {n} loose rows are the test.": "As {n} linhas soltas são o teste.",
+  "The {n} rows at the bottom trained the model.": "As {n} da base treinaram o modelo.",
   "There are no columns of this kind at this step.": "Não há colunas deste tipo neste passo.",
   "There is no cost estimate because no price is configured for this model.":
     "Não há estimativa de custo porque nenhum preço está configurado para este modelo.",
@@ -607,6 +629,7 @@ export const pt = {
   "Trim spaces in {columns}": "Tirar espaços em {columns}",
   "Try again": "Tentar de novo",
   "Type the value to fill empty cells with.": "Digite o valor para preencher as células vazias.",
+  "Unusual rows by method": "Linhas incomuns por método",
   "Update password": "Atualizar senha",
   Updated: "Atualizado",
   "Upload a dataset and ask questions about it in plain language.":
@@ -638,6 +661,7 @@ export const pt = {
   "What each specialist has run in your analyses. Durations come from the recorded start and end of every step.":
     "O que cada especialista rodou nas suas análises. As durações vêm do início e do fim registrados de cada passo.",
   "What should DataMind look at?": "O que o DataMind deve olhar?",
+  "What weighs most in the prediction": "O que mais pesa na previsão",
   "Whether groups differ and columns are related, with p-values and effect sizes.":
     "Se os grupos diferem e as colunas se relacionam, com p-valores e tamanhos de efeito.",
   "Which region has the highest average price?": "Qual região tem o maior preço médio?",
@@ -659,6 +683,7 @@ export const pt = {
   "and 1 other value": "e mais 1 valor",
   "and the numbers appear here.": "e os números aparecem aqui.",
   "and {n} other values": "e mais {n} valores",
+  cancelled: "cancelado",
   columns: "colunas",
   dataset: "dataset",
   date: "data",
@@ -667,17 +692,25 @@ export const pt = {
   empty: "vazias",
   "empty (": "vazias (",
   "every value converted": "todos os valores convertidos",
+  failed: "falhou",
   "failed,": "falharam,",
   false: "falso",
   "filled in": "preenchidas",
+  "finished without error": "terminaram sem erro",
   "half are below": "metade fica abaixo de",
+  "in this version of the data": "nesta versão dos dados",
+  "kept apart for the test": "separadas para o teste",
   "last active {value}": "ativa {value}",
+  "last run": "última vez",
+  "mean per step": "por passo (média)",
+  "median per step": "por passo (mediana)",
   "most recent. Pick a project to find older models.":
     "mais recentes. Escolha um projeto para achar modelos mais antigos.",
   "most recent. Pick a project to find older reports.":
     "mais recentes. Escolha um projeto para achar relatórios mais antigos.",
   "most recent. Use the filters to find older analyses.":
     "mais recentes. Use os filtros para achar análises mais antigas.",
+  now: "agora",
   number: "número",
   of: "de",
   "of the data, started": "dos dados, começou",
@@ -688,16 +721,24 @@ export const pt = {
   "points.": "pontos.",
   "rows and": "linhas e",
   "rows,": "linhas,",
+  skipped: "pulado",
   "skipped because a step they needed did not finish.":
     "pulados porque um passo de que precisavam não terminou.",
+  "step run": "passo rodado",
   "steps finished": "passos concluídos",
+  "steps run": "passos rodados",
   text: "texto",
   "the AI planner": "o planejador de IA",
   "the mean": "a média",
   "the median": "a mediana",
   "the most common value": "o valor mais comum",
   tools: "ferramentas",
+  "trained the models": "treinaram os modelos",
   true: "verdadeiro",
+  "unusual rows by {method}": "fora do padrão pelo método {method}",
+  waiting: "espera",
+  "within the usual": "dentro do padrão",
+  "{agent} working": "{agent} trabalhando",
   "{called} and used {input} input and {output} output tokens of a {budget}-token budget.":
     "{called} e usou {input} tokens de entrada e {output} de saída, de um orçamento de {budget} tokens.",
   "{called} and used {input} input and {output} output tokens.":
@@ -725,6 +766,11 @@ export const pt = {
     "{empty} células vazias e {repeated} linhas repetidas",
   "{from} to {to}": "{from} a {to}",
   "{input} input and {output} output tokens": "{input} tokens de entrada e {output} de saída",
+  "{model} predicts {target} and is off by {error} on average":
+    "{model} prevê {target} e erra {error} em média",
+  "{model} predicts {target} and is right {score} of the time":
+    "{model} prevê {target} e acerta {score} das vezes",
+  "{model}, recommended": "{model}, recomendado",
   "{name} is empty.": "{name} está vazio.",
   "{name} is not a supported file. Use {formats}.":
     "{name} não é um arquivo aceito. Use {formats}.",
@@ -732,6 +778,8 @@ export const pt = {
   "{normal} of {n} columns look normal": "{normal} de {n} colunas parecem normais",
   "{n} empty": "{n} vazias",
   "{n} groups of similar rows": "{n} grupos de linhas parecidas",
+  "{n} rows": "{n} linhas",
+  "{n} unusual rows": "{n} linhas incomuns",
   "{n} unusual rows by {method}": "{n} linhas incomuns pelo {method}",
   "{value} will need to sign in again.": "{value} precisará entrar de novo.",
   Language: "Idioma",
