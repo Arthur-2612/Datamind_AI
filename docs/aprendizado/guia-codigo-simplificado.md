@@ -15,8 +15,9 @@ Como usar:
 3. No fim de cada parte há um **"Teste você mesmo"**. Tente responder antes de
    olhar a resposta.
 
-Os trechos foram copiados do projeto. Quando aparece `...`, um pedaço foi
-cortado para caber.
+Os trechos vêm do projeto, mas alguns foram **encurtados** para caber: `...`
+marca um corte, e às vezes tirei os tipos dos parâmetros, comentários e
+tratamentos de erro. A versão completa é sempre a do arquivo.
 
 ---
 
@@ -623,7 +624,7 @@ A pergunta é: "o preço muda de uma região para outra, ou a diferença é sort
 | 2 | sim | t de Welch |
 | 2 | não | Mann-Whitney |
 | 3 ou mais | sim, e variâncias parecidas | ANOVA |
-| 3 ou mais | não | Kruskal-Wallis |
+| 3 ou mais | não, ou variâncias diferentes | Kruskal-Wallis |
 
 `test_name, statistic, p_value, effect, effect_value = test` **desempacota**:
 `test` é uma tupla de 5 valores, e cada um vai para uma variável.
@@ -784,8 +785,10 @@ Três passos:
 
 1. **Faltou coluna?** Se o modelo precisa de "quantidade" e ela não veio,
    recusa.
-2. **Converte cada valor** (`_convert_rows`): `"12,5"` vira número,
-   `"sim"` vira verdadeiro. Os erros são **juntados**, para a pessoa ver todos
+2. **Converte cada valor** (`_convert_rows`): o texto `"12.5"` vira o
+   número 12.5, e `"yes"`, `"true"` ou `"1"` viram verdadeiro. O que não dá
+   para converter é recusado: `"12,5"` (com vírgula) e `"sim"` dão erro, porque
+   aqui o formato é o do inglês. Os erros são **juntados**, para a pessoa ver todos
    de uma vez ("linha 3, preço: não é um número").
 3. **Avisos** (`_warnings`): colunas a mais são ignoradas, e categorias que o
    modelo nunca viu são avisadas. Avisos não impedem a previsão.
@@ -1024,11 +1027,12 @@ Mudar código sem mudar o que ele faz tem nome: **refatoração**. A pergunta é
 como saber que nada mudou?
 
 1. **Os testes que já existiam.** 412 no backend, 240 no frontend e 21 de
-   ponta a ponta (um robô usando o site num navegador). Rodaram depois de
-   cada mudança.
+   ponta a ponta (um robô usando o site num navegador). A cada
+   mudança rodaram os testes ligados a ela, e no final rodou tudo.
 2. **Comparar antes e depois.** Para o treino de modelos, os testes
    estatísticos e o agrupamento, a versão antiga e a nova rodaram com os
-   **mesmos dados**, e as saídas foram comparadas. Deram iguais.
+   **mesmos dados**, e as saídas foram comparadas. Deram iguais
+   (com uma ressalva, logo abaixo).
 3. **Um commit por mudança.** Se algo quebrasse, dava para achar exatamente
    qual mudança causou e desfazer só ela.
 
