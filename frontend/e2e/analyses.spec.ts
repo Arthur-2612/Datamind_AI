@@ -46,8 +46,9 @@ test("run an exploratory analysis and read numbers computed by the server", asyn
   await page.getByRole("button", { name: "Run analysis" }).click();
 
   // 3. A página da análise se atualiza sozinha até terminar
-  await expect(page.getByRole("heading", { name: "Exploratory analysis" })).toBeVisible();
   await expect(page.getByText("Completed", { exact: true })).toBeVisible({ timeout: 30_000 });
+  // Ao terminar, o título pode virar o achado principal; o tipo segue no cabeçalho.
+  await expect(page.getByRole("main").getByText("Exploratory analysis").first()).toBeVisible();
   await expect(page.getByText(/Plan from the fixed template/)).toBeVisible();
   await expect(page.getByText(/the results have no written interpretation/)).toBeVisible();
 

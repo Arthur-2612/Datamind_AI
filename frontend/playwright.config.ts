@@ -24,6 +24,10 @@ export default defineConfig({
   use: {
     baseURL: "http://localhost:3000",
     trace: "off",
+    // Como quem pede menos movimento: a abertura não espera e o fundo aparece
+    // pronto. Assim nenhum teste depende de animação; a abertura animada tem o
+    // teste próprio em e2e/opening.spec.ts.
+    contextOptions: { reducedMotion: "reduce" },
     // Optional: reuse a system Chromium instead of the one `playwright install` downloads.
     ...(process.env.PLAYWRIGHT_CHROMIUM_PATH
       ? { launchOptions: { executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH } }
