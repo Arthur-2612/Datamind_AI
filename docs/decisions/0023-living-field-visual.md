@@ -151,3 +151,28 @@ Cada etapa termina com os testes passando:
   piscaria sempre que os dados da conta chegassem depressa.
 - **Campo `headline` na API de análises:** evitaria 5 pedidos, mas exige mudar
   o backend e o banco para um ganho pequeno.
+
+## Notas de implementação
+
+Registradas em 2026-12-25, ao fim das 7 etapas. Nenhuma muda uma decisão.
+
+- **Distribuição da coluna (tela do dataset):** o contorno é suavizado, mas a
+  contagem de cada faixa é exata, e a tela diz isso. As células vazias formam
+  um grupo à parte, na cor do texto, fora da escala de valores.
+- **Descanso:** nas telas sem dados, alguns quadradinhos ficam soltos no fundo
+  e dois montes pequenos ficam nos cantos de baixo, ao lado do menu. No celular
+  os soltos ficam só na metade de baixo, para não passar atrás do texto.
+- **Previsto e real:** quando os valores se amontoam perto de zero, os dois
+  eixos usam raiz quadrada, com as marcas escritas nos valores reais.
+- **Título da análise:** ao terminar, o título da página vira o achado, e o
+  tipo da análise passa para a linha de baixo. Um erro que é só sobra de
+  arredondamento (menor que 1e-9) não entra no título.
+- **Cores dos gráficos:** as cinco se distinguem com daltonismo simulado, mas
+  algumas são mais claras do que se costuma recomendar para gráficos. Foi de
+  propósito, para manter a viridis; legenda e tabela completam a leitura.
+- **Agentes:** o texto repete a cor da faixa atrás dele. Assim nenhum
+  quadradinho passa sob as letras, e o axe consegue medir o contraste.
+- **Testes de ponta a ponta:** rodam com "reduzir movimento".
+  `e2e/opening.spec.ts` cobre a abertura animada, e `e2e/analyses.spec.ts`
+  confere o achado nos dois idiomas.
+- **Ainda não medido:** a fluidez num celular de verdade.
