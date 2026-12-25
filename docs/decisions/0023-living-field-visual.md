@@ -1,6 +1,6 @@
 # ADR-0023 — Novo visual: o campo de dados vivo
 
-- **Status:** Proposta (o visual foi aprovado no Figma em 2026-12-25; falta aprovar estas regras)
+- **Status:** Aceita (aprovada pelo dono do projeto em 2026-12-25, com o mínimo de 1,8 s no carregamento)
 - **Data:** 2026-12-25
 
 ## Contexto
