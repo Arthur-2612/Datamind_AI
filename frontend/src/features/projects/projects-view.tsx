@@ -1,6 +1,6 @@
 "use client";
 
-import { Folder, FolderKanban, MoreHorizontal, Pencil, Plus, Trash2 } from "lucide-react";
+import { FolderKanban, MoreHorizontal, Pencil, Plus, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 
@@ -132,40 +132,31 @@ export function ProjectsView() {
     );
   } else {
     content = (
-      <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      <ul className="grid gap-3">
         {projects.data.map((project) => (
           <li
             key={project.id}
-            className="group flex min-h-40 flex-col gap-4 rounded-xl bg-surface p-5 hover:border-border-strong has-[a:focus-visible]:ring-3 has-[a:focus-visible]:ring-focus/40"
+            className="group relative grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-8 gap-y-2 rounded-d bg-surface py-6 pr-6 pl-6 transition-colors duration-200 [--d:44px] hover:bg-primary hover:text-primary-fg has-[a:focus-visible]:ring-3 has-[a:focus-visible]:ring-focus/60 md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)_auto_auto] md:pr-8 md:pl-8"
           >
-            <div className="flex items-start justify-between gap-3">
-              <Folder
-                aria-hidden
-                strokeWidth={1.5}
-                className="size-8 shrink-0 text-primary transition-transform duration-500 ease-[var(--ease-spring)] group-hover:scale-110 group-hover:-rotate-6"
-              />
-              {/* O menu fica acima do link que cobre o cartão, para continuar clicável. */}
-              <div className="relative z-10">
-                <ProjectActions project={project} />
-              </div>
-            </div>
-            <div className="grid min-w-0 gap-1">
-              <h2 className="truncate type-display text-md text-fg">
-                {/* O cartão inteiro abre o projeto: o link se estende pelo cartão. */}
-                <Link
-                  href={`/projects/${project.id}`}
-                  className="after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none"
-                >
-                  {project.name}
-                </Link>
-              </h2>
-              <p className="line-clamp-2 text-sm text-fg-muted">
-                {project.description ?? t("No description")}
-              </p>
-            </div>
-            <p className="mt-auto text-sm text-fg-faint">
+            <h2 className="type-display text-xl break-words">
+              {/* A linha inteira abre o projeto: o link se estende por ela. */}
+              <Link
+                href={`/projects/${project.id}`}
+                className="after:absolute after:inset-0 after:rounded-d focus-visible:outline-none"
+              >
+                {project.name}
+              </Link>
+            </h2>
+            <p className="line-clamp-2 text-fg-muted transition-colors duration-200 group-hover:text-primary-fg max-md:col-span-2 max-md:row-start-2">
+              {project.description ?? t("No description")}
+            </p>
+            <p className="text-sm text-fg-muted transition-colors duration-200 group-hover:text-primary-fg max-md:col-span-2 max-md:row-start-3">
               {t("Updated")} {fmt.formatRelativeTime(project.updated_at)}
             </p>
+            {/* O menu fica acima do link que cobre a linha, para continuar clicável. */}
+            <div className="relative z-10 max-md:col-start-2 max-md:row-start-1">
+              <ProjectActions project={project} />
+            </div>
           </li>
         ))}
       </ul>

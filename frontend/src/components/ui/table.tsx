@@ -43,7 +43,7 @@ export function TableHead({ className, ...props }: React.ComponentProps<"th">) {
 }
 
 export function TableCell({ className, ...props }: React.ComponentProps<"td">) {
-  return <td className={cn("h-12 px-4 align-middle", className)} {...props} />;
+  return <td className={cn("h-12 px-4 py-3 align-middle", className)} {...props} />;
 }
 
 export function TableCaption({ className, ...props }: React.ComponentProps<"caption">) {

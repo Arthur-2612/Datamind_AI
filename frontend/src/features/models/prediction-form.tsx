@@ -58,7 +58,7 @@ export function PredictionResultView({ model, result }: { model: Model; result: 
         <p className="text-sm text-fg-muted">
           {t("Predicted")} {model.target_column}
         </p>
-        <p className="text-xl font-semibold text-fg tabular">{String(value ?? "—")}</p>
+        <p className="type-display text-2xl text-fg tabular">{String(value ?? "—")}</p>
       </div>
       {result.probabilities.length > 0 ? (
         <dl className="grid gap-2" aria-label={t("Probability of each class")}>
@@ -68,9 +68,9 @@ export function PredictionResultView({ model, result }: { model: Model; result: 
               className="grid grid-cols-[minmax(5rem,10rem)_1fr_4rem] items-center gap-3"
             >
               <dt className="truncate text-fg">{item.label}</dt>
-              <div aria-hidden className="h-2 overflow-hidden rounded-full bg-surface-raised">
+              <div aria-hidden className="h-[11.5px] bg-surface-raised cell-row">
                 <div
-                  className="h-full rounded-full bg-primary"
+                  className="h-full bg-primary"
                   style={{ width: `${Math.max(item.probability * 100, 1)}%` }}
                 />
               </div>

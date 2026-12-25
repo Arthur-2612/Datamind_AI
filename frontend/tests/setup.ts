@@ -5,10 +5,10 @@ import { afterEach } from "vitest";
 // O jsdom não desenha: sem canvas, o fundo do site simplesmente não aparece.
 HTMLCanvasElement.prototype.getContext = () => null;
 
-// O jsdom também não tem matchMedia. Nos testes, "reduzir movimento" fica
-// ligado: nada espera animação. Um teste que precise de outra resposta
-// substitui window.matchMedia.
-window.matchMedia ??= (query: string) =>
+// Nos testes, a pessoa "pediu" menos movimento: nada espera animação. (O
+// matchMedia do jsdom responderia que não.) Um teste que precise de outra
+// resposta substitui window.matchMedia.
+window.matchMedia = (query: string) =>
   ({
     matches: query.includes("prefers-reduced-motion"),
     media: query,

@@ -71,11 +71,11 @@ export function AuthHeading({
   description?: React.ReactNode;
 }) {
   return (
-    <div className="mb-6 grid gap-2">
+    <div className="mb-6 grid gap-2 min-[1200px]:max-w-[80%]">
       <h1 className="type-display text-xl text-balance text-fg min-[1200px]:text-lg min-[1400px]:text-xl">
         {title}
       </h1>
-      {description ? <p className="text-md text-fg-muted">{description}</p> : null}
+      {description ? <p className="text-md text-balance text-fg-muted">{description}</p> : null}
     </div>
   );
 }

@@ -7,7 +7,10 @@ import { useCurrentUser } from "@/features/auth/api";
 import { ChangePasswordForm } from "@/features/settings/change-password-form";
 import { ProfileForm } from "@/features/settings/profile-form";
 import { SessionsList } from "@/features/settings/sessions-list";
+import { Segmented } from "@/components/ui/segmented";
+import { useMotionPreference } from "@/hooks/use-motion";
 import { useI18n } from "@/i18n";
+import { useMediaQuery } from "@/lib/use-media-query";
 
 /**
  * Um bloco das configurações: o título e a explicação à esquerda, o formulário
@@ -40,6 +43,32 @@ function Section({
   );
 }
 
+/** Liga e desliga o movimento dos quadradinhos do fundo, só neste navegador. */
+function MotionSwitch() {
+  const { t } = useI18n();
+  const [enabled, setEnabled] = useMotionPreference();
+  const reduced = useMediaQuery("(prefers-reduced-motion: reduce)");
+  return (
+    <div className="grid gap-3">
+      <Segmented
+        label={t("Background motion")}
+        value={enabled ? "on" : "off"}
+        onChange={(value) => setEnabled(value === "on")}
+        options={[
+          { value: "on", label: t("On") },
+          { value: "off", label: t("Off") },
+        ]}
+        className="justify-self-start bg-bg"
+      />
+      {reduced ? (
+        <p className="text-sm text-fg-muted">
+          {t("Your system asks for less motion, so the background stays still either way.")}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
 /**
  * Antes havia duas abas (Perfil e Segurança) com dois blocos cada. Com tão
  * pouco conteúdo, as abas só escondiam coisas: agora fica tudo numa página.
@@ -65,7 +94,14 @@ export function SettingsView() {
         title={t("Language")}
         description={t("The language of every screen, date and number in DataMind.")}
       >
-        <LanguageSwitcher className="justify-self-start" />
+        <LanguageSwitcher className="justify-self-start bg-bg" />
+      </Section>
+      <Section
+        id="motion-heading"
+        title={t("Background motion")}
+        description={t("The squares behind the pages. The choice stays in this browser.")}
+      >
+        <MotionSwitch />
       </Section>
       <Section
         id="password-heading"

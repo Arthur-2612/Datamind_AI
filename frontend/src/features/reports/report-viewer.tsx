@@ -127,7 +127,7 @@ export function ReportViewer({ analysisId }: { analysisId: string }) {
           }
         />
         {data.question ? (
-          <p className="max-w-[70ch] border-l-2 border-border pl-4 text-fg-muted">
+          <p className="max-w-[70ch] rounded-xl bg-surface py-4 pr-8 pl-5 text-md text-fg">
             {data.question}
           </p>
         ) : null}

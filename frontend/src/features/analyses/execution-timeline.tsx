@@ -54,12 +54,12 @@ export function ExecutionTimeline({
 
       <ol
         aria-label={t("Timeline")}
-        className="grid gap-px overflow-hidden rounded-xl border border-border bg-border"
+        className="grid divide-y divide-border overflow-hidden rounded-xl bg-surface"
       >
         {timeline.rows.map((row, index) => {
           const bar = origin !== null && finish !== null ? barGeometry(row, origin, finish) : null;
           return (
-            <li key={row.task.id} className="grid gap-2 bg-surface px-3 py-2.5">
+            <li key={row.task.id} className="grid gap-2.5 py-3.5 pr-5 pl-4">
               <div className="flex items-start justify-between gap-3">
                 <span className="grid gap-0.5">
                   <span className="text-fg">
@@ -75,11 +75,11 @@ export function ExecutionTimeline({
                 <TaskStatusBadge status={row.task.status} />
               </div>
               {/* A barra é só desenho; o texto acima já diz horário e duração. */}
-              <div aria-hidden className="relative h-1.5 rounded-full bg-bg-subtle">
+              <div aria-hidden className="relative h-[11.5px] bg-surface-raised cell-row">
                 {bar ? (
                   <span
                     className={cn(
-                      "absolute inset-y-0 rounded-full",
+                      "absolute inset-y-0",
                       BAR_CLASS[row.task.status] ?? "bg-fg-faint",
                     )}
                     style={{ left: `${bar.left}%`, width: `${bar.width}%` }}

@@ -76,6 +76,7 @@ export const pt = {
   "At the bottom, each square is {n} rows.": "Na base, cada quadradinho são {n} linhas.",
   Available: "Disponível",
   "Back to sign in": "Voltar para o login",
+  "Background motion": "Movimento do fundo",
   CSV: "CSV",
   "CSV download of {title}": "Baixar CSV de {title}",
   "CSV file to predict": "Arquivo CSV para prever",
@@ -371,6 +372,8 @@ export const pt = {
   "Not in this report": "Não está neste relatório",
   "Not run yet.": "Ainda não rodou.",
   Number: "Número",
+  Off: "Desligado",
+  On: "Ligado",
   "Only dates like 2026-01-31 convert; others become empty.":
     "Só datas como 2026-01-31 são convertidas; as outras ficam vazias.",
   "Open analysis": "Abrir análise",
@@ -586,6 +589,8 @@ export const pt = {
   "The server could not be reached. Check your connection.":
     "Não foi possível falar com o servidor. Confira sua conexão.",
   "The session could not be signed out": "Não foi possível desconectar a sessão",
+  "The squares behind the pages. The choice stays in this browser.":
+    "Os quadradinhos atrás das páginas. A escolha fica salva neste navegador.",
   "The step that is running now finishes first.":
     "O passo que está rodando agora termina primeiro.",
   "The steps run in order on a copy. The version you start from stays as it is.":
@@ -678,6 +683,8 @@ export const pt = {
   "Your other sessions were signed out.": "Suas outras sessões foram desconectadas.",
   "Your session ended. Sign in again to continue.":
     "Sua sessão terminou. Entre de novo para continuar.",
+  "Your system asks for less motion, so the background stays still either way.":
+    "O seu sistema pede menos movimento, então o fundo fica parado de qualquer jeito.",
   "Your workspace at a glance.": "Seu espaço de trabalho num relance.",
   and: "e",
   "and 1 other value": "e mais 1 valor",

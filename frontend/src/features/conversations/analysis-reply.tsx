@@ -58,14 +58,14 @@ export function AnalysisReply({
         dataset: data.dataset_name,
       })}
       className={cn(
-        "grid gap-3 rounded-lg border bg-surface px-4 py-4",
-        selected ? "border-primary" : "border-border",
+        "grid gap-3 rounded-xl border-2 bg-surface p-5",
+        selected ? "border-primary" : "border-transparent",
       )}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="font-medium text-fg">
+        <p className="type-display text-md text-fg">
           {t(TYPE_LABEL[data.analysis_type])}
-          <span className="font-normal text-fg-muted">
+          <span className="font-sans text-base font-normal tracking-normal text-fg-muted">
             {" "}
             {t("of")} {data.dataset_name}
           </span>

@@ -234,28 +234,33 @@ export function scatterShape(
  */
 export function restShape(space: ShapeSpace): Shape {
   const { width, height, small } = space;
-  const cells: Cell[] = Array.from({ length: small ? 70 : 260 }, () => ({
+  // No celular o texto ocupa a largura toda: os soltos ficam só na metade de baixo.
+  const spread = small ? 0.5 : 0.92;
+  const cells: Cell[] = Array.from({ length: small ? 40 : 200 }, () => ({
     x: Math.random() * width,
     // Assenta: rala em cima, onde fica o texto, e mais densa perto da base.
-    y: height * (1 - Math.pow(Math.random(), 2.4) * 0.92),
+    y: height * (1 - Math.pow(Math.random(), 2.4) * spread),
     size: 2 + Math.random() * 3,
     tone: Math.random() * 0.22,
   }));
   if (!small) {
     const pitch = 9;
-    const reach = Math.floor(Math.min(420, width * 0.24) / pitch);
+    const rowsAtEdge = 10;
+    // Só o espaço ao lado do menu, para não brigar com o texto que rola por cima.
+    const beside = (width - Math.min(960, width - 48)) / 2 - 16;
+    const reach = Math.max(0, Math.floor(beside / pitch));
     for (const side of [0, 1]) {
       for (let column = 0; column < reach; column++) {
         // A altura cai para dentro da página, com uma ondulação leve.
         const slope = Math.pow(1 - column / reach, 1.7);
-        const rows = Math.round(slope * 15 + Math.sin(column * 0.7 + side * 2) * 0.8);
+        const rows = Math.round(slope * rowsAtEdge + Math.sin(column * 0.7 + side * 2) * 0.8);
         for (let row = 0; row < rows; row++) {
           const inset = (column + 0.5) * pitch;
           cells.push({
             x: side ? width - inset : inset,
             y: height - (row + 0.5) * pitch,
             size: 7.4,
-            tone: Math.min(1, 0.08 + (row / 15) * 0.9),
+            tone: Math.min(1, 0.08 + (row / rowsAtEdge) * 0.9),
             delay: row * 12,
           });
         }

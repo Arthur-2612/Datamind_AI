@@ -78,7 +78,7 @@ export function Interpretation({ task, model }: { task: AnalysisTask; model: str
   const { t, fmt } = useI18n();
   if (task.interpretation) {
     return (
-      <div className="grid gap-1 border-l-2 border-primary pl-4">
+      <div className="grid gap-1.5 rounded-xl bg-surface px-5 py-4">
         <p className="flex flex-wrap items-center gap-x-1.5 text-sm text-fg-muted">
           <Sparkles aria-hidden className="size-3.5" />
           {t("Interpretation by")} {model ?? t("the AI")}

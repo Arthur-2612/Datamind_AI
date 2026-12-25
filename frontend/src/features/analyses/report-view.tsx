@@ -28,7 +28,7 @@ export function ReportView({ report, model }: { report: Report; model: string | 
       <SectionHeading id="report-heading">{t("Report")}</SectionHeading>
 
       {report.summary ? (
-        <div className="grid gap-2 border-l-2 border-primary pl-5">
+        <div className="grid gap-3 rounded-xl bg-surface-raised px-6 py-5">
           <p className="max-w-[70ch] text-md leading-relaxed whitespace-pre-line text-fg">
             {report.summary}
           </p>

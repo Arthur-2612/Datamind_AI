@@ -1,7 +1,7 @@
 "use client";
 
+import { Segmented } from "@/components/ui/segmented";
 import { useI18n, type Locale } from "@/i18n";
-import { cn } from "@/lib/cn";
 
 // Cada idioma aparece com a sigla e, para leitores de tela, o nome por extenso.
 const OPTIONS: { locale: Locale; short: string; name: "English" | "Portuguese" }[] = [
@@ -13,34 +13,22 @@ const OPTIONS: { locale: Locale; short: string; name: "English" | "Portuguese" }
 export function LanguageSwitcher({ className }: { className?: string }) {
   const { locale, setLocale, t } = useI18n();
   return (
-    <div
-      role="group"
-      aria-label={t("Language")}
-      className={cn(
-        "inline-flex h-10 items-center rounded-d bg-surface p-1 text-sm text-fg [--d:20px]",
-        className,
-      )}
-    >
-      {OPTIONS.map((option) => {
-        const active = option.locale === locale;
-        return (
-          <button
-            key={option.locale}
-            type="button"
-            lang={option.locale === "pt" ? "pt-BR" : "en"}
-            aria-pressed={active}
-            onClick={() => setLocale(option.locale)}
-            className={cn(
-              "h-full rounded-d pr-3 pl-2.5 font-medium transition-colors duration-150 [--d:16px]",
-              active ? "bg-fg text-bg" : "text-fg-muted hover:text-fg",
-            )}
-          >
-            {/* O nome acessível começa pela sigla visível (WCAG 2.5.3) e diz o idioma por extenso. */}
+    <Segmented
+      label={t("Language")}
+      value={locale}
+      onChange={setLocale}
+      className={className}
+      options={OPTIONS.map((option) => ({
+        value: option.locale,
+        lang: option.locale === "pt" ? "pt-BR" : "en",
+        label: (
+          // O nome acessível começa pela sigla visível (WCAG 2.5.3) e diz o idioma por extenso.
+          <>
             {option.short}
             <span className="sr-only"> ({t(option.name)})</span>
-          </button>
-        );
-      })}
-    </div>
+          </>
+        ),
+      }))}
+    />
   );
 }
