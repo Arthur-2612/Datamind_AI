@@ -8,6 +8,10 @@ termos. Leia na ordem. Sempre que aparecer um caminho como
 caminho de um clique pelo frontend, pelo backend e pelo banco, e explica cada
 proteção de segurança com exemplos simples.
 
+**Quer ler o código de verdade?** O guia [lendo o código, função por
+função](guia-codigo-simplificado.md) senta do seu lado e explica as funções
+mais importantes linha por linha, com exercícios e respostas.
+
 Os capítulos de cada fase ficam nesta pasta:
 
 - [Fase 1: login, banco de dados e a estrutura do sistema](#parte-1--a-visão-geral) (este arquivo)

@@ -847,3 +847,12 @@ sem explicação escrita. Os resultados calculados não eram afetados.
   modelos, agrupamento e testes estatísticos, a saída foi comparada antes e
   depois com os mesmos dados e é igual (no agrupamento, igual até a 8ª casa:
   o K-Means com várias threads varia no último dígito entre execuções).
+
+## Guia de leitura do código simplificado
+
+- `docs/aprendizado/guia-codigo-simplificado.md`: lê as funções principais
+  (montagem da API, motor de análises, validação do plano, conferência de
+  números, ferramentas, limpeza, previsão, agentes e componentes do front)
+  com trechos copiados do código, exercícios e um roteiro de 7 dias.
+- Verificado: trechos e números conferidos no código atual; o comando de
+  teste sugerido no roteiro roda (11 testes).
