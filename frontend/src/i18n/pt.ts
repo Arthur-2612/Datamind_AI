@@ -12,7 +12,6 @@ export const pt = {
   ", after step": ", depois do passo",
   ", ended at {time} after {duration}": ", terminou às {time}, após {duration}",
   ", in": ", em",
-  ", not available yet": ", ainda não disponível",
   ", plan ready at {time}": ", plano pronto às {time}",
   ", uploaded": ", enviado",
   ", version": ", versão",
@@ -116,9 +115,6 @@ export const pt = {
   "Clear comparison": "Limpar comparação",
   "Clear filters": "Limpar filtros",
   Close: "Fechar",
-  "Close navigation": "Fechar navegação",
-  Collapse: "Recolher",
-  "Collapse sidebar": "Recolher barra lateral",
   Column: "Coluna",
   "Column to predict": "Coluna a prever",
   "Column types, empty cells, repeated rows and mixed value types.":
@@ -205,7 +201,6 @@ export const pt = {
   "Every file uploaded across your projects.": "Todos os arquivos enviados nos seus projetos.",
   "Every text column": "Todas as colunas de texto",
   Execution: "Execução",
-  "Expand sidebar": "Expandir barra lateral",
   "Exploratory analysis": "Análise exploratória",
   Failed: "Falhou",
   File: "Arquivo",
@@ -300,9 +295,7 @@ export const pt = {
   Models: "Modelos",
   "Models that predict a column you choose, or groups of similar rows when you choose none.":
     "Modelos que preveem uma coluna escolhida por você, ou grupos de linhas parecidas quando você não escolhe nenhuma.",
-  "Move between sections of DataMind AI.": "Navegue entre as seções do DataMind AI.",
   Name: "Nome",
-  Navigation: "Navegação",
   "Neither analysis has computed results to compare yet.":
     "Nenhuma das análises tem resultados calculados para comparar ainda.",
   "New conversation": "Nova conversa",
@@ -351,7 +344,6 @@ export const pt = {
     "Nenhum passo ainda. Escolha o que fazer primeiro e adicione.",
   "No versions yet": "Nenhuma versão ainda",
   "None: find groups": "Nenhuma: encontrar grupos",
-  "Not available yet": "Ainda não disponível",
   "Not configured on this server": "Não configurado neste servidor",
   "Not in this report": "Não está neste relatório",
   "Not run yet.": "Ainda não rodou.",
@@ -360,7 +352,6 @@ export const pt = {
     "Só datas como 2026-01-31 são convertidas; as outras ficam vazias.",
   "Open analysis": "Abrir análise",
   "Open full analysis": "Abrir análise completa",
-  "Open navigation": "Abrir navegação",
   "Open report": "Abrir relatório",
   "Open the dataset profile": "Abrir o perfil do dataset",
   "Open the full results": "Abrir os resultados completos",
@@ -370,7 +361,6 @@ export const pt = {
   "Open workspace": "Abrir espaço de trabalho",
   "Optional. What question is this project trying to answer?":
     "Opcional. Que pergunta este projeto tenta responder?",
-  Orchestrator: "Orquestrador",
   Overview: "Visão geral",
   PDF: "PDF",
   "PDF of {name} for {dataset_name}": "PDF de {name} para {dataset_name}",
@@ -624,7 +614,6 @@ export const pt = {
     "A versão {nextNumber} aparece na lista quando estiver pronta.",
   "Version {number} has {rows}.": "A versão {number} tem {rows}.",
   Versions: "Versões",
-  Visualization: "Visualização",
   Waiting: "Aguardando",
   "Welcome,": "Olá,",
   "What each specialist has run in your analyses. Durations come from the recorded start and end of every step.":
@@ -644,9 +633,6 @@ export const pt = {
   "You were signed out on every device. Sign in with your new password.":
     "Você foi desconectado em todos os dispositivos. Entre com sua nova senha.",
   "Your other sessions were signed out.": "Suas outras sessões foram desconectadas.",
-  "Your question": "Sua pergunta",
-  "Your question goes to the orchestrator, which plans the work. A data engineer prepares the dataset; a data analyst, statistician, anomaly detection and ML engineer agents run Python tools on it; results become visualizations and a report.":
-    "Sua pergunta vai para o orquestrador, que planeja o trabalho. Um engenheiro de dados prepara o dataset; agentes de análise de dados, estatística, detecção de anomalias e ML rodam ferramentas em Python sobre ele; os resultados viram visualizações e um relatório.",
   "Your session ended. Sign in again to continue.":
     "Sua sessão terminou. Entre de novo para continuar.",
   "Your workspace at a glance.": "Seu espaço de trabalho num relance.",
@@ -668,7 +654,6 @@ export const pt = {
     "mais recentes. Escolha um projeto para achar relatórios mais antigos.",
   "most recent. Use the filters to find older analyses.":
     "mais recentes. Use os filtros para achar análises mais antigas.",
-  "not available yet": "ainda não disponível",
   number: "número",
   of: "de",
   "of the data, started": "dos dados, começou",

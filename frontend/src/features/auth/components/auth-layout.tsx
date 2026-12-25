@@ -1,37 +1,37 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 
+import { FieldSlot } from "@/components/field/field";
+import { entranceShape } from "@/components/field/logo-shape";
 import { LanguageSwitcher } from "@/components/layout/language-switcher";
 import { Logo } from "@/components/layout/logo";
-import { PipelineSchematic } from "@/features/auth/components/pipeline-schematic";
+import { ThemeToggle } from "@/components/layout/theme-toggle";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import { useI18n } from "@/i18n";
 
+/**
+ * As telas de entrada: o "D" do logo, feito de quadradinhos, com o formulário
+ * dentro. Abaixo de 1200px não cabe um dentro do outro: o "D" fica menor, em cima.
+ */
 export function AuthLayout({ children }: { children: React.ReactNode }) {
   const { t } = useI18n();
+  // O cadastro tem um campo a mais; o "D" cresce para ele caber.
+  const tall = usePathname() === "/register";
   return (
-    <div className="grid min-h-dvh lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]">
-      <div className="flex flex-col px-6 py-6 sm:px-10">
-        <div className="flex items-center justify-between gap-4">
-          <Link href="/login" className="rounded-md">
+    <TooltipProvider delayDuration={300}>
+      <div className="flex min-h-dvh flex-col">
+        <header className="flex h-16 items-center gap-2 px-4 md:h-20 md:gap-3 md:px-12">
+          <Link href="/login" className="mr-auto rounded-md">
             <Logo />
           </Link>
           <LanguageSwitcher />
-        </div>
-        <main className="flex flex-1 items-center py-10">
-          <div className="mx-auto w-full max-w-sm">{children}</div>
-        </main>
-      </div>
-      {/* O painel da direita é a vitrine: o que o produto faz, em uma frase e um desenho. */}
-      <aside className="relative hidden overflow-hidden border-l border-border bg-bg-subtle lg:flex">
-        {/* O milimetrado some aos poucos em direção às bordas, para não competir com o texto. */}
-        <div
-          aria-hidden
-          className="absolute inset-0 graph-paper [mask-image:radial-gradient(ellipse_80%_70%_at_60%_55%,black,transparent)]"
-        />
-        <div className="relative mx-auto flex w-full max-w-xl flex-col justify-center gap-10 px-12 py-12 xl:px-14">
-          <div className="grid gap-5">
-            <p className="type-display text-3xl font-semibold text-balance text-fg">
+          <ThemeToggle />
+        </header>
+        <div className="grid flex-1 content-start gap-6 px-5 pb-12 min-[1200px]:-mt-20 min-[1200px]:grid-cols-[minmax(0,1fr)_auto] min-[1200px]:items-center min-[1200px]:gap-0 min-[1200px]:py-4 md:px-12">
+          <div className="order-2 grid max-w-xl gap-5 self-start max-[1200px]:mx-auto max-[1200px]:max-w-md max-[1200px]:border-t-2 max-[1200px]:border-border max-[1200px]:pt-8 min-[1200px]:order-none min-[1200px]:pt-24">
+            <p className="type-display text-xl text-balance text-fg min-[1200px]:text-2xl min-[1400px]:text-3xl">
               {t("Ask your data a question. Get answers you can check.")}
             </p>
             <p className="max-w-md text-md text-fg-muted">
@@ -40,10 +40,26 @@ export function AuthLayout({ children }: { children: React.ReactNode }) {
               )}
             </p>
           </div>
-          <PipelineSchematic />
+          {/* Na tela larga, o "D" e o formulário dividem a mesma célula da grade. */}
+          <main
+            style={
+              {
+                "--d-side": tall ? "min(68vw, max(108dvh, 940px))" : "min(66vw, max(92dvh, 800px))",
+              } as React.CSSProperties
+            }
+            className="grid justify-items-center gap-6 min-[1200px]:justify-items-start"
+          >
+            <FieldSlot
+              shape={entranceShape}
+              className="[grid-column:1] size-52 min-[1200px]:[grid-row:1] min-[1200px]:size-(--d-side)"
+            />
+            <div className="[grid-column:1] w-full max-w-md min-[1200px]:[grid-row:1] min-[1200px]:ml-[40.8%] min-[1200px]:w-[40.5%] min-[1200px]:max-w-none min-[1200px]:self-center">
+              {children}
+            </div>
+          </main>
         </div>
-      </aside>
-    </div>
+      </div>
+    </TooltipProvider>
   );
 }
 
@@ -55,8 +71,10 @@ export function AuthHeading({
   description?: React.ReactNode;
 }) {
   return (
-    <div className="mb-8 grid gap-2">
-      <h1 className="type-display text-2xl font-semibold text-fg">{title}</h1>
+    <div className="mb-6 grid gap-2">
+      <h1 className="type-display text-xl text-balance text-fg min-[1200px]:text-lg min-[1400px]:text-xl">
+        {title}
+      </h1>
       {description ? <p className="text-md text-fg-muted">{description}</p> : null}
     </div>
   );
@@ -73,7 +91,7 @@ export function FormAlert({
   return (
     <div
       role="alert"
-      className="rounded-md border border-danger/40 bg-danger-subtle px-3 py-2.5 text-base text-fg"
+      className="rounded-lg bg-danger-subtle py-3 pr-4 pl-4 text-base text-fg shadow-[inset_4px_0_0_0_var(--danger)]"
     >
       {message}
       {children}

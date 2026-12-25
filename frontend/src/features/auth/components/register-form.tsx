@@ -53,7 +53,7 @@ export function RegisterForm() {
         title={t("Create your account")}
         description={t("Upload a dataset and ask questions about it in plain language.")}
       />
-      <form noValidate onSubmit={form.handleSubmit(onSubmit)} className="grid gap-5">
+      <form noValidate onSubmit={form.handleSubmit(onSubmit)} className="grid gap-4">
         <FormAlert message={errors.root?.server?.message} />
         <FormField label={t("Name")} error={errors.name?.message}>
           {(control) => (
@@ -82,7 +82,7 @@ export function RegisterForm() {
           {t("Create account")}
         </Button>
       </form>
-      <p className="mt-8 text-base text-fg-muted">
+      <p className="mt-5 text-base text-fg-muted">
         {t("Already have an account?")}{" "}
         <Link href="/login" className="link-grow font-medium text-primary">
           {t("Sign in")}
