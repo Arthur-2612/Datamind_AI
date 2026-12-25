@@ -5,9 +5,9 @@ import { useEffect } from "react";
 
 import { AppShell } from "@/components/layout/app-shell";
 import { ErrorState } from "@/components/states/error-state";
-import { LogoMark } from "@/components/layout/logo";
 import { isUnauthenticated, useCurrentUser } from "@/features/auth/api";
 import { AccountMenu } from "@/features/auth/components/account-menu";
+import { useIntro, WorkspaceLoading } from "@/features/auth/components/workspace-loading";
 import { useI18n } from "@/i18n";
 
 /**
@@ -21,6 +21,7 @@ export function SessionGate({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const me = useCurrentUser();
   const signedOut = me.isError && isUnauthenticated(me.error);
+  const intro = useIntro();
 
   useEffect(() => {
     if (signedOut) {
@@ -30,7 +31,21 @@ export function SessionGate({ children }: { children: React.ReactNode }) {
   }, [signedOut, pathname, router]);
 
   if (me.isSuccess) {
-    return <AppShell accountMenu={<AccountMenu user={me.data} />}>{children}</AppShell>;
+    return (
+      <>
+        {/*
+         * Durante a abertura a página já está montada, invisível: ela busca os
+         * dados enquanto a animação roda, então a espera não atrasa a chegada deles.
+         */}
+        <div
+          style={intro ? { visibility: "hidden" } : undefined}
+          className={intro ? undefined : "animate-[fade-in_500ms_var(--ease-standard)]"}
+        >
+          <AppShell accountMenu={<AccountMenu user={me.data} />}>{children}</AppShell>
+        </div>
+        {intro ? <WorkspaceLoading /> : null}
+      </>
+    );
   }
 
   if (me.isError && !signedOut) {
@@ -48,18 +63,4 @@ export function SessionGate({ children }: { children: React.ReactNode }) {
   }
 
   return <WorkspaceLoading />;
-}
-
-/** Tela de carregamento enquanto a conta do usuário é buscada. */
-export function WorkspaceLoading() {
-  const { t } = useI18n();
-  return (
-    <div
-      role="status"
-      aria-label={t("Loading your workspace")}
-      className="flex min-h-dvh items-center justify-center"
-    >
-      <LogoMark className="size-6 animate-pulse" />
-    </div>
-  );
 }

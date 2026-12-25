@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 
-import { SessionGate, WorkspaceLoading } from "@/features/auth/components/session-gate";
+import { SessionGate } from "@/features/auth/components/session-gate";
+import { WorkspaceLoading } from "@/features/auth/components/workspace-loading";
 
 // O SessionGate lê a URL atual (usePathname). Em páginas com parte dinâmica na
 // URL, como /datasets/<id>, o Next exige que quem lê a URL fique dentro de um

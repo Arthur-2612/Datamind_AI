@@ -1,37 +1,19 @@
-import {
-  Bot,
-  Box,
-  ChartColumn,
-  Database,
-  FileText,
-  Folder,
-  LayoutGrid,
-  Settings,
-  type LucideIcon,
-} from "lucide-react";
-
 import type { MessageKey } from "@/i18n";
 
 export interface NavItem {
   label: MessageKey;
   href: string;
-  icon: LucideIcon;
-  /** Sections whose phase has not shipped yet are listed but not linked. */
-  available: boolean;
 }
 
+/** As seções do menu. Configurações fica no menu da conta (account-menu.tsx). */
 export const PRIMARY_NAV: readonly NavItem[] = [
-  { label: "Overview", href: "/overview", icon: LayoutGrid, available: true },
-  { label: "Projects", href: "/projects", icon: Folder, available: true },
-  { label: "Datasets", href: "/datasets", icon: Database, available: true },
-  { label: "Analyses", href: "/analyses", icon: ChartColumn, available: true },
-  { label: "AI agents", href: "/agents", icon: Bot, available: true },
-  { label: "Models", href: "/models", icon: Box, available: true },
-  { label: "Reports", href: "/reports", icon: FileText, available: true },
-];
-
-export const SECONDARY_NAV: readonly NavItem[] = [
-  { label: "Settings", href: "/settings", icon: Settings, available: true },
+  { label: "Overview", href: "/overview" },
+  { label: "Projects", href: "/projects" },
+  { label: "Datasets", href: "/datasets" },
+  { label: "Analyses", href: "/analyses" },
+  { label: "AI agents", href: "/agents" },
+  { label: "Models", href: "/models" },
+  { label: "Reports", href: "/reports" },
 ];
 
 export function isActive(pathname: string, href: string): boolean {

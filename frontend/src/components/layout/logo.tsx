@@ -68,11 +68,11 @@ export function LogoMark({ className }: { className?: string }) {
   );
 }
 
-export function Logo({ collapsed = false }: { collapsed?: boolean }) {
+export function Logo() {
   return (
     <span className="flex items-center gap-2.5 text-current">
       <LogoMark className="size-9 text-current md:size-10" />
-      {collapsed ? null : <span className="type-display text-md md:text-lg">DataMind</span>}
+      <span className="type-display text-md md:text-lg">DataMind</span>
     </span>
   );
 }
