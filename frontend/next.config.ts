@@ -1,9 +1,11 @@
 import type { NextConfig } from "next";
 
+import { apiAddress } from "./src/lib/api-address";
+
 // Internal address of the FastAPI service. The browser always calls the API on
 // the same origin (/api/...), so auth cookies work without permissive CORS
 // (ADR-0008). The value is read at build time for standalone output.
-const apiInternalUrl = process.env.API_INTERNAL_URL ?? "http://localhost:8000";
+const apiInternalUrl = apiAddress(process.env);
 
 // Content-Security-Policy: o navegador só carrega scripts, estilos, imagens e
 // conexões da própria origem. Nada de iframes, plugins ou formulários para
@@ -34,7 +36,8 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
-  output: "standalone",
+  // Pacote pronto para o Docker. A Vercel monta o dela.
+  output: process.env.VERCEL ? undefined : "standalone",
   poweredByHeader: false,
   reactStrictMode: true,
   cacheComponents: true,
