@@ -9,6 +9,7 @@
  */
 import createClient from "openapi-fetch";
 
+import { watchedFetch } from "@/services/server-status";
 import type { paths } from "@/types/api";
 
 export const CSRF_COOKIE = "dm_csrf";
@@ -132,7 +133,7 @@ export function createAuthFetch(baseFetch: typeof fetch = fetch): typeof fetch {
 
 export const api = createClient<paths>({
   baseUrl: typeof window === "undefined" ? "http://localhost" : window.location.origin,
-  fetch: createAuthFetch(),
+  fetch: createAuthFetch(watchedFetch),
 });
 
 interface ErrorEnvelope {
