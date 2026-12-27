@@ -1,6 +1,6 @@
 # ADR-0024 — Demonstração pública grátis: Vercel, Render e Neon
 
-- **Status:** Proposta
+- **Status:** Aceita (aprovada pelo dono do projeto em 2026-12-27, com o banco no Neon e o cadastro por código de convite)
 - **Data:** 2026-12-27
 
 ## Contexto
