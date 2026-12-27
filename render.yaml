@@ -1,0 +1,89 @@
+# Demonstração grátis (ADR-0024): a API e o Redis no Render.
+# O site fica na Vercel e o banco no Neon. Passo a passo: docs/operations/demo.md
+#
+# "sync: false" = o Render pergunta o valor no painel. Nunca escreva um segredo
+# aqui: este arquivo é público.
+
+services:
+  - type: web
+    name: datamind-api
+    runtime: docker
+    plan: free
+    region: virginia # perto do Neon (us-east-1) e da Vercel (iad1)
+    dockerfilePath: ./infrastructure/docker/backend.Dockerfile
+    dockerContext: ./backend
+    dockerCommand: sh ./start-demo.sh
+    # /health/live não consulta o banco. Com /health/ready, o Render acordaria o
+    # Neon o tempo todo e gastaria as horas grátis dele.
+    healthCheckPath: /health/live
+    # Só publica de novo quando a API muda.
+    buildFilter:
+      paths:
+        - backend/**
+        - infrastructure/docker/backend.Dockerfile
+        - render.yaml
+    envVars:
+      # --- Preencher no painel ---------------------------------------------
+      - key: DATABASE_URL # Neon, com "Connection pooling" desligado
+        sync: false
+      - key: ORIGIN_SECRET # o mesmo valor na Vercel, 32 caracteres ou mais
+        sync: false
+      - key: REGISTRATION_CODE # o convite que você passa para as pessoas
+        sync: false
+      - key: GEMINI_API_KEY # Google AI Studio
+        sync: false
+      - key: LLM_DEFAULT_MODEL # nome exato do modelo, como aparece no AI Studio
+        sync: false
+
+      # --- Automáticas -----------------------------------------------------
+      - key: JWT_SECRET_KEY
+        generateValue: true
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: datamind-redis
+          property: connectionString
+
+      # --- Modo demonstração -----------------------------------------------
+      - key: ENVIRONMENT
+        value: production
+      - key: DEMO_MODE
+        value: "true"
+      - key: STORAGE_BACKEND # o disco grátis é apagado quando a API dorme
+        value: database
+      - key: FORWARDED_ALLOW_IPS # seguro porque só a Vercel tem o ORIGIN_SECRET
+        value: "*"
+
+      # --- Limites para caber em 512 MB e 0,1 de processador ----------------
+      - key: UPLOAD_MAX_BYTES # 5 MB
+        value: "5242880"
+      - key: XLSX_MAX_UNPACKED_BYTES # 50 MB
+        value: "52428800"
+      - key: DATASET_MAX_ROWS
+        value: "20000"
+      - key: DATASET_MAX_COLUMNS
+        value: "50"
+      - key: DATASET_MAX_VERSIONS
+        value: "5"
+      - key: HEAVY_TOOL_MAX_ROWS
+        value: "1500"
+      - key: STORAGE_MAX_TOTAL_BYTES # 700 MB, de 1 GB do Neon
+        value: "734003200"
+      - key: MALLOC_ARENA_MAX # o Python guarda menos memória de sobra
+        value: "2"
+      # Contas com uma thread só: com 0,1 de processador, mais threads não
+      # aceleram nada e cada uma ocupa memória (medido: 36 MB a menos no treino).
+      - key: OMP_NUM_THREADS
+        value: "1"
+      - key: OPENBLAS_NUM_THREADS
+        value: "1"
+      - key: RATE_LIMIT_ANALYSES_PER_HOUR
+        value: "10"
+      - key: LLM_REQUESTS_PER_MINUTE # cota grátis do Gemini
+        value: "5"
+
+  - type: keyvalue
+    name: datamind-redis
+    plan: free
+    region: virginia
+    ipAllowList: [] # só a rede interna do Render
