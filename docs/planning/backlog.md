@@ -170,3 +170,14 @@ resultados ficam persistidos e consultáveis.
 | V.5 | Análise ao vivo, resultado e agentes. |
 | V.6 | Projetos, modelos, relatórios, configurações e espaço de trabalho. |
 | V.7 | Documentos, guia de aprendizado e revisão em três tamanhos. |
+
+## Demonstração pública grátis (ADR-0024)
+
+| # | Item |
+|---|---|
+| D.1 | Endereço do banco como o Neon entrega e cópia dos arquivos no PostgreSQL. |
+| D.2 | Código de convite no cadastro e segredo entre a Vercel e a API. |
+| D.3 | Telas: convite, aviso de demonstração e servidor acordando. |
+| D.4 | `render.yaml`, `vercel.json`, comando de partida e guia passo a passo. |
+| D.5 | Simulação de 512 MB com a configuração real, PDF e duas pessoas. |
+| D.6 | Publicar e conferir no ar (feito pelo dono do projeto, com o guia). |

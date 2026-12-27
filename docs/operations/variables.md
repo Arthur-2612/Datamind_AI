@@ -50,6 +50,12 @@ com folga para a própria API (cerca de 1 GB).
 | `POSTGRES_USER`     | `datamind`               | antes da primeira subida, se quiser outro nome            |
 | `POSTGRES_DB`       | `datamind`               | idem                                                      |
 
+## Cadastro (ADR-0024)
+
+| Variável            | Padrão  | Quando mudar                                                                                                      |
+| ------------------- | ------- | ----------------------------------------------------------------------------------------------------------------- |
+| `REGISTRATION_CODE` | (vazia) | para só deixar criar conta quem tem o código de convite. Trocar o código não afeta as contas que já existem        |
+
 ## Limites de uso (ADR-0019)
 
 `PASSWORD_MIN_LENGTH`, `RATE_LIMIT_AUTH_PER_MINUTE`,
@@ -95,3 +101,18 @@ limites (a resposta é `429` com o tempo de espera). Detalhes em
 `RETENTION_INTERVAL_HOURS`. Mude conforme a política de privacidade da sua
 organização; o que passa do prazo é apagado **de vez**, inclusive dos
 backups novos.
+
+## Só na demonstração grátis (ADR-0024)
+
+Ficam no [`render.yaml`](../../render.yaml) e nos painéis do Render e da
+Vercel, não no `.env`. No Docker, deixe como está.
+
+| Variável                  | Padrão  | O que faz                                                                                                     |
+| ------------------------- | ------- | ------------------------------------------------------------------------------------------------------------- |
+| `DEMO_MODE`               | `false` | mostra no alto do site o aviso para usar só dados fictícios                                                   |
+| `ORIGIN_SECRET`           | (vazia) | a API só responde a pedidos com este segredo (32+ caracteres), que a Vercel coloca; `/health` continua aberto |
+| `STORAGE_BACKEND`         | `local` | `database` guarda no PostgreSQL uma cópia de cada arquivo, para servidores que perdem o disco                 |
+| `STORAGE_MAX_TOTAL_BYTES` | 700 MB  | com `database`, o total de arquivos no banco; ao chegar nele, o envio é recusado                              |
+| `API_INTERNAL_URL`        | —       | na Vercel, o endereço do Render, sem barra no fim. No Docker, o Compose já preenche                           |
+
+O passo a passo está em [demo.md](demo.md).

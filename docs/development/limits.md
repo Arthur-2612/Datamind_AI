@@ -35,6 +35,11 @@ falha do cache não pode impedir todo mundo de usar o sistema.
 | `PREDICT_MAX_BYTES` / `PREDICT_MAX_ROWS`   | 5 MB / 10 000     | Arquivo de previsão em lote.                     |
 | `DATASET_MAX_VERSIONS`                     | 20                | Versões por dataset; cada uma é um Parquet.      |
 | `CLEANING_MAX_OPERATIONS`                  | 20 (máx. 100)     | Passos numa limpeza (ADR-0020).                  |
+| `STORAGE_MAX_TOTAL_BYTES`                  | 700 MB            | Só com `STORAGE_BACKEND=database` (ADR-0024).    |
+
+Quando o total de arquivos no banco chega ao limite, o envio responde **507**
+`storage_full`. Um modelo que não coube não derruba o treino: o resultado
+aparece com o aviso de que o modelo não foi guardado.
 
 ### Modelo de linguagem
 
@@ -106,6 +111,10 @@ código existir. Eles **não existem** hoje. O motivo de cada um:
 | `ANALYSIS_MAX_AGENTS`, `ANALYSIS_MAX_PARALLEL_TASKS` | As tarefas rodam uma de cada vez (ADR-0015).                                                                                                |
 | `TOOL_MAX_MEMORY_MB`, `TOOL_MAX_CPU_SECONDS`         | Implementados com os nomes `HEAVY_TOOL_MEMORY_MB` e `HEAVY_TOOL_TIMEOUT_SECONDS`.                                                           |
 | `WORKER_CONCURRENCY`                                 | Não há worker separado (ADR-0014).                                                                                                          |
+
+A demonstração grátis usa valores menores, para caber em 512 MB: estão no
+[`render.yaml`](../../render.yaml), com o motivo de cada um na
+[ADR-0024](../decisions/0024-free-public-demo.md).
 
 Quanto de memória e de tempo esses limites significam na prática está medido em
 [`performance.md`](performance.md).

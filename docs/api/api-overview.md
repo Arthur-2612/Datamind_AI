@@ -37,12 +37,12 @@ Base: `/api/v1`. A documentação completa é gerada pelo FastAPI em `/api/docs`
 | Método | Rota | Descrição |
 |---|---|---|
 | GET | `/health/live` · `/health/ready` | Health checks (fora de `/api/v1`). |
-| GET | `/system/capabilities` | LLM configurado?, formatos e limites de upload. |
+| GET | `/system/capabilities` | LLM configurado?, formatos e limites de upload, se é uma demonstração e se o cadastro pede convite. |
 
 ### Autenticação
 | Método | Rota | Resposta |
 |---|---|---|
-| POST | `/auth/register` | 201 usuário + cookies |
+| POST | `/auth/register` | 201 usuário + cookies. Com `REGISTRATION_CODE`, exige `invite_code`; errado ou ausente: 403 `invalid_invite_code` |
 | POST | `/auth/login` | 200 usuário + cookies |
 | POST | `/auth/refresh` | 204, rotaciona cookies |
 | POST | `/auth/logout` | 204, revoga a sessão |

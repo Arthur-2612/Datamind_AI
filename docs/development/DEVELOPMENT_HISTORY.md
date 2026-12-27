@@ -883,3 +883,44 @@ não mudou.
   build de produção, lint, typecheck e formatação limpos. Capturas em
   computador, tablet e celular, nos temas escuro e claro.
 - Pendente: medir a fluidez num celular de verdade.
+
+## Demonstração pública grátis (ADR-0024)
+
+Prepara o projeto para um link público sem custo: site na Vercel, API no Render
+e banco no Neon. A instalação com Docker não muda: tudo o que é novo vem
+desligado.
+
+- **Arquivos:** com `STORAGE_BACKEND=database`, cada arquivo ganha uma cópia na
+  tabela `stored_files` e volta sozinho quando o disco é apagado (migration
+  0015).
+- **Banco:** `DATABASE_URL` aceita o endereço como o Neon entrega e confere o
+  certificado quando a conexão pede TLS.
+- **Cadastro:** `REGISTRATION_CODE` pede um código de convite. Também vale no
+  Docker.
+- **Segurança:** com `ORIGIN_SECRET`, a API só responde ao site.
+- **Telas:** campo de convite, aviso de demonstração e aviso de "acordando o
+  servidor".
+- **Publicação:** `render.yaml`, `frontend/vercel.json`,
+  `backend/start-demo.sh` e o guia `docs/operations/demo.md`.
+- Correções achadas pelos testes e medições:
+  - com o aviso no alto da página, as telas de entrada davam erro de hidratação
+    no React; hoje um teste cobre esse caso;
+  - com duas pessoas ao mesmo tempo, a memória chegava a 502 de 512 MB. Limitar
+    as contas a uma thread baixou o pico para 467 MB e deixou o treino mais
+    rápido.
+- Verificado:
+  - 428 testes do backend; os 148 de integração rodaram também no modo da
+    demonstração; `ruff`, `mypy` e migrations para a frente e para trás limpos;
+  - 335 testes do Vitest e 26 de ponta a ponta, lint, typecheck, formatação e
+    build limpos;
+  - simulação de 512 MB e 0,1 de processador com a configuração do
+    `render.yaml`: uma, duas e três pessoas, PDF, e a API religada com o disco
+    vazio. Nenhum processo foi encerrado por memória, e `/health/live`
+    respondeu em até 4,4 s (o Render espera 5 s);
+  - site montado com o programa oficial da Vercel: a regra do `vercel.json` vem
+    antes das rotas do Next.js, e o build para quando falta uma variável;
+  - imagem Docker da API com o comando do Render, atrás de um imitador do
+    repasse da Vercel: teste de fumaça e uso pelo navegador, com a API
+    desligada no meio.
+- Pendente, só dá para conferir no ar: o cabeçalho secreto na Vercel de verdade,
+  o IP do visitante e o tempo para acordar.
