@@ -25,6 +25,7 @@ Os capítulos de cada fase ficam nesta pasta:
 - [Fase 8: Docker de produção, HTTPS, backup e restauração](fase-8.md)
 - [A identidade visual: o campo de dados, as cores e o movimento (ADR-0023)](design.md)
 - [O site em português e em inglês (ADR-0022)](idiomas.md)
+- [A demonstração grátis: arquivos no banco, convite e limites medidos (ADR-0024)](demonstracao.md)
 
 ---
 
