@@ -5,6 +5,7 @@ import { ApiError } from "@/services/api-client";
 /** Error codes that belong to one specific field rather than the whole form. */
 const CODE_TO_FIELD: Record<string, string> = {
   email_taken: "email",
+  invalid_invite_code: "invite_code",
   weak_password: "password",
 };
 
