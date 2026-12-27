@@ -137,7 +137,11 @@ async def register(
     client: ClientDep,
 ) -> UserRead:
     result = await service.register(
-        name=payload.name, email=str(payload.email), password=payload.password, client=client
+        name=payload.name,
+        email=str(payload.email),
+        password=payload.password,
+        invite_code=payload.invite_code,
+        client=client,
     )
     set_auth_cookies(response, settings, result.tokens)
     return UserRead.model_validate(result.user)

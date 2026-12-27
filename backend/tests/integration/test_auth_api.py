@@ -5,6 +5,8 @@ from typing import Any
 
 import httpx
 import pytest
+from fastapi import FastAPI
+from pydantic import SecretStr
 from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncConnection
 
@@ -331,3 +333,31 @@ async def test_login_is_rate_limited(api: httpx.AsyncClient) -> None:
     statuses = [(await api.post("/api/v1/auth/login", json=payload)).status_code for _ in range(11)]
     assert statuses[:10] == [401] * 10
     assert statuses[10] == 429
+
+
+async def test_registration_needs_the_invite_code_when_one_is_set(
+    api: httpx.AsyncClient, app: FastAPI
+) -> None:
+    app.state.settings = app.state.settings.model_copy(
+        update={"registration_code": SecretStr("bem-vindo-2027")}
+    )
+    account = {"name": "Ana", "email": "ana@example.com", "password": PASSWORD}
+
+    for extra in ({}, {"invite_code": ""}, {"invite_code": "bem-vindo"}):
+        refused = await api.post("/api/v1/auth/register", json={**account, **extra})
+        assert refused.status_code == 403
+        assert refused.json()["error"]["code"] == "invalid_invite_code"
+        assert "dm_access" not in api.cookies
+
+    # O espaço vem de um copiar e colar.
+    invited = {**account, "invite_code": " bem-vindo-2027 "}
+    assert (await api.post("/api/v1/auth/register", json=invited)).status_code == 201
+
+    # Sem o convite, a resposta não conta que o email já tem conta.
+    again = await api.post("/api/v1/auth/register", json=account)
+    assert again.json()["error"]["code"] == "invalid_invite_code"
+
+    # Quem já tem conta continua entrando, sem convite.
+    api.cookies.clear()
+    login = {"email": account["email"], "password": PASSWORD}
+    assert (await api.post("/api/v1/auth/login", json=login)).status_code == 200

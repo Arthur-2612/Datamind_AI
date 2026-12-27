@@ -697,6 +697,10 @@ PT: dict[str, str] = {
         "Perguntas livres precisam de um modelo de linguagem, e nenhum está configurado."
     ),
     "Invalid email or password.": "Email ou senha inválidos.",
+    "The invite code is incorrect.": "O código de convite está incorreto.",
+    "This address only answers to the DataMind site.": (
+        "Este endereço só responde ao site do DataMind."
+    ),
     "Invalid value": "Valor inválido",
     "Missing or invalid CSRF token.": "Token CSRF ausente ou inválido.",
     "Model not found.": "Modelo não encontrado.",
