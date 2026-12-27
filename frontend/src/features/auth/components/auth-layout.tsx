@@ -22,7 +22,8 @@ export function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
     <TooltipProvider delayDuration={300}>
       <div className="flex min-h-dvh flex-col">
-        <header className="flex h-16 items-center gap-2 px-4 md:h-20 md:gap-3 md:px-12">
+        {/* Na tela larga o conteúdo sobe para trás do cabeçalho; o z-10 mantém os botões clicáveis. */}
+        <header className="relative z-10 flex h-16 items-center gap-2 px-4 md:h-20 md:gap-3 md:px-12">
           <Link href="/login" className="mr-auto rounded-md">
             <Logo />
           </Link>
@@ -49,9 +50,10 @@ export function AuthLayout({ children }: { children: React.ReactNode }) {
             }
             className="grid justify-items-center gap-6 min-[1200px]:justify-items-start"
           >
+            {/* O lugar do "D" cobre o formulário: sem pointer-events-none, ele ficaria com os cliques. */}
             <FieldSlot
               shape={entranceShape}
-              className="[grid-column:1] size-52 min-[1200px]:[grid-row:1] min-[1200px]:size-(--d-side)"
+              className="pointer-events-none [grid-column:1] size-52 min-[1200px]:[grid-row:1] min-[1200px]:size-(--d-side)"
             />
             <div className="[grid-column:1] w-full max-w-md min-[1200px]:[grid-row:1] min-[1200px]:ml-[40.8%] min-[1200px]:w-[40.5%] min-[1200px]:max-w-none min-[1200px]:self-center">
               {children}

@@ -94,6 +94,25 @@ test("another session can be signed out from settings", async ({ page, browser }
   await second.close();
 });
 
+// Na tela larga o formulário fica dentro do "D" (ADR-0023). `fill()` escreve no
+// campo sem clicar; só o clique de verdade percebe se algo ficou por cima.
+for (const path of ["/login", "/register", "/forgot-password"]) {
+  test(`${path} takes real clicks on a wide screen`, async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(path);
+    const fields = page.locator("form input");
+    await expect(fields.first()).toBeVisible();
+    for (const field of await fields.all()) {
+      await field.click();
+      await expect(field).toBeFocused();
+    }
+    await page.getByRole("button", { name: /light theme/i }).click();
+    await expect(page.getByRole("button", { name: /dark theme/i })).toBeVisible();
+    await page.locator("main").getByRole("link").first().click();
+    await expect(page).not.toHaveURL(new RegExp(`${path}$`));
+  });
+}
+
 test.describe("accessibility", () => {
   for (const path of ["/login", "/register", "/forgot-password"]) {
     test(`${path} has no detectable WCAG A/AA violations`, async ({ page }) => {
