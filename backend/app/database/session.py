@@ -14,16 +14,18 @@ from sqlalchemy.ext.asyncio import (
 )
 
 from app.core.config import Settings
+from app.database.url import prepare_database_url
 
 
 def create_engine(settings: Settings) -> AsyncEngine:
+    url, options = prepare_database_url(settings.database_url)
     return create_async_engine(
-        settings.database_url,
+        url,
         pool_size=settings.database_pool_size,
         max_overflow=settings.database_max_overflow,
         pool_pre_ping=True,
         echo=settings.database_echo,
-        connect_args={"server_settings": {"timezone": "UTC"}},
+        connect_args={"server_settings": {"timezone": "UTC"}, **options},
     )
 
 
