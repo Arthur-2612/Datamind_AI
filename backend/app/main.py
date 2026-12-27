@@ -23,6 +23,7 @@ from app.core.errors import ErrorResponse, register_error_handlers
 from app.core.logging import configure_logging, get_logger
 from app.core.middleware import (
     REQUEST_ID_HEADER,
+    OriginSecretMiddleware,
     RequestContextMiddleware,
     SecurityHeadersMiddleware,
 )
@@ -130,6 +131,8 @@ def _add_middlewares(app: FastAPI, settings: Settings) -> None:
         allow_headers=["content-type", "x-csrf-token", REQUEST_ID_HEADER, "idempotency-key"],
         expose_headers=[REQUEST_ID_HEADER],
     )
+    if settings.origin_secret is not None:
+        app.add_middleware(OriginSecretMiddleware, secret=settings.origin_secret.get_secret_value())
     app.add_middleware(SecurityHeadersMiddleware, hsts=settings.is_production)
     app.add_middleware(RequestContextMiddleware)
 

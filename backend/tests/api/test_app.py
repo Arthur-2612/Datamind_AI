@@ -153,6 +153,27 @@ async def test_capabilities_use_the_app_settings_and_mailer(settings: Settings) 
     assert "convite" not in str(body)  # a tela sabe que precisa do código, não qual é
 
 
+async def test_only_the_site_can_use_an_api_with_an_origin_secret(settings: Settings) -> None:
+    secret = "s" * 40
+    app = create_app(settings.model_copy(update={"origin_secret": SecretStr(secret)}))
+    url = "/api/v1/system/capabilities"
+    transport = httpx.ASGITransport(app=app)
+    async with (
+        app.router.lifespan_context(app),
+        httpx.AsyncClient(transport=transport, base_url="http://testserver") as c,
+    ):
+        for headers in ({}, {"x-origin-secret": "wrong"}, {"x-origin-secret": ""}):
+            refused = await c.get(url, headers=headers)
+            assert refused.status_code == 403
+            assert refused.json()["error"]["code"] == "direct_access_refused"
+            assert refused.headers["x-content-type-options"] == "nosniff"
+        assert (await c.get("/api/v1/openapi.json")).status_code == 403
+        assert (await c.get("/healthy")).status_code == 403
+
+        assert (await c.get(url, headers={"x-origin-secret": secret})).status_code == 200
+        assert (await c.get("/health/live")).status_code == 200  # a hospedagem precisa dele
+
+
 async def test_cors_allows_only_configured_origin(client: httpx.AsyncClient) -> None:
     allowed = await client.options(
         "/api/v1/system/capabilities",
