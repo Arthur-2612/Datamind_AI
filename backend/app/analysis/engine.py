@@ -51,7 +51,7 @@ from app.core.config import get_settings
 from app.core.ids import uuid7
 from app.core.logging import get_logger
 from app.database.base import utcnow
-from app.infrastructure.storage import LocalStorage
+from app.infrastructure.storage import LocalStorage, StorageFullError
 from app.ml.artifacts import SavedModel, model_key
 from app.models import Analysis, AnalysisTask, DatasetVersion, MlModel
 from app.schemas.analysis import ACTIVE_STATUSES, AnalysisStatus, TaskStatus
@@ -64,6 +64,7 @@ tracer = trace.get_tracer("datamind.analysis")
 
 INTERRUPTED = "The analysis stopped because the server restarted. Run it again."
 UNEXPECTED_TASK = "The task failed because of an unexpected error."
+MODEL_NOT_SAVED = "The model was not saved because this server has no space left for new files."
 UNEXPECTED = "The analysis failed because of an unexpected error."
 NO_LLM_SUMMARY = "No language model is configured, so there is no written summary."
 FAILED_SUMMARY = "The written summary could not be generated."
@@ -149,7 +150,7 @@ async def _run(
     tasks = await _save_tasks(db, analysis, planned)
 
     # 2. Ler os dados uma vez só (a versão gravada na análise)
-    data = await _load_data(storage, version.storage_key)
+    data = await _load_data(db, storage, version.storage_key)
 
     # 3. Executar em ordem
     status_by_key: dict[str, TaskStatus] = {}
@@ -221,10 +222,10 @@ async def _save_tasks(
     return tasks
 
 
-async def _load_data(storage: LocalStorage, storage_key: str) -> _TaskData:
+async def _load_data(db: AsyncSession, storage: LocalStorage, storage_key: str) -> _TaskData:
     """Lê o Parquet uma vez; as ferramentas leves usam a tabela em memória."""
     settings = get_settings()
-    path = storage.path(storage_key)
+    path = await storage.load(db, storage_key)
     # Numa thread: ler o arquivo não pode travar as outras requisições.
     frame = await asyncio.to_thread(pd.read_parquet, path)
     limits = HeavyLimits(
@@ -312,12 +313,19 @@ async def _run_task(
     else:
         task.status = TaskStatus.COMPLETED
         if result._saved_model is not None and model_file is not None:
-            version = await _register_model(db, analysis, model_id, model_file, result._saved_model)
-            result.notes.append(
-                f"Saved to the model registry as {result._saved_model.info.target_column} "
-                f"version {version}."
-            )
-            registered = True
+            try:
+                version = await _register_model(
+                    db, data.storage, analysis, model_id, model_file, result._saved_model
+                )
+            except StorageFullError:
+                # O treino valeu e o resultado aparece; só o modelo não fica guardado.
+                result.notes.append(MODEL_NOT_SAVED)
+            else:
+                result.notes.append(
+                    f"Saved to the model registry as {result._saved_model.info.target_column} "
+                    f"version {version}."
+                )
+                registered = True
         task.result = result.model_dump(mode="json")
         if llm is not None and not llm.exhausted:
             task.interpretation = await _interpret(llm, analysis, task, result)
@@ -365,6 +373,7 @@ async def _emit_finished(
 
 async def _register_model(
     db: AsyncSession,
+    storage: LocalStorage,
     analysis: Analysis,
     model_id: uuid.UUID,
     model_file: Path,
@@ -376,6 +385,8 @@ async def _register_model(
     excluídas: um número de versão nunca é reutilizado.
     """
     project_id = analysis.dataset.project_id
+    key = model_key(project_id, model_id)
+    await storage.save(db, key)
     name = saved.info.target_column
     latest = await db.scalar(
         select(func.max(MlModel.model_version)).where(
@@ -401,7 +412,7 @@ async def _register_model(
             input_schema=[c.model_dump(mode="json") for c in info.input_schema],
             classes=info.classes,
             training_rows=info.training_rows,
-            artifact_path=model_key(project_id, model_id),
+            artifact_path=key,
             artifact_sha256=saved.sha256,
         )
     )

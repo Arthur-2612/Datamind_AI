@@ -32,7 +32,7 @@ from app.database.session import create_engine, create_session_factory, ping_dat
 from app.infrastructure.mailer import create_mailer
 from app.infrastructure.rate_limit import RateLimiter
 from app.infrastructure.redis import create_redis
-from app.infrastructure.storage import LocalStorage
+from app.infrastructure.storage import create_storage
 from app.services.datasets import fail_interrupted
 from app.services.retention import retention_loop
 
@@ -99,7 +99,7 @@ def _add_services(app: FastAPI, settings: Settings) -> None:
     app.state.rate_limiter = RateLimiter(redis)
     app.state.password_hasher = PasswordHasher(settings)
     app.state.mailer = create_mailer(settings)
-    app.state.storage = LocalStorage(settings.storage_root)
+    app.state.storage = create_storage(settings)
     # LLM para planejar e explicar análises; None quando não há modelo e chave.
     model = resolve_model(settings)
     app.state.analysis_llm = (

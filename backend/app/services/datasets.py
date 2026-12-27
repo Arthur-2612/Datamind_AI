@@ -34,7 +34,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from app.core.errors import AppError, ConflictError, NotFoundError
 from app.core.ids import uuid7
 from app.core.logging import get_logger
-from app.infrastructure.storage import LocalStorage
+from app.infrastructure.storage import LocalStorage, StorageFullError
 from app.models import Dataset, DatasetVersion, Project, User
 from app.schemas.dataset import DatasetPreview, DatasetStatus, FileFormat, VersionStatus
 from app.services import projects
@@ -152,6 +152,7 @@ async def create_dataset(
             file_format,
             max_unpacked_bytes=max_unpacked_bytes,
         )
+        await storage.save(db, key)
     except IngestError as exc:
         storage.delete(key)
         raise InvalidFileError(str(exc)) from exc
@@ -233,12 +234,14 @@ async def process_dataset(
         try:
             result = await asyncio.to_thread(
                 ingest_file,
-                storage.path(dataset.storage_key),
+                await storage.load(db, dataset.storage_key),
                 FileFormat(dataset.file_format),
                 storage.prepare(version_key),
                 limits,
             )
-        except IngestError as exc:
+            await storage.save(db, version_key)
+        except (IngestError, StorageFullError) as exc:
+            storage.delete(version_key)
             await _mark_failed(db, dataset, str(exc))
             return
         except Exception:
@@ -352,7 +355,7 @@ async def read_preview(
 ) -> DatasetPreview:
     dataset = await get_dataset(db, user, dataset_id)
     version = await ready_version(db, dataset, version_number)
-    path = storage.path(version.storage_key)
+    path = await storage.load(db, version.storage_key)
     return await asyncio.to_thread(_read_rows, path, offset, limit)
 
 

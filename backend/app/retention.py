@@ -17,7 +17,7 @@ import json
 from app.core.config import get_settings
 from app.core.logging import configure_logging
 from app.database.session import create_engine, create_session_factory
-from app.infrastructure.storage import LocalStorage
+from app.infrastructure.storage import create_storage
 from app.services.retention import run_retention
 
 
@@ -27,7 +27,7 @@ async def main() -> int:
     engine = create_engine(settings)
     try:
         result = await run_retention(
-            create_session_factory(engine), LocalStorage(settings.storage_root), settings
+            create_session_factory(engine), create_storage(settings), settings
         )
     finally:
         await engine.dispose()

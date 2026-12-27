@@ -67,9 +67,11 @@ def _run(path: Path, sha256: str, frame: pd.DataFrame) -> list[Prediction]:
         return predict(pipeline, frame)
 
 
-async def _predict(storage: LocalStorage, model: MlModel, frame: pd.DataFrame) -> list[Prediction]:
+async def _predict(
+    db: AsyncSession, storage: LocalStorage, model: MlModel, frame: pd.DataFrame
+) -> list[Prediction]:
     try:
-        path = storage.path(model.artifact_path)
+        path = await storage.load(db, model.artifact_path)
         return await asyncio.to_thread(_run, path, model.artifact_sha256, frame)
     except (TamperedModelError, FileNotFoundError):
         # Arquivo sumiu ou foi alterado: nunca abrimos, e isso precisa ser investigado.
@@ -93,7 +95,7 @@ async def predict_record(
         prepared = prepare_record(_schema(model), values)
     except InvalidInputError as exc:
         raise _invalid(exc) from None
-    [result] = await _predict(storage, model, prepared.frame)
+    [result] = await _predict(db, storage, model, prepared.frame)
     return PredictionResult(
         prediction=result.value,
         probabilities=[
@@ -118,7 +120,7 @@ async def predict_batch(
         original, prepared = read_batch(_schema(model), content, max_rows)
     except InvalidInputError as exc:
         raise _invalid(exc) from None
-    results = await _predict(storage, model, prepared.frame)
+    results = await _predict(db, storage, model, prepared.frame)
 
     output = original.copy()
     name = f"predicted_{model.target_column}"

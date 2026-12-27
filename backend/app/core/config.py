@@ -9,7 +9,7 @@ from __future__ import annotations
 import json
 from enum import StrEnum
 from functools import lru_cache
-from typing import Annotated
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
@@ -55,6 +55,10 @@ class Settings(BaseSettings):
     # Pasta dos arquivos enviados. Fora do Docker fica em backend/storage (ignorada
     # pelo git); o Docker usa /data/storage, num volume próprio.
     storage_root: str = "storage"
+    # "database" guarda também uma cópia de cada arquivo no PostgreSQL, para
+    # hospedagens que apagam o disco (ADR-0024). O limite total só vale nesse modo.
+    storage_backend: Literal["local", "database"] = "local"
+    storage_max_total_bytes: int = Field(default=700 * 1024 * 1024, ge=1024)
 
     # --- Retenção (ADR-0019) -------------------------------------------------
     # Dias até apagar de vez o que foi excluído e os registros temporários.

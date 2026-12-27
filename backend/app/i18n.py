@@ -389,6 +389,9 @@ PT: dict[str, str] = {
         "Recomendado = melhor nota na validação cruzada; um modelo mais simples é preferido "
         "quando fica a até um desvio padrão do melhor."
     ),
+    "The model was not saved because this server has no space left for new files.": (
+        "O modelo não foi salvo porque este servidor não tem mais espaço para arquivos novos."
+    ),
     "Saved to the model registry as {target} version {version}.": (
         "Salvo no registro de modelos como {target} versão {version}."
     ),
@@ -711,6 +714,9 @@ PT: dict[str, str] = {
     "The dataset version cannot be used.": "A versão do dataset não pode ser usada.",
     "The file is empty.": "O arquivo está vazio.",
     "The file is larger than the {limit} MB limit.": "O arquivo passa do limite de {limit} MB.",
+    "This server has no space left for new files.": (
+        "Este servidor não tem mais espaço para arquivos novos."
+    ),
     "The file must have a name.": "O arquivo precisa ter um nome.",
     "The password is too repetitive.": "A senha é repetitiva demais.",
     "The password must have at least {count} characters.": (

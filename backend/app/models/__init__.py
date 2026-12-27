@@ -6,6 +6,7 @@ from app.models.conversation import Conversation, Message
 from app.models.dataset import Dataset, DatasetVersion
 from app.models.ml_model import MlModel
 from app.models.project import Project
+from app.models.stored_file import StoredFile
 from app.models.user import PasswordResetToken, User, UserSession
 
 __all__ = [
@@ -21,6 +22,7 @@ __all__ = [
     "MlModel",
     "PasswordResetToken",
     "Project",
+    "StoredFile",
     "User",
     "UserSession",
 ]
