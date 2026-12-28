@@ -936,5 +936,12 @@ desligado.
 - O teste de cancelar uma análise dependia da velocidade da máquina: às vezes o
   último passo já tinha começado quando o clique chegava. Com um arquivo maior,
   sobra tempo, e ele passou 6 vezes em 6.
-- Verificado: 433 testes do backend, 337 do Vitest e 26 de ponta a ponta;
+- **Dados da pessoa traduzidos por engano:** uma categoria "Yes" ou "medium"
+  aparecia como "Sim" ou "média" em três lugares: na maior média por grupo, no
+  gráfico de caixas e na tabela cruzada. Agora só muda o que a ferramenta
+  escreveu, e um teste usa categorias iguais a palavras do catálogo.
+- **Títulos no singular:** "A única coluna testada não parece normal", "1 célula
+  vazia", "1 linha incomum".
+- **Números muito pequenos** usam vírgula em português (6,65e-162).
+- Verificado: 433 testes do backend, 339 do Vitest e 26 de ponta a ponta;
   análises, balão e PDF lidos no site em português.
