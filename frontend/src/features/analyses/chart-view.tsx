@@ -13,6 +13,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useTheme } from "@/hooks/use-theme";
 
 import type { Chart } from "./api";
+import { plotlyLocale } from "./chart-locale";
 import { chartTable, toLayout, toTraces, type ChartTheme } from "./chart-spec";
 import { ResultTable } from "./result-table";
 import { useI18n } from "@/i18n";
@@ -59,6 +60,7 @@ export function ChartView({ chart }: { chart: Chart }) {
             // aria-hidden e um botão que envia o gráfico para fora (Chart Studio).
             displayModeBar: false,
             responsive: true,
+            ...plotlyLocale(locale),
           },
         );
         drawn = true;
