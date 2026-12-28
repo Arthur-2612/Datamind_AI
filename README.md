@@ -82,6 +82,9 @@ O passo a passo está em [docs/operations/](docs/operations/deploy.md):
 [atualizar](docs/operations/upgrade.md) e
 [variáveis](docs/operations/variables.md).
 
+Para mostrar o projeto num link público sem pagar, com dados fictícios, há a
+[demonstração grátis](docs/operations/demo.md) na Vercel, no Render e no Neon.
+
 ## Desenvolvimento local
 
 Pré-requisitos: Python 3.12 com [uv](https://docs.astral.sh/uv/), Node.js 22

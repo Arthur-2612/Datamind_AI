@@ -13,7 +13,8 @@ arquivo que não existe:
    execução rode por vez (mesmo com várias cópias da API), anotamos os
    arquivos e apagamos as linhas.
 2. Só depois do commit apagamos os arquivos. Se isso falhar, sobra um
-   arquivo órfão (inofensivo, registrado no log), nunca o contrário.
+   arquivo órfão (inofensivo, registrado no log), nunca o contrário. As cópias
+   no banco, quando existem (ADR-0024), saem na própria transação.
 """
 
 from __future__ import annotations
@@ -91,6 +92,7 @@ async def run_retention(
         result = await _purge_rows(db, settings, now)
         # Os arquivos só são apagados depois do commit; a auditoria registra
         # quantos foram marcados para sair.
+        await storage.forget(db, set(result.file_keys))
         summary = {**result.counts(), "files": len(set(result.file_keys))}
         summary.pop("files_failed")
         if any(summary.values()):
@@ -183,9 +185,11 @@ def _remove_files(storage: LocalStorage, result: RetentionResult) -> None:
             path = storage.path(key)
             path.unlink(missing_ok=True)
             result.files += 1
-            # datasets/<id>/ ou models/<projeto>/: some quando fica vazia.
-            if path.parent != storage.root and not any(path.parent.iterdir()):
-                path.parent.rmdir()
+            # datasets/<id>/ ou models/<projeto>/: some quando fica vazia. Ela
+            # pode já não existir, se a hospedagem apagou o disco (ADR-0024).
+            folder = path.parent
+            if folder != storage.root and folder.is_dir() and not any(folder.iterdir()):
+                folder.rmdir()
         except (OSError, UnsafePathError):
             result.files_failed += 1
             logger.warning("retention_file_not_removed", key=key, exc_info=True)

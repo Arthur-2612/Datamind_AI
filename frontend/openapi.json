@@ -561,6 +561,10 @@
       },
       "AuthCapabilities": {
         "properties": {
+          "invite_code_required": {
+            "title": "Invite Code Required",
+            "type": "boolean"
+          },
           "password_min_length": {
             "title": "Password Min Length",
             "type": "integer"
@@ -570,7 +574,7 @@
             "type": "boolean"
           }
         },
-        "required": ["password_min_length", "password_recovery_available"],
+        "required": ["password_min_length", "password_recovery_available", "invite_code_required"],
         "title": "AuthCapabilities",
         "type": "object"
       },
@@ -634,6 +638,10 @@
           "auth": {
             "$ref": "#/components/schemas/AuthCapabilities"
           },
+          "demo": {
+            "title": "Demo",
+            "type": "boolean"
+          },
           "llm_configured": {
             "title": "Llm Configured",
             "type": "boolean"
@@ -642,7 +650,7 @@
             "$ref": "#/components/schemas/UploadLimits"
           }
         },
-        "required": ["llm_configured", "auth", "upload"],
+        "required": ["demo", "llm_configured", "auth", "upload"],
         "title": "Capabilities",
         "type": "object"
       },
@@ -2264,6 +2272,18 @@
             "maxLength": 320,
             "title": "Email",
             "type": "string"
+          },
+          "invite_code": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Invite Code"
           },
           "name": {
             "maxLength": 120,

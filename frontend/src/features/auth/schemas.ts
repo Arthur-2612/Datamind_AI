@@ -53,7 +53,11 @@ export function loginSchema(t: I18n["t"] = english) {
 }
 export type LoginValues = z.infer<ReturnType<typeof loginSchema>>;
 
-export function registerSchema(minLength: number, t: I18n["t"] = english) {
+export function registerSchema(
+  minLength: number,
+  t: I18n["t"] = english,
+  { inviteRequired = false } = {},
+) {
   return z
     .object({
       name: z
@@ -63,6 +67,11 @@ export function registerSchema(minLength: number, t: I18n["t"] = english) {
         .max(120, t("Use at most {count} characters.", { count: 120 })),
       email: emailField(t),
       password: newPasswordSchema(minLength, t),
+      invite_code: z
+        .string()
+        .trim()
+        .max(200, t("Use at most {count} characters.", { count: 200 }))
+        .refine((value) => !inviteRequired || value !== "", t("Enter your invite code.")),
     })
     .superRefine(rejectEmailInPassword(t));
 }

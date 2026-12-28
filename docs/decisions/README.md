@@ -25,6 +25,7 @@
 | [0021](0021-production-docker.md)              | Docker de produção: endurecimento, limites, HTTPS com Caddy, backup e restauração   | Aceita                                |
 | [0022](0022-portuguese-and-english.md)         | Site em português e em inglês, e redesenho das telas                                | Aceita                                |
 | [0023](0023-living-field-visual.md)            | Novo visual: campo de dados vivo, paleta viridis e menu embaixo                     | Aceita                              |
+| [0024](0024-free-public-demo.md)              | Demonstração pública grátis: Vercel, Render e Neon                                  | Aceita                                |
 
 Novas decisões usam [0000-template.md](0000-template.md). Uma ADR aceita não é
 editada para mudar a decisão: cria-se outra que a substitui.

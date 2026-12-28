@@ -12,12 +12,18 @@ import uuid
 from typing import ClassVar
 
 from starlette.datastructures import MutableHeaders
+from starlette.requests import HTTPConnection
+from starlette.responses import JSONResponse
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from app.core.context import bind_correlation, clear_correlation
+from app.core.errors import error_payload
 from app.core.logging import get_logger
+from app.core.security import tokens_match
+from app.i18n import localize, request_locale
 
 REQUEST_ID_HEADER = "x-request-id"
+ORIGIN_SECRET_HEADER = "x-origin-secret"  # noqa: S105 - nome do cabeçalho, não o segredo
 _VALID_REQUEST_ID = re.compile(r"^[A-Za-z0-9._-]{8,64}$")
 
 logger = get_logger("app.http")
@@ -100,6 +106,36 @@ class SecurityHeadersMiddleware:
             await send(message)
 
         await self.app(scope, receive, send_wrapper)
+
+
+class OriginSecretMiddleware:
+    """Recusa pedidos que não vieram do frontend (ADR-0024).
+
+    No Docker a API fica numa rede interna e isto não é usado. Numa hospedagem
+    em que ela tem endereço público, o frontend envia um segredo em cada pedido;
+    sem isso, qualquer um falaria direto com a API e inventaria o próprio IP para
+    escapar dos limites de tentativas. ``/health`` continua aberto, porque é por
+    ele que a hospedagem sabe se a API está viva.
+    """
+
+    def __init__(self, app: ASGIApp, *, secret: str) -> None:
+        self.app = app
+        self.secret = secret
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if (
+            scope["type"] != "http"
+            or scope["path"].startswith("/health/")
+            or tokens_match(_header(scope, ORIGIN_SECRET_HEADER), self.secret)
+        ):
+            await self.app(scope, receive, send)
+            return
+        message = localize(
+            "This address only answers to the DataMind site.",
+            request_locale(HTTPConnection(scope)),
+        )
+        response = JSONResponse(error_payload("direct_access_refused", message), status_code=403)
+        await response(scope, receive, send)
 
 
 def _header(scope: Scope, name: str) -> str | None:

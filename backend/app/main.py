@@ -23,6 +23,7 @@ from app.core.errors import ErrorResponse, register_error_handlers
 from app.core.logging import configure_logging, get_logger
 from app.core.middleware import (
     REQUEST_ID_HEADER,
+    OriginSecretMiddleware,
     RequestContextMiddleware,
     SecurityHeadersMiddleware,
 )
@@ -32,7 +33,7 @@ from app.database.session import create_engine, create_session_factory, ping_dat
 from app.infrastructure.mailer import create_mailer
 from app.infrastructure.rate_limit import RateLimiter
 from app.infrastructure.redis import create_redis
-from app.infrastructure.storage import LocalStorage
+from app.infrastructure.storage import create_storage
 from app.services.datasets import fail_interrupted
 from app.services.retention import retention_loop
 
@@ -99,7 +100,7 @@ def _add_services(app: FastAPI, settings: Settings) -> None:
     app.state.rate_limiter = RateLimiter(redis)
     app.state.password_hasher = PasswordHasher(settings)
     app.state.mailer = create_mailer(settings)
-    app.state.storage = LocalStorage(settings.storage_root)
+    app.state.storage = create_storage(settings)
     # LLM para planejar e explicar análises; None quando não há modelo e chave.
     model = resolve_model(settings)
     app.state.analysis_llm = (
@@ -130,6 +131,8 @@ def _add_middlewares(app: FastAPI, settings: Settings) -> None:
         allow_headers=["content-type", "x-csrf-token", REQUEST_ID_HEADER, "idempotency-key"],
         expose_headers=[REQUEST_ID_HEADER],
     )
+    if settings.origin_secret is not None:
+        app.add_middleware(OriginSecretMiddleware, secret=settings.origin_secret.get_secret_value())
     app.add_middleware(SecurityHeadersMiddleware, hsts=settings.is_production)
     app.add_middleware(RequestContextMiddleware)
 

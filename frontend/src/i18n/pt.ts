@@ -64,6 +64,8 @@ export const pt = {
   "Ask about a dataset": "Pergunte sobre um dataset",
   "Ask questions about this project's datasets and follow each analysis as it runs.":
     "Faça perguntas sobre os datasets deste projeto e acompanhe cada análise enquanto ela roda.",
+  "Ask whoever sent you this link for the invite code.":
+    "Peça o código de convite a quem enviou este link.",
   "Ask your data a question. Get answers you can check.":
     "Pergunte aos seus dados. Receba respostas que você pode conferir.",
   "At least one column must remain.": "Pelo menos uma coluna precisa ficar.",
@@ -169,6 +171,10 @@ export const pt = {
   "Delete dataset": "Excluir dataset",
   "Delete model": "Excluir modelo",
   "Delete project": "Excluir projeto",
+  "Demo: use made-up data only. It may be deleted, and Google may read what the AI receives.":
+    "Demonstração: use só dados fictícios. Eles podem ser apagados, e o Google pode ler o que a IA recebe.",
+  "Demo: use made-up data only. It may be deleted.":
+    "Demonstração: use só dados fictícios. Eles podem ser apagados.",
   "Describes the data: statistics, frequent values, relationships and trends.":
     "Descreve os dados: estatísticas, valores frequentes, relações e tendências.",
   Description: "Descrição",
@@ -205,6 +211,7 @@ export const pt = {
     "Digite o email do seu cadastro e enviaremos um link para escolher uma nova senha.",
   "Enter your current password.": "Digite sua senha atual.",
   "Enter your email address.": "Digite seu email.",
+  "Enter your invite code.": "Digite o seu código de convite.",
   "Enter your name.": "Digite seu nome.",
   "Enter your password.": "Digite sua senha.",
   "Error of each model": "Erro de cada modelo",
@@ -245,6 +252,7 @@ export const pt = {
   "Importance of each column": "Importância de cada coluna",
   "In version {number}, {column} has {cells}.": "Na versão {number}, {column} tem {cells}.",
   "Interpretation by": "Interpretação por",
+  "Invite code": "Código de convite",
   "It is being processed; the profile appears when it is ready.":
     "Ele está sendo processado; o perfil aparece quando estiver pronto.",
   "It may belong to a deleted dataset, or the link is wrong.":
@@ -649,6 +657,8 @@ export const pt = {
   "Version {number} has {rows}.": "A versão {number} tem {rows}.",
   Versions: "Versões",
   Waiting: "Aguardando",
+  "Waking up the server. This takes about a minute.":
+    "Acordando o servidor. Isso leva cerca de 1 minuto.",
   "Welcome, {name}": "Olá, {name}",
   "Welcome, {name}. These are your {rows} rows.": "Olá, {name}. Estas são as suas {rows} linhas.",
   "What should DataMind look at?": "O que o DataMind deve olhar?",

@@ -49,6 +49,7 @@ COPY --from=build --chown=datamind:datamind /opt/venv /opt/venv
 COPY --from=build --chown=datamind:datamind /app/app ./app
 COPY --from=build --chown=datamind:datamind /app/migrations ./migrations
 COPY --from=build --chown=datamind:datamind /app/alembic.ini ./alembic.ini
+COPY --from=build --chown=datamind:datamind /app/start-demo.sh ./start-demo.sh
 
 USER datamind
 EXPOSE 8000

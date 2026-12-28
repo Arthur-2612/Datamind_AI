@@ -6,6 +6,7 @@ import { useCallback, useState } from "react";
 
 import { FieldProvider } from "@/components/field/field";
 import { Toaster } from "@/components/ui/toaster";
+import { ServerNotice } from "@/features/system/server-notice";
 import { useTheme } from "@/hooks/use-theme";
 import { LocaleProvider, type Locale } from "@/i18n";
 import { createQueryClient } from "@/lib/query-client";
@@ -24,7 +25,11 @@ export function Providers({ children, locale }: { children: React.ReactNode; loc
   return (
     <LocaleProvider initialLocale={locale} onChange={refetchInNewLanguage}>
       <QueryClientProvider client={queryClient}>
-        <FieldProvider>{children}</FieldProvider>
+        <FieldProvider>
+          <ServerNotice />
+          {/* relative: o que se prende ao alto da página começa abaixo da faixa. */}
+          <div className="relative">{children}</div>
+        </FieldProvider>
         <Toaster theme={theme} />
       </QueryClientProvider>
     </LocaleProvider>
