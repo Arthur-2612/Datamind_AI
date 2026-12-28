@@ -786,6 +786,16 @@ PT_WORDS: dict[str, str] = {
     "mode": "moda",
 }
 
+# Valores do campo "Effect size". Ficam fora de ``PT_WORDS`` por dois motivos:
+# "small" e "large" também podem ser dados da pessoa (tamanho de uma roupa), e
+# aqui "medium" é "médio" (o tamanho), não "média" (a gravidade).
+PT_EFFECT_SIZES: dict[str, str] = {
+    "negligible": "desprezível",
+    "small": "pequeno",
+    "medium": "médio",
+    "large": "grande",
+}
+
 
 # --- Tradução ----------------------------------------------------------------------
 

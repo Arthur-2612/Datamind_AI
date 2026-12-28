@@ -17,7 +17,7 @@ from typing import TYPE_CHECKING, Any
 
 from app.analysis.report import Report
 from app.analysis.results import Table, ToolResult
-from app.i18n import Locale, localize
+from app.i18n import PT_EFFECT_SIZES, Locale, localize
 from app.schemas.analysis import AnalysisDetail, AnalysisRead
 
 if TYPE_CHECKING:
@@ -39,9 +39,11 @@ def localize_result(
         return localize(text, locale, protected, words=words)
 
     for fact in copy.facts:
-        fact.label = tr(fact.label)
-        if isinstance(fact.value, str):
+        if fact.label == "Effect size" and isinstance(fact.value, str):
+            fact.value = PT_EFFECT_SIZES.get(fact.value, fact.value)
+        elif isinstance(fact.value, str):
             fact.value = tr(fact.value, words=True)
+        fact.label = tr(fact.label)
     for table in copy.tables:
         _localize_table(table, tr)
     for chart in copy.charts:

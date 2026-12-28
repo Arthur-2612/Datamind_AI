@@ -19,6 +19,7 @@ from app.analysis.plan import AnalysisType, template_plan
 from app.analysis.report import Highlight, Report, english_numbers, unsupported_numbers
 from app.analysis.results import Chart, Fact, Series, Table, ToolResult
 from app.analysis.tools import TOOLS, ToolError
+from app.analysis.tools.statistician import magnitude
 from app.i18n import PT, PT_WORDS, localize, pick_locale
 from app.reports.pdf import format_value
 from app.services.profiling import profile_dataframe
@@ -107,6 +108,22 @@ def test_localize_result_keeps_data_cells() -> None:
     assert pt.notes == ["Divisão aleatória: 20% das linhas são o conjunto de teste."]
     # O original não muda: a tradução é uma cópia.
     assert result.facts[1].value == "Random forest"
+
+
+@pytest.mark.parametrize(
+    ("d", "expected"),
+    [(0.1, "desprezível"), (0.3, "pequeno"), (0.6, "médio"), (0.9, "grande")],
+)
+def test_effect_sizes_are_translated(d: float, expected: str) -> None:
+    result = ToolResult(facts=[Fact(label="Effect size", value=magnitude("Cohen's d", d))])
+    fact = localize_result(result, "pt").facts[0]
+    assert (fact.label, fact.value) == ("Tamanho do efeito", expected)
+
+
+def test_a_category_called_large_is_not_an_effect_size() -> None:
+    # Aqui "large" é um dado da pessoa (o tamanho da camiseta que mais vendeu).
+    result = ToolResult(facts=[Fact(label="Highest mean receita", value="large")])
+    assert localize_result(result, "pt", protected={"receita"}).facts[0].value == "large"
 
 
 def test_localize_report_translates_both_sides_of_a_problem() -> None:
