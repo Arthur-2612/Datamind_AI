@@ -191,6 +191,8 @@ Construídos na Fase 1 (base) e conforme cada tela exige:
   `en`). O `<html lang>` acompanha a escolha.
 - Textos escritos pelo backend (resultados, erros, PDF) chegam traduzidos
   pela API; ao trocar o idioma, as consultas são refeitas.
+- O Plotly só traz inglês: `features/analyses/chart-locale.ts` ensina a ele os
+  meses, a ordem das datas e as palavras do balão das caixas.
 - Detalhes e exemplos: `docs/aprendizado/idiomas.md`.
 
 ## 8. Acessibilidade

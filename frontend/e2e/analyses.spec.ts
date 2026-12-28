@@ -172,11 +172,11 @@ test("cancel an analysis while it runs and keep the finished steps", async ({ pa
   test.setTimeout(90_000);
   // O cancelamento vale entre um passo e outro: o passo que está rodando
   // termina primeiro. A detecção de anomalias termina com dois passos pesados
-  // (Isolation Forest e LOF), que rodam num processo isolado e levam alguns
-  // segundos cada; um pedido feito logo depois de iniciar sempre encontra
-  // pelo menos um passo por fazer.
+  // (Isolation Forest e LOF), que rodam num processo isolado. O arquivo tem
+  // 100 mil linhas para o primeiro deles durar uns 3 segundos: o clique chega
+  // de 1 a 2 segundos depois do início e ainda encontra o último por fazer.
   const csv = ["a,b,c,cor,alvo"];
-  for (let i = 0; i < 3_000; i++) {
+  for (let i = 0; i < 100_000; i++) {
     csv.push(`${i % 97},${(i * 7) % 53},${(i * 13) % 31},${i % 3 ? "azul" : "verde"},${i % 89}`);
   }
 

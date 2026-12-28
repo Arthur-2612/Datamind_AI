@@ -79,8 +79,7 @@ export function AnalysisPlan({ tasks }: { tasks: AnalysisTask[] }) {
                   {tx(AGENT_LABEL[step.agent] ?? step.agent)}
                   {step.depends_on.length > 0 ? (
                     <span className="sr-only">
-                      {t(", after step")}
-                      {step.depends_on.length > 1 ? "s" : ""}{" "}
+                      {t(step.depends_on.length > 1 ? ", after steps" : ", after step")}{" "}
                       {step.depends_on.map((key) => number.get(key) ?? key).join(", ")}
                     </span>
                   ) : null}

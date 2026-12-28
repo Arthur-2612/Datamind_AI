@@ -90,8 +90,9 @@ export function finding(
       const detection = mainDetection(analysis);
       const found = factNumber(detection, "anomalies");
       const method = factValue(detection, "method");
-      return found === undefined || typeof method !== "string"
-        ? null
+      if (found === undefined || typeof method !== "string") return null;
+      return found === 1
+        ? t("1 unusual row by {method}", { method })
         : t("{n} unusual rows by {method}", { n: fmt.formatInteger(found), method });
     }
     case "statistical": {
@@ -99,8 +100,17 @@ export function finding(
       const tested = factNumber(normality, "columnsTested");
       const normal = factNumber(normality, "columnsNormal");
       if (tested === undefined || normal === undefined) return null;
-      return normal === 0
-        ? t("None of the {n} columns looks normal", { n: fmt.formatInteger(tested) })
+      // Com uma coluna só, "nenhuma das 1 colunas" não é uma frase.
+      if (tested === 1) {
+        return normal === 0
+          ? t("The only column tested does not look normal")
+          : t("The only column tested looks normal");
+      }
+      if (normal === 0) {
+        return t("None of the {n} columns looks normal", { n: fmt.formatInteger(tested) });
+      }
+      return normal === 1
+        ? t("1 of {n} columns looks normal", { n: fmt.formatInteger(tested) })
         : t("{normal} of {n} columns look normal", {
             normal: fmt.formatInteger(normal),
             n: fmt.formatInteger(tested),
@@ -117,12 +127,15 @@ export function finding(
     case "data_quality": {
       const empty = factNumber(byTool("missing_values"), "emptyCells");
       const repeated = factNumber(byTool("duplicate_rows"), "repeatedRows");
-      return empty === undefined || repeated === undefined
-        ? null
-        : t("{empty} empty cells and {repeated} repeated rows", {
-            empty: fmt.formatInteger(empty),
-            repeated: fmt.formatInteger(repeated),
-          });
+      if (empty === undefined || repeated === undefined) return null;
+      return t("{cells} and {rows}", {
+        cells:
+          empty === 1 ? t("1 empty cell") : t("{n} empty cells", { n: fmt.formatInteger(empty) }),
+        rows:
+          repeated === 1
+            ? t("1 repeated row")
+            : t("{n} repeated rows", { n: fmt.formatInteger(repeated) }),
+      });
     }
   }
 }

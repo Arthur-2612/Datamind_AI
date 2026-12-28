@@ -6,8 +6,10 @@ traduzidas com o catálogo de ``app.i18n``; o banco nunca muda.
 O cuidado principal é não traduzir dados do usuário:
 
 - os nomes das colunas do dataset vão em ``protected`` e nunca mudam;
-- células de tabelas são dados, exceto nas colunas que a própria ferramenta
-  preenche (``TOOL_VALUE_COLUMNS``, como o nome do modelo ou a gravidade).
+- um valor só é traduzido onde a própria ferramenta escreve: nos fatos de
+  ``TOOL_VALUE_FACTS`` e nas colunas de ``TOOL_VALUE_COLUMNS``;
+- nomes de grupos ("Yes", "No") viram títulos em gráficos de caixas e em
+  tabelas cruzadas; ali também são dados.
 """
 
 from __future__ import annotations
@@ -17,7 +19,7 @@ from typing import TYPE_CHECKING, Any
 
 from app.analysis.report import Report
 from app.analysis.results import Table, ToolResult
-from app.i18n import Locale, localize
+from app.i18n import PT_EFFECT_SIZES, Locale, localize
 from app.schemas.analysis import AnalysisDetail, AnalysisRead
 
 if TYPE_CHECKING:
@@ -25,6 +27,9 @@ if TYPE_CHECKING:
 
 # Colunas de tabela cujas células são escritas pela ferramenta, não vêm dos dados.
 TOOL_VALUE_COLUMNS = {"Model", "Severity", "Looks like", "Test"}
+# Fatos cujo valor é uma palavra da ferramenta. Nos outros, um texto pode ser um
+# dado da pessoa, como a categoria com a maior média.
+TOOL_VALUE_FACTS = {"Method", "Problem", "Recommended model", "Strongest pair", "Test"}
 
 
 def localize_result(
@@ -39,26 +44,35 @@ def localize_result(
         return localize(text, locale, protected, words=words)
 
     for fact in copy.facts:
-        fact.label = tr(fact.label)
-        if isinstance(fact.value, str):
+        if fact.label == "Effect size" and isinstance(fact.value, str):
+            fact.value = PT_EFFECT_SIZES.get(fact.value, fact.value)
+        elif fact.label in TOOL_VALUE_FACTS and isinstance(fact.value, str):
             fact.value = tr(fact.value, words=True)
+        fact.label = tr(fact.label)
     for table in copy.tables:
-        _localize_table(table, tr)
+        _localize_table(table, tr, protected)
     for chart in copy.charts:
         chart.title = tr(chart.title)
         chart.x_label = tr(chart.x_label)
         chart.y_label = tr(chart.y_label)
-        for series in chart.series:
-            series.name = tr(series.name)
+        # Nas caixas cada série é um grupo dos dados; no mapa de calor, uma coluna.
+        if chart.kind not in ("box", "heatmap"):
+            for series in chart.series:
+                series.name = tr(series.name)
     copy.notes = [tr(note) for note in copy.notes]
     return copy
 
 
-def _localize_table(table: Table, tr: Callable[..., str]) -> None:
+def _localize_table(table: Table, tr: Callable[..., str], protected: Collection[str]) -> None:
     """Traduz título e cabeçalhos; das células, só as que a ferramenta escreveu."""
-    tool_columns = [i for i, c in enumerate(table.columns) if c in TOOL_VALUE_COLUMNS]
+    # Uma coluna da pessoa pode se chamar "Model": as células dela são dados.
+    tool_columns = [
+        i for i, c in enumerate(table.columns) if c in TOOL_VALUE_COLUMNS and c not in protected
+    ]
     table.title = tr(table.title)
-    table.columns = [tr(column) for column in table.columns]
+    # Tabela cruzada ("cliente \ plano"): os cabeçalhos são os valores dos dados.
+    if not (table.columns and " \\ " in table.columns[0]):
+        table.columns = [tr(column) for column in table.columns]
     for row in table.rows:
         for i in tool_columns:
             if isinstance(row[i], str):

@@ -1,6 +1,8 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
+import { LocaleProvider } from "@/i18n";
+
 import type { Chart } from "./api";
 import { chartTable, TABLE_ROW_LIMIT, toLayout, toTraces, type ChartTheme } from "./chart-spec";
 import { ChartView } from "./chart-view";
@@ -137,6 +139,23 @@ describe("ChartView", () => {
     await waitFor(() => expect(screen.queryByLabelText("Loading chart")).toBeNull());
     expect(screen.getByText("Chart data as a table")).toBeInTheDocument();
     expect(screen.getByRole("cell", { name: "azul" })).toBeInTheDocument();
+  });
+
+  it("tells Plotly to write the dates in Portuguese", async () => {
+    react.mockClear();
+    render(
+      <LocaleProvider initialLocale="pt">
+        <ChartView chart={bars} />
+      </LocaleProvider>,
+    );
+    await waitFor(() => expect(react).toHaveBeenCalled());
+    const config = react.mock.calls[0]![3];
+    expect(config.locale).toBe("pt-BR");
+    const { format } = config.locales["pt-BR"];
+    expect(format.shortMonths[1]).toBe("fev");
+    // Um nome a mais ou a menos deslocaria todos os meses do gráfico.
+    expect([format.months, format.shortMonths].map((names) => names.length)).toEqual([12, 12]);
+    expect([format.days, format.shortDays].map((names) => names.length)).toEqual([7, 7]);
   });
 
   it("shows the table when the chart cannot be drawn", async () => {

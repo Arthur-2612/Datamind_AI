@@ -75,6 +75,31 @@ describe("finding", () => {
     expect(finding(input, ENGLISH)).toBe(expected);
   });
 
+  it("does not write a plural for a single thing", () => {
+    const normality = (tested: number, normal: number) =>
+      analysis(
+        "statistical",
+        task("normality_test", { "Columns tested": tested, "Columns that look normal": normal }),
+      );
+    expect(finding(normality(1, 0), PORTUGUESE)).toBe("A única coluna testada não parece normal");
+    expect(finding(normality(1, 1), PORTUGUESE)).toBe("A única coluna testada parece normal");
+    expect(finding(normality(5, 1), PORTUGUESE)).toBe("1 de 5 colunas parece normal");
+    expect(finding(normality(5, 3), PORTUGUESE)).toBe("3 de 5 colunas parecem normais");
+
+    const quality = analysis(
+      "data_quality",
+      task("missing_values", { "Empty cells": 1 }),
+      task("duplicate_rows", { "Repeated rows": 0 }),
+    );
+    expect(finding(quality, PORTUGUESE)).toBe("1 célula vazia e 0 linhas repetidas");
+
+    const detection = analysis(
+      "anomaly_detection",
+      task("isolation_forest", { Method: "Isolation Forest", "Anomalies found": 1 }),
+    );
+    expect(finding(detection, PORTUGUESE)).toBe("1 linha incomum pelo Isolation Forest");
+  });
+
   it("reads the facts of a result that arrived in Portuguese", () => {
     const input = analysis(
       "machine_learning",

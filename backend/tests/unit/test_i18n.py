@@ -19,6 +19,7 @@ from app.analysis.plan import AnalysisType, template_plan
 from app.analysis.report import Highlight, Report, english_numbers, unsupported_numbers
 from app.analysis.results import Chart, Fact, Series, Table, ToolResult
 from app.analysis.tools import TOOLS, ToolError
+from app.analysis.tools.statistician import magnitude
 from app.i18n import PT, PT_WORDS, localize, pick_locale
 from app.reports.pdf import format_value
 from app.services.profiling import profile_dataframe
@@ -107,6 +108,46 @@ def test_localize_result_keeps_data_cells() -> None:
     assert pt.notes == ["Divisão aleatória: 20% das linhas são o conjunto de teste."]
     # O original não muda: a tradução é uma cópia.
     assert result.facts[1].value == "Random forest"
+
+
+@pytest.mark.parametrize(
+    ("d", "expected"),
+    [(0.1, "desprezível"), (0.3, "pequeno"), (0.6, "médio"), (0.9, "grande")],
+)
+def test_effect_sizes_are_translated(d: float, expected: str) -> None:
+    result = ToolResult(facts=[Fact(label="Effect size", value=magnitude("Cohen's d", d))])
+    fact = localize_result(result, "pt").facts[0]
+    assert (fact.label, fact.value) == ("Tamanho do efeito", expected)
+
+
+def test_categories_that_are_also_catalog_words_stay_as_typed() -> None:
+    # "Yes", "medium", "Test"... aqui são dados da pessoa, não palavras das ferramentas.
+    frame = pd.DataFrame(
+        {
+            "cliente": ["Yes", "No"] * 60,
+            "Model": ["Test", "medium", "large"] * 40,
+            "receita": [float(n % 17 + 40 * (n % 3 == 1)) for n in range(120)],
+        }
+    )
+    protected = set(frame.columns)
+
+    def run(tool: str, **params: str) -> ToolResult:
+        spec = TOOLS[tool]
+        return localize_result(spec.run(frame, spec.params(**params)), "pt", protected)
+
+    summary = run("group_summary", group_by="Model", value="receita")
+    assert summary.facts[1] == Fact(label="Maior média de receita", value="medium")
+    assert {row[0] for row in summary.tables[0].rows} == {"Test", "medium", "large"}
+
+    boxes = run("compare_groups", group_by="cliente", value="receita").charts[0]
+    assert {series.name for series in boxes.series} == {"Yes", "No"}
+
+    crossed = run("association_test", column_a="Model", column_b="cliente").tables[0]
+    assert crossed.title == "Contagens de Model e cliente"
+    assert crossed.columns == ["Model \\ cliente", "No", "Yes"]
+
+    note = "Classes with fewer than 5 rows were left out: No."
+    assert localize(note, "pt") == "Classes com menos de 5 linhas ficaram de fora: No."
 
 
 def test_localize_report_translates_both_sides_of_a_problem() -> None:

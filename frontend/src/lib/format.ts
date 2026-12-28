@@ -86,7 +86,10 @@ export function describeUserAgent(
 export function formatNumber(value: number, locale: Locale = "en"): string {
   // Números minúsculos (p-valores como 1e-58) em notação científica: com
   // casas decimais normais viraria uma fila de zeros ilegível.
-  if (value !== 0 && Math.abs(value) < 0.0001) return value.toExponential(2);
+  if (value !== 0 && Math.abs(value) < 0.0001) {
+    const text = value.toExponential(2);
+    return locale === "pt" ? text.replace(".", ",") : text;
+  }
   if (value !== 0 && Math.abs(value) < 1) {
     return new Intl.NumberFormat(intl(locale), { maximumSignificantDigits: 3 }).format(value);
   }
