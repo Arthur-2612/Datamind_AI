@@ -33,6 +33,9 @@ test("switch the whole site, including computed results, to Portuguese", async (
   // Trocar para português: a interface e os resultados calculados mudam juntos
   await page.getByRole("button", { name: /^PT/ }).click();
   await expect(page.locator("html")).toHaveAttribute("lang", "pt-BR");
+  // O título da aba vem do servidor: durante a troca ele some por uns 0,3 s, e a
+  // conferência de acessibilidade lá embaixo não pode cair nesse instante.
+  await expect(page).toHaveTitle("Análise | DataMind AI");
   await expect(page.getByText("Concluída", { exact: true })).toBeVisible();
   const relatorio = page.getByRole("region", { name: "Relatório" });
   await expect(relatorio.getByText("Visão geral das colunas")).toBeVisible();
