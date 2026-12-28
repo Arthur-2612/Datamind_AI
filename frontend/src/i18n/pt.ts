@@ -20,6 +20,10 @@ export const pt = {
     ". Cada número foi conferido com os resultados.",
   ". Other columns are kept in the result and ignored by the model.":
     ". As outras colunas ficam no resultado e o modelo as ignora.",
+  "1 empty cell": "1 célula vazia",
+  "1 of {n} columns looks normal": "1 de {n} colunas parece normal",
+  "1 repeated row": "1 linha repetida",
+  "1 unusual row by {method}": "1 linha incomum pelo {method}",
   "1 {problem} model selected. Pick at least one more.":
     "1 modelo de {problem} selecionado. Escolha pelo menos mais um.",
   "25% are below": "25% ficam abaixo de",
@@ -570,6 +574,8 @@ export const pt = {
   "The median": "A mediana",
   "The model could not be deleted": "Não foi possível excluir o modelo",
   "The most common value": "O valor mais comum",
+  "The only column tested does not look normal": "A única coluna testada não parece normal",
+  "The only column tested looks normal": "A única coluna testada parece normal",
   "The password is too repetitive.": "A senha é repetitiva demais.",
   "The password must not be blank.": "A senha não pode ficar em branco.",
   "The password must not contain your email address.":
@@ -761,13 +767,12 @@ export const pt = {
   "{count} row removed": "{count} linha removida",
   "{count} rows removed": "{count} linhas removidas",
   "{count} times": "{count} vezes",
+  "{cells} and {rows}": "{cells} e {rows}",
   "{count} value could not be converted and became empty":
     "{count} valor não pôde ser convertido e ficou vazio",
   "{count} values could not be converted and became empty":
     "{count} valores não puderam ser convertidos e ficaram vazios",
   "{done} of {tasks} steps finished.": "{done} de {tasks} passos concluídos.",
-  "{empty} empty cells and {repeated} repeated rows":
-    "{empty} células vazias e {repeated} linhas repetidas",
   "{from} to {to}": "{from} a {to}",
   "{input} input and {output} output tokens": "{input} tokens de entrada e {output} de saída",
   "{model} predicts {target} and is off by {error} on average":
@@ -781,7 +786,9 @@ export const pt = {
   "{name} is {size}; the limit is {limit}.": "{name} tem {size}; o limite é {limit}.",
   "{normal} of {n} columns look normal": "{normal} de {n} colunas parecem normais",
   "{n} empty": "{n} vazias",
+  "{n} empty cells": "{n} células vazias",
   "{n} groups of similar rows": "{n} grupos de linhas parecidas",
+  "{n} repeated rows": "{n} linhas repetidas",
   "{n} rows": "{n} linhas",
   "{n} unusual rows": "{n} linhas incomuns",
   "{n} unusual rows by {method}": "{n} linhas incomuns pelo {method}",
