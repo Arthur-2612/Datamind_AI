@@ -72,8 +72,9 @@ O endereço tem a senha do banco: trate como segredo.
 
 3. Confirme e espere o serviço ficar **Live**. A primeira vez demora mais,
    porque ele monta a imagem do Docker. As tabelas são criadas sozinhas.
-4. Copie o endereço do serviço, parecido com
-   `https://datamind-api.onrender.com`.
+4. Copie o endereço que aparece no alto da página do serviço. Ele termina em
+   `.onrender.com` e pode ter letras a mais no nome, como
+   `https://datamind-api-x1y2.onrender.com`.
 
 Abra esse endereço com `/health/ready` no fim: deve aparecer `"status":"ok"`.
 
@@ -89,15 +90,17 @@ Abra esse endereço com `/health/ready` no fim: deve aparecer `"status":"ok"`.
 | `ORIGIN_SECRET`    | o mesmo segredo que está no Render          |
 
 4. Clique em **Deploy**. Se faltar uma variável, o build para e diz qual.
+5. Copie o endereço que aparece em **Domains**, na página do projeto.
 
 A chave da IA **não** vai na Vercel. Só a API usa.
 
 ## 5. Conferir
 
-Troque pelos seus dois endereços (no Windows, use o Git Bash):
+Troque `SUA-API` e `SEU-SITE` pelos **seus** endereços, os que você copiou do
+Render e da Vercel (no Windows, use o Git Bash):
 
 ```bash
-DEMO_API=https://datamind-api.onrender.com infrastructure/scripts/smoke-test.sh https://datamind.vercel.app
+DEMO_API=https://SUA-API.onrender.com infrastructure/scripts/smoke-test.sh https://SEU-SITE.vercel.app
 ```
 
 Ele confere o HTTPS, os cabeçalhos de segurança, a API com o banco, o login

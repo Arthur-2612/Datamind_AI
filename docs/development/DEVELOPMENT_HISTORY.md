@@ -922,8 +922,11 @@ desligado.
   - imagem Docker da API com o comando do Render, atrás de um imitador do
     repasse da Vercel: teste de fumaça e uso pelo navegador, com a API
     desligada no meio.
-- Pendente, só dá para conferir no ar: o cabeçalho secreto na Vercel de verdade,
-  o IP do visitante e o tempo para acordar.
+- Demonstração publicada na Vercel e no Render em 28/12/2026. O teste de fumaça
+  passou no endereço real, e o cabeçalho secreto funciona: a API responde pelo
+  site (200) e recusa o acesso direto (403).
+- Pendente, só dá para conferir no ar com uma conta: o IP do visitante, o tempo
+  para acordar e os textos da IA com a chave de verdade.
 
 ## Textos em inglês na versão em português
 
