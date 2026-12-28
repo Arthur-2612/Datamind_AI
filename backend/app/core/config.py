@@ -9,7 +9,7 @@ from __future__ import annotations
 import json
 from enum import StrEnum
 from functools import lru_cache
-from typing import Annotated
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
@@ -42,6 +42,8 @@ class Settings(BaseSettings):
     log_level: str = "INFO"
     log_json: bool = True
     api_prefix: str = "/api/v1"
+    # Demonstração pública: a tela avisa para usar só dados fictícios (ADR-0024).
+    demo_mode: bool = False
     cors_origins: Annotated[list[str], NoDecode] = Field(
         default_factory=lambda: ["http://localhost:3000"]
     )
@@ -55,6 +57,10 @@ class Settings(BaseSettings):
     # Pasta dos arquivos enviados. Fora do Docker fica em backend/storage (ignorada
     # pelo git); o Docker usa /data/storage, num volume próprio.
     storage_root: str = "storage"
+    # "database" guarda também uma cópia de cada arquivo no PostgreSQL, para
+    # hospedagens que apagam o disco (ADR-0024). O limite total só vale nesse modo.
+    storage_backend: Literal["local", "database"] = "local"
+    storage_max_total_bytes: int = Field(default=700 * 1024 * 1024, ge=1024)
 
     # --- Retenção (ADR-0019) -------------------------------------------------
     # Dias até apagar de vez o que foi excluído e os registros temporários.
@@ -94,6 +100,11 @@ class Settings(BaseSettings):
     # Limite geral de toda a API, por usuário (ou por IP antes do login).
     rate_limit_api_per_minute: int = Field(default=600, ge=1)
     frontend_base_url: str = "http://localhost:3000"
+    # Código de convite: quando preenchido, só cria conta quem o souber (ADR-0024).
+    registration_code: SecretStr | None = None
+    # Segredo que o frontend envia em cada pedido, para uma API com endereço
+    # público só aceitar o que vem dele (ADR-0024). Vazio = não confere.
+    origin_secret: SecretStr | None = None
 
     # --- Mail (optional) ---------------------------------------------------
     smtp_host: str | None = None
@@ -160,10 +171,16 @@ class Settings(BaseSettings):
             return json.loads(value) if value.strip() else {}
         return value
 
-    # No .env, "LLM_DEFAULT_MODEL=" e "LLM_REQUESTS_PER_MINUTE=" vazios valem "não definido".
-    @field_validator("llm_default_model", "llm_requests_per_minute", mode="before")
+    # No .env, estas variáveis vazias ("LLM_DEFAULT_MODEL=") valem "não definido".
+    @field_validator(
+        "llm_default_model",
+        "llm_requests_per_minute",
+        "registration_code",
+        "origin_secret",
+        mode="before",
+    )
     @classmethod
-    def _empty_model_is_none(cls, value: object) -> object:
+    def _empty_is_none(cls, value: object) -> object:
         if isinstance(value, str) and not value.strip():
             return None
         return value
@@ -180,6 +197,13 @@ class Settings(BaseSettings):
             # Development and tests get an explicit, clearly non-production key.
             self.jwt_secret_key = SecretStr("insecure-development-key-change-me-0123456789")
         return self
+
+    @field_validator("origin_secret")
+    @classmethod
+    def _long_origin_secret(cls, value: SecretStr | None) -> SecretStr | None:
+        if value is not None and len(value.get_secret_value()) < 32:
+            raise ValueError("ORIGIN_SECRET must be at least 32 characters")
+        return value
 
     @property
     def is_production(self) -> bool:

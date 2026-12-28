@@ -7,6 +7,13 @@
 #
 # O segundo argumento é a CA interna do Caddy, só para DOMAIN=localhost
 # (com um domínio de verdade o certificado do Let's Encrypt já é confiável).
+#
+# Na demonstração grátis (ADR-0024), DEMO_API é o endereço da API no Render. O
+# teste confere também que ela só responde quando o pedido passa pelo site:
+#
+#   DEMO_API=https://datamind-api.onrender.com \
+#     infrastructure/scripts/smoke-test.sh https://datamind.vercel.app
+#
 # Não cria nada: só lê páginas públicas.
 set -euo pipefail
 
@@ -31,16 +38,31 @@ headers=$(curl "${curl_opts[@]}" -D - -o /dev/null "$site/login")
 grep -q "^HTTP/[0-9.]* 200" <<< "$headers" || fail "login page did not return 200"
 grep -qi "^strict-transport-security:" <<< "$headers" || fail "missing Strict-Transport-Security"
 grep -qi "^content-security-policy:" <<< "$headers" || fail "missing Content-Security-Policy"
-if grep -qi "^server:" <<< "$headers"; then fail "the Server header should be hidden"; fi
+# A Vercel sempre escreve "server: Vercel"; no nosso servidor ele fica escondido.
+if grep -i "^server:" <<< "$headers" | grep -qvi "vercel"; then
+  fail "the Server header should be hidden"
+fi
 echo "ok   login page over HTTPS with security headers"
 
 # 3. A API está pronta (banco e Redis respondendo)
-curl "${curl_opts[@]}" "$site/health/ready" | grep -q '"status":"ok"' || fail "API is not ready"
+# (o limite maior dá tempo para a API da demonstração acordar)
+curl "${curl_opts[@]}" --max-time 150 "$site/health/ready" | grep -q '"status":"ok"' ||
+  fail "API is not ready"
 echo "ok   API ready"
 
 # 4. Sem login, as páginas internas mandam para o login
 code=$(curl "${curl_opts[@]}" -o /dev/null -w '%{http_code}' "$site/overview")
 [[ "$code" == "307" ]] || fail "/overview should redirect to the login (got $code)"
 echo "ok   private pages require login"
+
+# 5. Demonstração: a API recusa quem não passa pelo site
+if [[ -n "${DEMO_API:-}" ]]; then
+  path="/api/v1/system/capabilities"
+  code=$(curl "${curl_opts[@]}" -o /dev/null -w '%{http_code}' "$site$path")
+  [[ "$code" == "200" ]] || fail "the site cannot reach the API (got $code): same ORIGIN_SECRET?"
+  code=$(curl "${curl_opts[@]}" -o /dev/null -w '%{http_code}' "${DEMO_API%/}$path")
+  [[ "$code" == "403" ]] || fail "the API should refuse direct requests (got $code)"
+  echo "ok   the API only answers to the site"
+fi
 
 echo "Smoke test passed for $site"

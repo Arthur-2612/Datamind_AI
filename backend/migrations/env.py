@@ -12,6 +12,7 @@ from sqlalchemy.ext.asyncio import create_async_engine
 import app.models  # noqa: F401  (registers tables on Base.metadata)
 from app.core.config import get_settings
 from app.database.base import Base
+from app.database.url import prepare_database_url
 
 config = context.config
 if config.config_file_name is not None:
@@ -28,7 +29,7 @@ def _database_url() -> str:
 
 def run_migrations_offline() -> None:
     context.configure(
-        url=_database_url(),
+        url=prepare_database_url(_database_url())[0],
         target_metadata=target_metadata,
         literal_binds=True,
         compare_type=True,
@@ -44,7 +45,8 @@ def _run_sync(connection: Connection) -> None:
 
 
 async def run_migrations_online() -> None:
-    engine = create_async_engine(_database_url())
+    url, options = prepare_database_url(_database_url())
+    engine = create_async_engine(url, connect_args=options)
     async with engine.connect() as connection:
         await connection.run_sync(_run_sync)
     await engine.dispose()

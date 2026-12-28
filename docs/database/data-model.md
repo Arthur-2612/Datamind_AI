@@ -277,6 +277,12 @@ erDiagram
         inet ip_address
         timestamptz created_at
     }
+    stored_files {
+        text key PK
+        bytea content
+        bigint size
+        timestamptz created_at
+    }
     jobs {
         uuid id PK
         text kind
@@ -362,6 +368,13 @@ erDiagram
 | análise → `ml_models.analysis_id`                                                        | `SET NULL`                               | Um modelo registrado sobrevive à análise que o treinou. |
 | dataset → análises                                                                       | `RESTRICT` enquanto houver análise ativa | Evita apagar dados em uso.                              |
 | usuário → `audit_logs.user_id`                                                           | `SET NULL`                               | A trilha de auditoria permanece.                        |
+
+**Cópia dos arquivos (`stored_files`, ADR-0024).** Só é usada com
+`STORAGE_BACKEND=database`, em servidores que perdem o disco. A chave é o mesmo
+caminho do arquivo no disco (`datasets/{id}/…` ou
+`models/{projeto}/{modelo}.joblib`). Não há FK: um arquivo pode ser de um
+dataset, de uma versão ou de um modelo. Quem apaga a cópia é a mesma retenção
+que apaga o registro.
 
 ## 5. Índices (baseados em padrões de acesso)
 

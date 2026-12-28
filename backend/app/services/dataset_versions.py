@@ -27,7 +27,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from app.core.config import Settings
 from app.core.errors import AppError, ConflictError, NotFoundError
 from app.core.logging import get_logger
-from app.infrastructure.storage import LocalStorage
+from app.infrastructure.storage import LocalStorage, StorageFullError
 from app.models import Dataset, DatasetVersion, User
 from app.schemas.dataset import DatasetProfile, DatasetStatus, VersionStatus
 from app.schemas.dataset_version import VersionCreate
@@ -203,9 +203,10 @@ async def process_version(
         target = storage.prepare(version.storage_key)
         try:
             rows, columns, profile, results = await asyncio.to_thread(
-                _clean, storage.path(base.storage_key), recipe, target
+                _clean, await storage.load(db, base.storage_key), recipe, target
             )
-        except CleaningError as exc:
+            await storage.save(db, version.storage_key)
+        except (CleaningError, StorageFullError) as exc:
             target.unlink(missing_ok=True)
             await _mark_failed(db, version, str(exc))
             return

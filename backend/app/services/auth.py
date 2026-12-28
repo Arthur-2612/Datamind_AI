@@ -20,6 +20,7 @@ from app.core.errors import (
     AuthenticationError,
     ConflictError,
     NotFoundError,
+    PermissionDeniedError,
     ServiceUnavailableError,
 )
 from app.core.ids import uuid7
@@ -29,6 +30,7 @@ from app.core.security import (
     create_access_token,
     generate_opaque_token,
     hash_opaque_token,
+    tokens_match,
 )
 from app.infrastructure.mailer import Mailer, OutgoingEmail
 from app.models import PasswordResetToken, User, UserSession
@@ -44,6 +46,11 @@ _INVALID_CREDENTIALS = "Invalid email or password."
 class WeakPasswordError(AppError):
     status_code = 422
     code = "weak_password"
+
+
+class InvalidInviteCodeError(PermissionDeniedError):
+    code = "invalid_invite_code"
+    message = "The invite code is incorrect."
 
 
 class RefreshInProgressError(AppError):
@@ -93,8 +100,16 @@ class AuthService:
     # --- Registration and login -------------------------------------------
 
     async def register(
-        self, *, name: str, email: str, password: str, client: ClientInfo
+        self,
+        *,
+        name: str,
+        email: str,
+        password: str,
+        client: ClientInfo,
+        invite_code: str | None = None,
     ) -> AuthResult:
+        # Primeiro o convite: sem ele, ninguém descobre se um email já tem conta.
+        self._check_invite(invite_code)
         self._check_password_policy(password, email=email)
         if await self._users.get_by_email(email) is not None:
             raise ConflictError("An account with this email already exists.", code="email_taken")
@@ -336,6 +351,15 @@ class AuthService:
             refresh_expires_at=refresh_expires,
             session_id=user_session.id,
         )
+
+    def _check_invite(self, code: str | None) -> None:
+        """Com REGISTRATION_CODE preenchido, só cria conta quem tem o código (ADR-0024)."""
+        expected = self._settings.registration_code
+        if expected is None:
+            return
+        # ``strip``: um espaço a mais ao copiar e colar não deve barrar ninguém.
+        if not tokens_match((code or "").strip(), expected.get_secret_value().strip()):
+            raise InvalidInviteCodeError()
 
     def _check_password_policy(self, password: str, *, email: str) -> None:
         minimum = self._settings.password_min_length

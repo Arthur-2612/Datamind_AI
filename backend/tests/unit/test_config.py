@@ -49,3 +49,14 @@ def test_llm_configured(
         anthropic_api_key=SecretStr(anthropic) if anthropic else None,
     )
     assert settings.llm_configured is expected
+
+
+def test_blank_demo_secrets_mean_not_configured() -> None:
+    settings = Settings(registration_code=" ", origin_secret="")  # type: ignore[arg-type]
+    assert settings.registration_code is None
+    assert settings.origin_secret is None
+
+
+def test_short_origin_secret_is_refused() -> None:
+    with pytest.raises(ValidationError, match="ORIGIN_SECRET must be at least 32"):
+        Settings(origin_secret=SecretStr("short"))

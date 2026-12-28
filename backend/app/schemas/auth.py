@@ -19,6 +19,8 @@ class RegisterRequest(BaseModel):
     name: str = Field(min_length=1, max_length=120)
     email: EmailStr = Field(max_length=320)
     password: str = Field(min_length=1, max_length=PASSWORD_MAX_LENGTH)
+    # Só é conferido quando o servidor pede convite (REGISTRATION_CODE).
+    invite_code: str | None = Field(default=None, max_length=200)
 
     _name = field_validator("name")(_normalize_name)
 

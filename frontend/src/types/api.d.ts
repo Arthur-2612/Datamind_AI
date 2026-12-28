@@ -873,6 +873,8 @@ export interface components {
       "data_quality" | "exploratory" | "statistical" | "anomaly_detection" | "machine_learning";
     /** AuthCapabilities */
     AuthCapabilities: {
+      /** Invite Code Required */
+      invite_code_required: boolean;
       /** Password Min Length */
       password_min_length: number;
       /** Password Recovery Available */
@@ -913,6 +915,8 @@ export interface components {
     /** Capabilities */
     Capabilities: {
       auth: components["schemas"]["AuthCapabilities"];
+      /** Demo */
+      demo: boolean;
       /** Llm Configured */
       llm_configured: boolean;
       upload: components["schemas"]["UploadLimits"];
@@ -1608,6 +1612,8 @@ export interface components {
        * Format: email
        */
       email: string;
+      /** Invite Code */
+      invite_code?: string | null;
       /** Name */
       name: string;
       /** Password */

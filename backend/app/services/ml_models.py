@@ -65,5 +65,6 @@ async def delete_model(
     """Exclusão lógica da linha (a versão não é reutilizada) e o arquivo apagado."""
     model = await get_model(db, user, model_id)
     model.deleted_at = utcnow()
+    await storage.forget(db, [model.artifact_path])
     await db.commit()
     storage.delete(model.artifact_path)
