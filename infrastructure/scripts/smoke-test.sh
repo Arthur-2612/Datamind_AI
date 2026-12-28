@@ -11,8 +11,8 @@
 # Na demonstração grátis (ADR-0024), DEMO_API é o endereço da API no Render. O
 # teste confere também que ela só responde quando o pedido passa pelo site:
 #
-#   DEMO_API=https://datamind-api.onrender.com \
-#     infrastructure/scripts/smoke-test.sh https://datamind.vercel.app
+#   DEMO_API=https://SUA-API.onrender.com \
+#     infrastructure/scripts/smoke-test.sh https://SEU-SITE.vercel.app
 #
 # Não cria nada: só lê páginas públicas.
 set -euo pipefail
@@ -35,7 +35,9 @@ echo "ok   HTTP redirects to HTTPS"
 
 # 2. A página de login abre com os cabeçalhos de segurança
 headers=$(curl "${curl_opts[@]}" -D - -o /dev/null "$site/login")
-grep -q "^HTTP/[0-9.]* 200" <<< "$headers" || fail "login page did not return 200"
+# (um 404 aqui costuma ser o endereço de outra pessoa ou um que não existe)
+code=$(awk 'NR == 1 {print $2}' <<< "$headers")
+[[ "$code" == "200" ]] || fail "$site/login should return 200 (got $code): is this your address?"
 grep -qi "^strict-transport-security:" <<< "$headers" || fail "missing Strict-Transport-Security"
 grep -qi "^content-security-policy:" <<< "$headers" || fail "missing Content-Security-Policy"
 # A Vercel sempre escreve "server: Vercel"; no nosso servidor ele fica escondido.
