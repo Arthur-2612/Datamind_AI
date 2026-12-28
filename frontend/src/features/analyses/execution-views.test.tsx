@@ -2,6 +2,8 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
+import { LocaleProvider } from "@/i18n";
+
 import { useAnalysis, type AnalysisDetail, type AnalysisTask } from "./api";
 import { AnalysisPlan } from "./analysis-plan";
 import { AnalysisView } from "./analysis-view";
@@ -135,6 +137,20 @@ describe("plan and timeline views", () => {
     const plan = screen.getByRole("region", { name: "Plan diagram" });
     const items = within(plan).getAllByRole("listitem");
     expect(items[1]).toHaveTextContent("after step 1");
+  });
+
+  it("uses the plural in both languages when a step waits for several", () => {
+    const tasks = [task("t1"), task("t2"), task("t3", { depends_on: ["t1", "t2"] })];
+    const lastItem = () => screen.getAllByRole("listitem").at(-1);
+    const { unmount } = render(<AnalysisPlan tasks={tasks} />);
+    expect(lastItem()).toHaveTextContent("after steps 1, 2");
+    unmount();
+    render(
+      <LocaleProvider initialLocale="pt">
+        <AnalysisPlan tasks={tasks} />
+      </LocaleProvider>,
+    );
+    expect(lastItem()).toHaveTextContent("depois dos passos 1, 2");
   });
 
   it("lists each step with its agent, duration and outcome", () => {

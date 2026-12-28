@@ -60,6 +60,11 @@ describe("formatNumber", () => {
   ])("%d -> %s", (value, expected) => {
     expect(formatNumber(value)).toBe(expected);
   });
+
+  it("uses the decimal comma in Portuguese, also in tiny numbers", () => {
+    expect(formatNumber(6.65e-162, "pt")).toBe("6,65e-162");
+    expect(formatNumber(1234.5678, "pt")).toBe("1.234,57");
+  });
 });
 
 describe("formatPercent", () => {
