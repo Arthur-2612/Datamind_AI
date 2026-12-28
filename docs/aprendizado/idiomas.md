@@ -132,6 +132,13 @@ colunas que a própria ferramenta preenche, como o nome do modelo ("Random
 forest") ou a gravidade ("high"). Essa lista fica em
 `backend/app/analysis/localize.py` (`TOOL_VALUE_COLUMNS`).
 
+Os valores soltos do resultado seguem a mesma ideia: só os da lista
+`TOOL_VALUE_FACTS` são traduzidos. Repare que a lista diz o que **pode** mudar,
+e não o que deve ficar igual. Se alguém criar uma ferramenta e esquecer a lista,
+o pior que acontece é uma palavra sair em inglês. Na lógica contrária, um "Yes"
+dos dados viraria "Sim" sem ninguém perceber, e foi isso que aconteceu na
+primeira versão.
+
 Palavras soltas como "high" ou "month" ficam num dicionário separado
 (`PT_WORDS`), usado só onde se sabe que o texto veio de uma ferramenta. Uma
 categoria `high` nos dados do usuário fica como está.

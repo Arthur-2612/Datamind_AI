@@ -805,6 +805,8 @@ _ENGLISH_NUMBER = re.compile(r"-?\d{1,3}(?:,\d{3})+(?:\.\d+)?%?|-?\d+\.\d+%?")
 # Um modelo só entra na busca se tiver texto fixo suficiente; "{a}: {b}" casaria
 # com quase tudo e trocaria pedaços de dados do usuário.
 _MIN_FIXED_TEXT = 4
+# Partes que são valores dos dados: entram na frase como a pessoa escreveu.
+_DATA_PARTS = {"classes"}
 
 
 @cache
@@ -855,7 +857,9 @@ def localize(
             continue
         parts = {}
         for name, value in match.groupdict().items():
-            if _ENGLISH_NUMBER.fullmatch(value):
+            if name in _DATA_PARTS:
+                parts[name] = value
+            elif _ENGLISH_NUMBER.fullmatch(value):
                 parts[name] = portuguese_number(value)
             else:
                 # Uma parte pode ser outra frase do catálogo ("Mean of preco").
