@@ -924,3 +924,17 @@ desligado.
     desligada no meio.
 - Pendente, só dá para conferir no ar: o cabeçalho secreto na Vercel de verdade,
   o IP do visitante e o tempo para acordar.
+
+## Textos em inglês na versão em português
+
+- **Tamanho do efeito:** mostra "desprezível", "pequeno", "médio" ou "grande",
+  na tela e no PDF. A tradução vale só nesse campo, porque "small" e "large"
+  também podem ser dados da pessoa.
+- **Gráficos:** meses, ordem das datas e balão das caixas em português.
+- **Plano:** o texto lido pelos leitores de tela usa o plural certo ("depois dos
+  passos 2, 3").
+- O teste de cancelar uma análise dependia da velocidade da máquina: às vezes o
+  último passo já tinha começado quando o clique chegava. Com um arquivo maior,
+  sobra tempo, e ele passou 6 vezes em 6.
+- Verificado: 433 testes do backend, 337 do Vitest e 26 de ponta a ponta;
+  análises, balão e PDF lidos no site em português.
