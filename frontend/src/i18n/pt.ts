@@ -10,6 +10,7 @@ export const pt = {
   ", a link to choose a new password is on its way. The link works once.":
     ", um link para escolher uma nova senha está a caminho. O link funciona uma vez.",
   ", after step": ", depois do passo",
+  ", after steps": ", depois dos passos",
   ", ended at {time} after {duration}": ", terminou às {time}, após {duration}",
   ", in": ", em",
   ", plan ready at {time}": ", plano pronto às {time}",

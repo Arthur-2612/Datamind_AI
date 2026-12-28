@@ -171,7 +171,7 @@ linhas são curvas SVG (`C`, curva de Bézier) do lado direito de um cartão
 ao lado esquerdo do outro.
 
 Acessibilidade: as linhas são só desenho (`aria-hidden`). Para leitores de
-tela, cada cartão diz em texto "after step 1, 2".
+tela, cada cartão diz em texto "after steps 1, 2".
 
 ---
 
