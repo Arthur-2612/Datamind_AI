@@ -1,11 +1,11 @@
 # DataMind AI
 
 Plataforma de ciência e análise de dados com arquitetura multiagentes. O
-usuário envia um dataset, faz perguntas em linguagem natural e uma equipe de
-agentes especializados (Data Engineer, Data Analyst, Statistician, ML Engineer,
-Anomaly Detection, Visualization e Report), coordenada por um Orchestrator,
-executa cálculos reais em Python e entrega resultados verificáveis, gráficos e
-relatórios.
+usuário envia um dataset e faz perguntas em linguagem natural. São sete agentes
+de IA: o Orchestrator monta o plano, cinco especialistas (Data Engineer, Data
+Analyst, Statistician, Anomaly Detector e ML Engineer) explicam os resultados e
+o Report Writer escreve o resumo. Os cálculos e os gráficos são feitos por
+ferramentas em Python, que entregam resultados verificáveis e relatórios.
 
 > **Status:** Fase 7 (qualidade, segurança e desempenho) concluída e aprovada. Já funcionam: cadastro, login e sessões; projetos; envio de CSV,
 > XLSX, Parquet e JSON com perfil de cada coluna; limpeza de dados que cria
